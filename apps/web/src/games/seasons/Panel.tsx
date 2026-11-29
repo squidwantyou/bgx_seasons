@@ -762,7 +762,13 @@ export function SeasonsPanel({ view, mySeat, disabled, onAction }: GamePanelProp
                 {batchPick && me && (
                   <div className="ss-batch">
                     {ELEMENTS.map((element) => {
-                      const max = me.energies?.[element] ?? 0;
+                      // 卡上（护符/魔典）可用的能量也算进可晶化数量；贪吃锅的封印能量不可用。
+                      const cardStored = me.played.reduce((sum, card) => {
+                        const sealed = CARD_BY_ID.get(card.i)?.effect?.abilities
+                          ?.some((ability) => ability.kind === 'sealed_energy');
+                        return sum + (sealed ? 0 : (card.stored?.[element] ?? 0));
+                      }, 0);
+                      const max = (me.energies?.[element] ?? 0) + cardStored;
                       const value = game.transmuteValues.find((item) => item.element === element)?.value ?? 0;
                       const count = batchPick[element] ?? 0;
                       return (

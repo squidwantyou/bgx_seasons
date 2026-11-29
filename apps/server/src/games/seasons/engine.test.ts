@@ -2230,6 +2230,29 @@ describe('seasons turn flow', () => {
     expect(next.log.at(-1)?.msg).toContain('晶化 2水、1风');
   });
 
+  it('批量晶化：护符卡上的能量也可以晶化', () => {
+    const base = summonReady();
+    const state: SeasonsState = {
+      ...base,
+      seasonIdx: 0,
+      turnOwner: 0,
+      players: base.players.map((player, seat) =>
+        seat === 0
+          ? {
+              ...player,
+              canTransmute: true,
+              crystals: 0,
+              energies: { ...player.energies, water: 0 },
+              played: [...player.played, { i: 4, u: 7777, stored: { water: 2 } }],
+            }
+          : player,
+      ),
+    };
+    const next = apply(state, 0, { type: 'transmute-batch', elements: [{ element: 'water', count: 2 }] });
+    expect(next.players[0]?.crystals).toBe(2);
+    expect(next.players[0]?.played.find((card) => card.u === 7777)?.stored?.water).toBe(0);
+  });
+
   it('批量晶化：能量不足时整体拒绝、不扣费', () => {
     const base = summonReady();
     const state: SeasonsState = {
