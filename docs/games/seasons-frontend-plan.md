@@ -429,3 +429,10 @@
 - `ChoiceModal.tsx`：当 `card_list` 带 `orderOnly` 时，顶部渲染排序条（第 1/2/3 张，标注「第 1 张（堆顶）」），支持点选顺序、◀/▶ 移动、HTML5 拖拽重排；提交数组顺序即牌堆顺序。
 - `table.css` 增加 `.ss-order-*`；smoke 合成 `orderOnly` 用例并断言排序条 → 1196 次渲染。
 - 验证：web build 通过、smoke 1196；部署入口 `index-Z8jY65sE.js`（2026-11-29 23:08）。
+
+### H03 整页适配 · 暂缓说明
+
+交付版 `table.css` 是 `height:auto` + 每块最小高度（身份区 240、牌桌顶 242），页面本来就靠滚动；
+要压进一屏必须按真实视口逐个断点调尺寸。本机没有 Chromium/Firefox（`which chromium` 为空），
+无法测量 2/3/4 人布局的 `scrollHeight`，盲改风险大于收益。已请 GPT 提供目标视口截图/尺寸，
+拿到后按断点改 `table.css` 并用截图复核。
