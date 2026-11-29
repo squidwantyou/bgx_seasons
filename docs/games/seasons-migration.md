@@ -648,3 +648,10 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 
 - smoke 默认 3 局（2/4/3 人）→ 1889 次渲染；修 `cost_reduce` 候选需枚举「减完付得起」的组合，否则 3 人随机局会卡在 cant_afford。
 - 望远镜 `orderOnly` 排序不再给缺省 `actId` 打上 `"undefined"` 激活标记。
+
+### 2026-11-30 04:25 · 维护脚本适配交付版（energy_swap 新语义）
+
+- 交付版把能量重分配改成 `resolve-choice { discard }`（弃掉超出 `total` 的部分，而不是提交完整分配）；`soak` / `size` / `view-perf` / `ui-flow` 四个机器人仍发旧形状，全部报 `choice_over_limit`。
+- 四个脚本统一改为：`pool = current + incoming`，`drop = sum(pool) - total`，按元素顺序生成 `{ discard }`；`size` 补 `ELEMENTS` 常量。
+- 修完后：soak 2 人 120 局 / 3 人 60 局 / 4 人 40 局、五福季节与骰子季节各 15 局（2/3/4 人）全部通过；`size` 136 步 avg 7264B / max 8395B；`view-perf` 3750 次 view、0.029ms/次；`ui-flow` `OK 终局`。
+- `oracle-seasons.mjs` 仍按旧 50 卡基线比对，交付版按 Excel 改了 33 张卡费用，已判定为历史脚本（勿跑）；卡表真源是 `card-workbook.test.ts`。

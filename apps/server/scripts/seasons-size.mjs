@@ -1,6 +1,8 @@
 import { seasons } from '../dist/games/seasons/engine.js';
 import { BASE_CARD_BY_ID } from '../dist/games/seasons/cards/base.js';
 
+const ELEMENTS = ['water', 'air', 'fire', 'earth'];
+
 function rng(seed) {
   let state = seed;
   const next = () => {
@@ -84,10 +86,21 @@ while (state.phase !== 'ended' && guard < 20000) {
       state = apply(state, seat, { type: 'resolve-choice', choice: out });
     } else if (p.kind === 'energy_swap') {
       const total = typeof p.options.total === 'number' ? p.options.total : 0;
-      state = apply(state, seat, { type: 'resolve-choice', choice: { water: total } });
+      const current = p.options.current ?? {};
+      const incoming = p.options.incoming ?? {};
+      const pool = { water: 0, air: 0, fire: 0, earth: 0 };
+      for (const el of ELEMENTS) pool[el] = (current[el] ?? 0) + (incoming[el] ?? 0);
+      let drop = ELEMENTS.reduce((sum, el) => sum + pool[el], 0) - total;
+      const discard = { water: 0, air: 0, fire: 0, earth: 0 };
+      for (const el of ELEMENTS) { if (drop <= 0) break; const take = Math.min(pool[el], drop); discard[el] = take; drop -= take; }
+      state = apply(state, seat, { type: 'resolve-choice', choice: { discard } });
     } else {
       const amount = typeof p.options.amount === 'number' ? p.options.amount : 0;
-      state = apply(state, seat, { type: 'resolve-choice', choice: { water: amount } });
+      const caps = p.options.maxPerElement ?? {};
+      const out = { water: 0, air: 0, fire: 0, earth: 0 };
+      let left = amount;
+      for (const el of ELEMENTS) { if (left <= 0) break; const take = Math.min(left, typeof caps[el] === 'number' ? caps[el] : left); out[el] = take; left -= take; }
+      state = apply(state, seat, { type: 'resolve-choice', choice: out });
     }
     continue;
   }

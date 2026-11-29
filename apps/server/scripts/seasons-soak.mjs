@@ -138,20 +138,21 @@ function candidates(state) {
     return [out];
   }
   if (p.kind === 'energy_swap') {
+    // 新语义：提交 { discard }，等于池子里弃掉超出上限的部分。
     const total = typeof p.options.total === 'number' ? p.options.total : 0;
     const current = p.options.current ?? {};
-    const out = { water: 0, air: 0, fire: 0, earth: 0 };
-    let left = total;
+    const incoming = p.options.incoming ?? {};
+    const pool = { water: 0, air: 0, fire: 0, earth: 0 };
+    for (const element of ELEMENTS) pool[element] = (current[element] ?? 0) + (incoming[element] ?? 0);
+    let drop = ELEMENTS.reduce((sum, element) => sum + pool[element], 0) - total;
+    const discard = { water: 0, air: 0, fire: 0, earth: 0 };
     for (const element of ELEMENTS) {
-      const keep = Math.min(current[element] ?? 0, left);
-      out[element] = keep;
-      left -= keep;
+      if (drop <= 0) break;
+      const take = Math.min(pool[element], drop);
+      discard[element] = take;
+      drop -= take;
     }
-    for (let i = 0; left > 0; i += 1) {
-      out[ELEMENTS[i % ELEMENTS.length]] += 1;
-      left -= 1;
-    }
-    return [out];
+    return [{ discard }];
   }
 
   const amount = typeof p.options.amount === 'number' ? p.options.amount : 1;
