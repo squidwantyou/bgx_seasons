@@ -18,7 +18,7 @@ import { seasons } from '../../server/dist/games/seasons/engine.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
-const GAMES = Number(process.argv[2] ?? 2);
+const GAMES = Number(process.argv[2] ?? 3);
 const ELEMENTS = ['water', 'air', 'fire', 'earth'];
 
 function makeRng(seed) {
@@ -85,6 +85,28 @@ function candidates(state) {
       if (left <= 0) break;
     }
     return [out];
+  }
+  if (p.kind === 'element_alloc' && p.key === 'cost_reduce') {
+    // 减费必须减到「剩下的费用真的付得起」，否则引擎会 cant_afford。
+    const cost = p.options.cost ?? {};
+    const caps = p.options.maxPerElement ?? {};
+    const reserve = { water: 0, air: 0, fire: 0, earth: 0 };
+    for (const element of ELEMENTS) reserve[element] = me.energies[element] ?? 0;
+    for (const card of me.played) {
+      for (const element of ELEMENTS) reserve[element] += card.stored?.[element] ?? 0;
+    }
+    const affordable = (next) =>
+      ELEMENTS.every((element) => (next[element] ?? 0) <= reserve[element]) &&
+      (next.crystal ?? 0) <= me.crystals;
+    const options = [];
+    for (const element of ELEMENTS) {
+      if ((caps[element] ?? 0) <= 0) continue;
+      const reduced = { ...cost, [element]: Math.max(0, (cost[element] ?? 0) - 1) };
+      if (affordable(reduced)) {
+        options.push({ water: 0, air: 0, fire: 0, earth: 0, [element]: 1 });
+      }
+    }
+    return options.length ? options : [{ water: 0, air: 0, fire: 0, earth: 0 }];
   }
   const amount = typeof p.options.amount === 'number' ? p.options.amount : 1;
   const caps = p.options.maxPerElement ?? {};
@@ -212,7 +234,7 @@ try {
   };
 
   for (let game = 0; game < GAMES; game += 1) {
-    const playerCount = game === 0 ? 2 : 4;
+    const playerCount = game === 0 ? 2 : game === 1 ? 4 : 3;
     let state = seasons.setup(playerCount, {}, makeRng(50 + game));
     let guard = 0;
     renderState(state, `game=${game} 开局`);

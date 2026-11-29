@@ -2128,7 +2128,7 @@ function resolveCardList(
     const ordered = order.map((uid) => cards.find((card) => card.u === uid)!);
     const ids = new Set(ordered.map((card) => card.u));
     return { ok: true, state: {
-      ...markActivated(state, seat, String(pending.options.actId)),
+      ...(pending.options.actId ? markActivated(state, seat, String(pending.options.actId)) : state),
       deck: [...state.deck.filter((card) => !ids.has(card.u)), ...ordered.reverse()],
       pendingChoice: null, pendingCards: null,
     }, events: [] };

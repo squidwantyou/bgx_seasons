@@ -643,3 +643,8 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 
 - 排序选择（`card_list` + `orderOnly`）新增可视排序条：点选/拖拽/按钮移动，第一张即牌堆顶，提交顺序与引擎 `deck` 顺序一致。
 - 新增引擎单测「提交顺序即牌堆从上到下」（965 tests 全绿）；1196 次渲染冒烟通过。
+
+### 2026-11-30 01:10 · 渲染冒烟新增 3 人局
+
+- smoke 默认 3 局（2/4/3 人）→ 1889 次渲染；修 `cost_reduce` 候选需枚举「减完付得起」的组合，否则 3 人随机局会卡在 cant_afford。
+- 望远镜 `orderOnly` 排序不再给缺省 `actId` 打上 `"undefined"` 激活标记。

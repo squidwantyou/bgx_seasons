@@ -436,3 +436,9 @@
 要压进一屏必须按真实视口逐个断点调尺寸。本机没有 Chromium/Firefox（`which chromium` 为空），
 无法测量 2/3/4 人布局的 `scrollHeight`，盲改风险大于收益。已请 GPT 提供目标视口截图/尺寸，
 拿到后按断点改 `table.css` 并用截图复核。
+
+### 2026-11-30 01:10 · 冒烟扩到 3 人局 + 减费机器人修复
+
+- `apps/web/scripts/seasons-render-smoke.mjs`：默认跑 3 局（2/4/3 人），覆盖 3 人布局；新增 `cost_reduce` 候选生成——按剩余费用是否付得起枚举单元素减免（此前固定减水，遇到减完仍付不起就 cant_afford 卡死机器人）。
+- 结果：1889 次渲染、SSR 平均 5.216ms / p95 15.859ms；顺带修了望远镜排序里 `actId` 缺失时会写入 `"undefined"` 的激活标记。
+- 965 tests 全绿，web build 通过。
