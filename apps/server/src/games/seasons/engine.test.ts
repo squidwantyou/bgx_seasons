@@ -853,6 +853,30 @@ describe('seasons 储备语义（卡上能量 = 储备区）', () => {
     expect(discard.state.players[0]?.energies.air).toBe(4);
   });
 
+  it('神秘望远镜：提交顺序即牌堆从上到下', () => {
+    const base = actionPhase('telescope-order');
+    const pendingCards: CardRef[] = [
+      { i: 1, u: 9001 },
+      { i: 2, u: 9002 },
+      { i: 3, u: 9003 },
+    ];
+    const state: SeasonsState = {
+      ...base,
+      turnOwner: 0,
+      pendingCards,
+      pendingChoice: {
+        kind: 'card_list',
+        key: 'arcane_telescope',
+        choosingSeat: 0,
+        options: { title: '按牌堆顺序排列', keep: 3, label: '确定', orderOnly: true },
+      },
+    };
+    const next = apply(state, 0, { type: 'resolve-choice', choice: [9002, 9001, 9003] });
+    expect(next.deck.at(-1)?.u).toBe(9002);
+    expect(next.deck.at(-2)?.u).toBe(9001);
+    expect(next.deck.at(-3)?.u).toBe(9003);
+  });
+
   it('energy_discard 的可用能量只对本人可见', () => {
     const base = actionPhase('stored-discard-view');
     const state: SeasonsState = {
