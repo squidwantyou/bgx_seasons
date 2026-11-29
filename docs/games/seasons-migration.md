@@ -642,4 +642,4 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 ### 2026-11-29 23:20 · H05 神秘望远镜排序
 
 - 排序选择（`card_list` + `orderOnly`）新增可视排序条：点选/拖拽/按钮移动，第一张即牌堆顶，提交顺序与引擎 `deck` 顺序一致。
-- 1196 次渲染冒烟通过。
+- 新增引擎单测「提交顺序即牌堆从上到下」（965 tests 全绿）；1196 次渲染冒烟通过。
