@@ -186,7 +186,10 @@ curl -s localhost:8787/healthz
 > 你不在本机，读不到 `/var/lib/bgx/bgx.db`。我每次导出后会提交并推送：
 > - 原始反馈：`docs/games/seasons-feedback.md`
 > - 处理台账：`docs/games/seasons-feedback-triage.md`
-> 请优先读台账的状态列，需要细节再看原文。（2026-11-28 上线）
+> 请优先读台账的状态列，需要细节再看原文。
+>
+> 自动化：本机 crontab 每天 22:55 运行 `scripts/sync-feedback.sh`（导出 + 只提交这两份文件 + 推送），
+> 所以夜班开工时仓库里应当已经是最新反馈；若没有新条目，脚本不会产生提交。（2026-11-28 上线）
 
 - 入口：对局内顶栏 ✉「意见反馈」（`apps/web/src/games/seasons/FeedbackDialog.tsx`），分类「有问题/看不懂/建议/其他」，正文 ≤2000 字，联系方式可选，自动带上 matchId 与登录用户。
 - 接口：`POST /api/feedback`（按 IP 每分钟 5 条；服务端只做去控制字符/长度截断，不解释内容）、`GET /api/feedback/count?gameId=seasons`。存 SQLite `feedback` 表。
