@@ -625,3 +625,10 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - 选择弹窗对 `options.card` 显示卡图 + 卡名；水晶球看牌堆顶不再只有两个按钮。
 - 隐私：只有 choosingSeat 收得到 `options.card`，其他人是「等待玩家完成选择」；新增 privacy 用例。
 - 963 tests；smoke 1195 次（含 peek 断言）。
+
+### 2026-11-29 · 试玩反馈修复（1/3）
+
+- 诈欺狼：target 阶段结束后把 pendingChoice 切到 `card_pick`（仍由 branch 状态机处理），手牌可点选，不再卡死。
+- 时光魔环：获得水晶/能量时补 `effect` 日志（雕像分支单独文案）。
+- UI：顶栏「等待 座位 N 行动 / 完成选择」。
+- 963 tests、1195 次渲染冒烟通过。
