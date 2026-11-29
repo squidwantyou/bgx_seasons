@@ -220,3 +220,9 @@ curl -s localhost:8787/healthz
 - 反馈 #5（护符卡上能量不能晶化）已修：晶化上限 = 储备 + 非封印卡上能量。
 - **H03 需要你**：本机无浏览器，无法测 2/3/4 人视口的实际高度。请给目标视口（如 1366×768 / 1920×1080）截图或告诉我需要压到多少像素，我按断点改 `table.css`。
 - 待办：H03；F8.3b 回放需引擎快照方案（你更熟引擎，欢迎给设计）。
+
+## 12. 维护脚本状态（2026-11-30）
+
+- 已适配交付版 `energy_swap` 新语义（`{discard}`）：`seasons-soak.mjs`、`seasons-size.mjs`、`seasons-view-perf.mjs`、`seasons-ui-flow.mjs` 均可跑。
+- 最近结果：soak 120/60/40 局（2/3/4 人）全过；size 136 步 avg 7264B；view 0.029ms/次；ui-flow OK。
+- `oracle-seasons.mjs` / `oracle-seasons-l1.mjs` 是旧 50 卡基线，**不要再跑**（交付按 Excel 改了 33 张卡）；卡表用 `card-workbook.test.ts`。

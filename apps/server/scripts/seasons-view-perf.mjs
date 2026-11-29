@@ -54,7 +54,14 @@ while (state.phase !== 'ended' && guard++ < 20000) {
     }
     else if (p.kind === 'energy_swap') {
       const total = typeof p.options.total === 'number' ? p.options.total : 0;
-      choices = [{ water: total }];
+      const current = p.options.current ?? {};
+      const incoming = p.options.incoming ?? {};
+      const pool = { water: 0, air: 0, fire: 0, earth: 0 };
+      for (const el of ELEMENTS) pool[el] = (current[el] ?? 0) + (incoming[el] ?? 0);
+      let drop = ELEMENTS.reduce((sum, el) => sum + pool[el], 0) - total;
+      const discard = { water: 0, air: 0, fire: 0, earth: 0 };
+      for (const el of ELEMENTS) { if (drop <= 0) break; const take = Math.min(pool[el], drop); discard[el] = take; drop -= take; }
+      choices = [{ discard }];
     } else if (p.key === 'cost_reduce') {
       const cost = p.options.cost ?? {};
       const caps = p.options.maxPerElement ?? {};

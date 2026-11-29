@@ -49,9 +49,14 @@ function choicesOf(state) {
   }
   if (pending.kind === 'energy_swap') {
     const total = typeof pending.options.total === 'number' ? pending.options.total : 0;
-    const out = { water: 0, air: 0, fire: 0, earth: 0 };
-    out[ELEMENTS[0]] = total;
-    return [out];
+    const current = pending.options.current ?? {};
+    const incoming = pending.options.incoming ?? {};
+    const pool = { water: 0, air: 0, fire: 0, earth: 0 };
+    for (const el of ELEMENTS) pool[el] = (current[el] ?? 0) + (incoming[el] ?? 0);
+    let drop = ELEMENTS.reduce((sum, el) => sum + pool[el], 0) - total;
+    const discard = { water: 0, air: 0, fire: 0, earth: 0 };
+    for (const el of ELEMENTS) { if (drop <= 0) break; const take = Math.min(pool[el], drop); discard[el] = take; drop -= take; }
+    return [{ discard }];
   }
   if (pending.kind === 'branch') return (pending.options.branches ?? []).map((branch) => ({ id: branch.id }));
   if (pending.kind === 'month_advance') return [{ direction: 'forward', steps: 1 }];
