@@ -638,3 +638,8 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - 批量晶化的可选上限此前只算 `me.energies`，护符/魔典卡上的 stored 能量选不到；改为 energies + 非 sealed 卡 stored。
 - 引擎本就能从卡上扣能量，新增单测覆盖「无储备、仅卡上 2 水 → 晶化 2 水」。
 - 964 tests、1195 渲染通过。
+
+### 2026-11-29 23:20 · H05 神秘望远镜排序
+
+- 排序选择（`card_list` + `orderOnly`）新增可视排序条：点选/拖拽/按钮移动，第一张即牌堆顶，提交顺序与引擎 `deck` 顺序一致。
+- 1196 次渲染冒烟通过。

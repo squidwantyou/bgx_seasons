@@ -163,8 +163,51 @@ export function ChoiceModal({ game, mySeat, onSend, paidSources = [], payTokens 
         : kind === 'card_pick' && options.purpose === 'discard'
           ? (chooser?.hand ?? [])
           : cards;
+    const orderOnly = kind === 'card_list' && options.orderOnly === true;
+    const ordered = orderOnly ? selectedCards : [];
+    const moveOrdered = (index: number, delta: number) => {
+      const target = index + delta;
+      if (target < 0 || target >= ordered.length) return;
+      const next = [...ordered];
+      [next[index], next[target]] = [next[target]!, next[index]!];
+      setSelectedCards(next);
+    };
     body = (
       <div className="ss-choice-cards">
+        {orderOnly && (
+          <div className="ss-order-strip" aria-label="牌堆顺序：从左到右，最左在牌堆顶">
+            {ordered.length === 0 && <p className="ss-order-hint">按「牌堆从上到下」的顺序点选这三张牌。</p>}
+            {ordered.map((uid, index) => {
+              const card = cards.find((item) => item.u === uid);
+              if (!card) return null;
+              return (
+                <div
+                  key={uid}
+                  className="ss-order-slot"
+                  draggable
+                  onDragStart={(event) => { event.dataTransfer.setData('text/plain', String(index)); }}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    const from = Number(event.dataTransfer.getData('text/plain'));
+                    if (Number.isNaN(from) || from === index) return;
+                    const next = [...ordered];
+                    const [moved] = next.splice(from, 1);
+                    next.splice(index, 0, moved!);
+                    setSelectedCards(next);
+                  }}
+                >
+                  <span className="ss-order-rank">第 {index + 1} 张{index === 0 ? '（堆顶）' : ''}</span>
+                  <TableCard card={card} onClick={() => toggleCard(uid)} />
+                  <div className="ss-order-moves">
+                    <button type="button" aria-label="上移" disabled={index === 0} onClick={() => moveOrdered(index, -1)}>◀</button>
+                    <button type="button" aria-label="下移" disabled={index === ordered.length - 1} onClick={() => moveOrdered(index, 1)}>▶</button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
         {pool.map((card) => (
           <ChoiceCardButton
             key={card.u}

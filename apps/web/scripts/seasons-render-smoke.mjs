@@ -297,6 +297,7 @@ try {
     { kind: 'element_multi', key: 'test_multi_element', choosingSeat: 0, options: { title: '选择要转换的能量类型', label: '转换', elements: [{ element: 'water', count: 2 }, { element: 'air', count: 1 }] } },
     { kind: 'card_pick', key: 'test_card_pick', choosingSeat: 0, options: { title: '选 1 张牌', label: '选择', cards: cardPool } },
     { kind: 'card_list', key: 'test_card_list', choosingSeat: 0, options: { title: '保留 1 张', keep: 1, label: '保留', cards: cardPool } },
+    { kind: 'card_list', key: 'arcane_telescope', choosingSeat: 0, options: { title: '按牌堆顺序排列', keep: 3, label: '确定', cards: cardPool, orderOnly: true } },
     { kind: 'sacrifice_cards', key: 'test_sacrifice', choosingSeat: 0, options: { title: '选择要牺牲的卡', label: '牺牲', remaining: 1, chosen: [] } },
     { kind: 'multi_player_pick', key: 'test_multi', choosingSeat: 0, options: { title: '选择每位玩家的一张牌', label: '确定', players: [1] } },
     { kind: 'branch', key: 'crystal_orb', choosingSeat: 0, options: { title: '看牌堆顶', label: '确定', card: { i: 12, u: 9001 }, branches: [{ id: 'keep', label: '放回牌堆顶', enabled: true }, { id: 'summon', label: '弃 4 能量免费召唤', enabled: true }] } },

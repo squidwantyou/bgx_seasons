@@ -171,3 +171,12 @@ body.bgx-fullbleed .match-topbar a { color: #315a48; }
 .ss-choice-peek small { font-size: 12px; color: #3a4d45; }
 
 .ss-wait-banner { padding: 1px 8px; border-radius: 999px; background: #f6d98a; color: #4a3a12; font-size: 12px; }
+
+/* H05 神秘望远镜：排序条 */
+.ss-order-strip { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-start; margin-bottom:10px; }
+.ss-order-hint { margin:0; color:var(--ss-muted); font-size:12px; }
+.ss-order-slot { display:flex; flex-direction:column; gap:4px; align-items:center; }
+.ss-order-rank { font-size:11px; color:var(--ss-muted); }
+.ss-order-moves { display:flex; gap:4px; }
+.ss-order-moves button { min-width:26px; min-height:26px; border-radius:6px; border:1px solid var(--ss-line); background:transparent; color:var(--ss-text); cursor:pointer; }
+.ss-order-moves button:disabled { opacity:.35; cursor:default; }
