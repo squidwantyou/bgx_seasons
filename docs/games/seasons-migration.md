@@ -632,3 +632,9 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - 时光魔环：获得水晶/能量时补 `effect` 日志（雕像分支单独文案）。
 - UI：顶栏「等待 座位 N 行动 / 完成选择」。
 - 963 tests、1195 次渲染冒烟通过。
+
+### 2026-11-29 23:02 · 反馈 #5 护符能量晶化
+
+- 批量晶化的可选上限此前只算 `me.energies`，护符/魔典卡上的 stored 能量选不到；改为 energies + 非 sealed 卡 stored。
+- 引擎本就能从卡上扣能量，新增单测覆盖「无储备、仅卡上 2 水 → 晶化 2 水」。
+- 964 tests、1195 渲染通过。
