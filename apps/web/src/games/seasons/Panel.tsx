@@ -31,6 +31,7 @@ import { markerArt } from './art';
 import './styles.css';
 import './table.css';
 
+const seatLabel = (seat: number) => `座位 ${seat + 1}`;
 const ELEMENT_NAME: Record<Element, string> = {
   water: '水',
   air: '风',
@@ -299,6 +300,13 @@ export function SeasonsPanel({ view, mySeat, disabled, onAction }: GamePanelProp
   >(null);
   const [actionPayment, setActionPayment] = useState<SeasonsElementSource[]>([]);
   const [batchPick, setBatchPick] = useState<Partial<Record<Element, number>> | null>(null);
+  const waitingSeat = (() => {
+    if (mySeat === null) return null;
+    if (game.pendingChoice) return game.pendingChoice.choosingSeat === mySeat ? null : game.pendingChoice.choosingSeat;
+    if (game.phase === 'draft') return game.currentPicker === mySeat ? null : game.currentPicker;
+    if (game.phase === 'play') return game.turnOwner === null || game.turnOwner === mySeat ? null : game.turnOwner;
+    return null;
+  })();
   const [actionReceived, setActionReceived] = useState<Element[]>([]);
   const [draftKeep, setDraftKeep] = useState<SeasonsCardView | null>(null);
   const [drawDecision, setDrawDecision] = useState<DrawDecision | null>(null);
@@ -850,6 +858,7 @@ export function SeasonsPanel({ view, mySeat, disabled, onAction }: GamePanelProp
               <div className="ss-table-status"><strong>四季物语</strong>
                 <span>{game.phase === 'play' ? `第 ${game.year} 年 · ${game.season?.name ?? ''}` : game.phase === 'draft' ? '轮抽' : '组牌'}</span>
                 <span>牌堆 {game.deckCount}</span>
+                {waitingSeat !== null && <strong className="ss-wait-banner">等待 {seatLabel(waitingSeat)}{game.pendingChoice ? ' 完成选择' : ' 行动'}</strong>}
                 {mySeat === null && <label><input type="checkbox" checked={follow} onChange={(event) => setFollow(event.target.checked)} />跟随当前玩家</label>}
 
                 <button type="button" className="ss-icon-button" aria-label="意见反馈" title="意见反馈" onClick={() => setFeedback(true)}>✉</button>

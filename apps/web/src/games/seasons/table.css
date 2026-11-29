@@ -169,3 +169,5 @@ body.bgx-fullbleed .match-topbar a { color: #315a48; }
 .ss-choice-peek { display: flex; align-items: center; gap: 10px; padding: 4px 0 8px; }
 .ss-choice-peek .ss-card-wrap { width: 92px; flex: 0 0 92px; }
 .ss-choice-peek small { font-size: 12px; color: #3a4d45; }
+
+.ss-wait-banner { padding: 1px 8px; border-radius: 999px; background: #f6d98a; color: #4a3a12; font-size: 12px; }

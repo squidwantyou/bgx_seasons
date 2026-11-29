@@ -2859,8 +2859,15 @@ function resolveExtensionChoice(
   if (pending.key === 'statue_of_eolis' || pending.key === 'chrono_ring') {
     if (!['energy', 'crystals'].includes(id)) return fail('invalid_choice', '请选择奖励');
     let next = clear();
-    if (id === 'energy') return done(gain(next, 1));
+    if (id === 'energy') {
+      const gained = gain(next, 1);
+      return done({ ...gained, log: pushLog(gained.log, 'effect',
+        `时光魔环：${seatName(seat)} 获得 1 个能量`) });
+    }
     next = patchPlayer(next, seat, (player) => ({ crystals: player.crystals + (pending.key === 'chrono_ring' ? 4 : 2) }));
+    next = { ...next, log: pushLog(next.log, 'effect', pending.key === 'chrono_ring'
+      ? `时光魔环：${seatName(seat)} 获得 4 水晶`
+      : `埃欧利斯的雕像：${seatName(seat)} 获得 2 水晶`) };
     const top = next.deck.at(-1);
     if (pending.key === 'statue_of_eolis' && top) next = queueChoice(next, {
       kind: 'branch', key: 'peek_close', choosingSeat: seat, cards: [top],
@@ -3573,11 +3580,14 @@ function resolveBranch(
           ...state,
           pendingChoice: {
             ...pending,
+            kind: 'card_pick',
             options: {
               ...pending.options,
               stage: 'card',
               targetSeat,
               title: '诈欺狼：选择一张手牌交给对手',
+              label: '交给对手',
+              branches: undefined,
             },
           },
           pendingCards: [...meNow.hand],
@@ -4011,6 +4021,11 @@ function resolveChoice(
   if (pending.choosingSeat !== seat) return fail('not_your_choice', '不是你的选择');
   const extension = resolveExtensionChoice(state, seat, pending, choice);
   if (extension) return extension;
+
+  // 诈欺狼选牌阶段复用卡牌选择界面，但状态机仍由 branch 处理器维护。
+  if (pending.kind === 'card_pick' && pending.key === 'crafty_nightshade') {
+    return resolveBranch(state, seat, { ...pending, kind: 'branch' }, choice);
+  }
 
   switch (pending.kind) {
     case 'element_alloc':
