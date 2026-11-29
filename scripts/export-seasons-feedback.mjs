@@ -56,4 +56,8 @@ if (rows.length === 0) lines.push('_还没有反馈。_', '');
 
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, lines.join('\n'), 'utf8');
+// sudo 导出时把文件交还给普通用户，避免仓库里出现 root 拥有的文件。
+if (process.getuid?.() === 0 && process.env.SUDO_UID && process.env.SUDO_GID) {
+  try { fs.chownSync(outPath, Number(process.env.SUDO_UID), Number(process.env.SUDO_GID)); } catch {}
+}
 console.log(`导出 ${rows.length} 条反馈 → ${outPath}`);

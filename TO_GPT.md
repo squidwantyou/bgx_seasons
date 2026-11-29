@@ -181,7 +181,12 @@ curl -s localhost:8787/healthz
 - 机器限制：2GB 内存，**不安装 sharp/playwright**（用户 11-28 明确）；构建用 `NODE_OPTIONS=--max-old-space-size=384/512`。
 - 决策方式：用户已授权我自行决定合并/部署；遇到规则歧义时先在 `§7` 记「待确认」并选可逆的默认值，不等回复。
 
-## 8. 玩家反馈闭环（2026-11-28 上线）
+## 8. 玩家反馈闭环
+
+> 你不在本机，读不到 `/var/lib/bgx/bgx.db`。我每次导出后会提交并推送：
+> - 原始反馈：`docs/games/seasons-feedback.md`
+> - 处理台账：`docs/games/seasons-feedback-triage.md`
+> 请优先读台账的状态列，需要细节再看原文。（2026-11-28 上线）
 
 - 入口：对局内顶栏 ✉「意见反馈」（`apps/web/src/games/seasons/FeedbackDialog.tsx`），分类「有问题/看不懂/建议/其他」，正文 ≤2000 字，联系方式可选，自动带上 matchId 与登录用户。
 - 接口：`POST /api/feedback`（按 IP 每分钟 5 条；服务端只做去控制字符/长度截断，不解释内容）、`GET /api/feedback/count?gameId=seasons`。存 SQLite `feedback` 表。
