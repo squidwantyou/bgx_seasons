@@ -4467,9 +4467,20 @@ function advanceMonth(state: SeasonsState, months: number, reroll = true): Seaso
   const oldSeasonIdx = seasonIndexForMonth(state.month);
   let month = state.month + months;
   if (month < 0) month = 0;
-  if (month >= TOTAL_MONTHS) return state.pendingChoice || state.pendingQueue.length
-    ? queueChoice(state, { kind: 'finish_game', key: 'finish_game', choosingSeat: 0, options: {} })
-    : finishGame({ ...state, month: TOTAL_MONTHS });
+  if (month >= TOTAL_MONTHS) {
+    // 回合中的季节指示物越界（时光之靴/沙漏）：压到第三年 12 月，
+    // 让本轮剩余玩家继续行动，等本轮结束时再由 finishRound 收尾（反馈 #19）。
+    if (!reroll) {
+      return promoteQueued({
+        ...state,
+        month: TOTAL_MONTHS - 1,
+        log: pushLog(state.log, 'season', '季节指示物越过第三年 12 月：本轮结束后结算'),
+      });
+    }
+    return state.pendingChoice || state.pendingQueue.length
+      ? queueChoice(state, { kind: 'finish_game', key: 'finish_game', choosingSeat: 0, options: {} })
+      : finishGame({ ...state, month: TOTAL_MONTHS });
+  }
 
   let next: SeasonsState = { ...state, month,
     monthStepsThisRound: state.players.map((_, index) =>
