@@ -315,6 +315,7 @@ export function SeasonsPanel({ view, mySeat, disabled, onAction }: GamePanelProp
   const [handSort, setHandSort] = useState('default');
   const [handFilter, setHandFilter] = useState('all');
   const [glossary, setGlossary] = useState(false);
+  const [scores, setScores] = useState(false);
   const [feedback, setFeedback] = useState(false);
   const [follow, setFollow] = useState(true);
   const closeDetail = useCallback(() => setDetailOpen(false), []);
@@ -883,6 +884,7 @@ export function SeasonsPanel({ view, mySeat, disabled, onAction }: GamePanelProp
                   ✉ Bug/建议
                 </button>
                 <button type="button" className="ss-icon-button" aria-label="术语与骰面图例" title="术语与骰面图例" onClick={() => setGlossary(true)}>?</button>
+                <button type="button" className="ss-icon-button" aria-label="战况对比" title="战况对比" onClick={() => setScores((value) => !value)}>战况</button>
               </div>
               <section className="ss-dice-panel" aria-label={game.phase === 'play' ? '季节骰' : '轮抽候选'}>
                 {game.phase === 'play' ? (
@@ -1137,6 +1139,7 @@ export function SeasonsPanel({ view, mySeat, disabled, onAction }: GamePanelProp
       {game.phase === 'ended' && game.result && (
         <ResultScreen game={game} mySeat={mySeat} playerName={(seat) => playerName(view, seat)} />
       )}
+      {scores && <ScoreBoard game={game} mySeat={mySeat} nameOf={(seat) => playerName(view, seat)} onClose={() => setScores(false)} />}
       {glossary && <Glossary onClose={() => setGlossary(false)} />}
       {feedback && <FeedbackDialog onClose={() => setFeedback(false)} />}
       {me && me.badgeDraw && me.badgeDraw.length > 0 && (
@@ -1158,5 +1161,52 @@ export function SeasonsPanel({ view, mySeat, disabled, onAction }: GamePanelProp
       )}
     </div>
     </CardInspection>
+  );
+}
+
+const BADGE_PENALTY = [0, 5, 12, 20] as const;
+
+/** 战况对比浮窗（反馈 #8）：双方水晶/等级/手牌/徽章/卡分/估算总分。 */
+function ScoreBoard({ game, mySeat, nameOf, onClose }: {
+  game: SeasonsGameView;
+  mySeat: number | null;
+  nameOf: (seat: number) => string;
+  onClose: () => void;
+}) {
+  const rows = [...game.players]
+    .map((player) => {
+      const cardPoints = player.played.reduce(
+        (sum, card) => sum + (CARD_BY_ID.get(card.printedId ?? card.i)?.points ?? 0), 0);
+      const penalty = BADGE_PENALTY[Math.min(3, player.badgesUsed)] ?? 0;
+      const estimate = player.crystals + cardPoints - player.handCount * 5 - penalty;
+      return { player, cardPoints, penalty, estimate };
+    })
+    .sort((left, right) => right.estimate - left.estimate);
+  return (
+    <div className="ss-modal-backdrop" role="presentation" onClick={onClose}>
+      <div className="ss-modal ss-score-board" role="dialog" aria-modal="true" aria-label="战况对比"
+        onClick={(event) => event.stopPropagation()}>
+        <h3>战况对比 <small>估算分不含卡牌特殊计分</small></h3>
+        <table>
+          <thead>
+            <tr><th>玩家</th><th>水晶</th><th>等级</th><th>手牌</th><th>徽章</th><th>卡分</th><th>估算</th></tr>
+          </thead>
+          <tbody>
+            {rows.map(({ player, cardPoints, penalty, estimate }) => (
+              <tr key={player.seat} className={player.seat === mySeat ? 'ss-score-me' : undefined}>
+                <th scope="row">{nameOf(player.seat)}{player.seat === mySeat ? '（你）' : ''}</th>
+                <td>{player.crystals}</td>
+                <td>{player.gauge}</td>
+                <td>{player.handCount}<small> -{player.handCount * 5}</small></td>
+                <td>{player.badgesUsed}<small> -{penalty}</small></td>
+                <td>{cardPoints}</td>
+                <td className="ss-score-total">{estimate}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <button type="button" className="ss-op-action" onClick={onClose}>关闭</button>
+      </div>
+    </div>
   );
 }
