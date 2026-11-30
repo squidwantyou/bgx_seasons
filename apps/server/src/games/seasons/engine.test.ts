@@ -2350,6 +2350,33 @@ describe('seasons turn flow', () => {
     expect(afterSecond.turnOwner).toBeNull();
   });
 
+  it('时光之靴把季节指示物推过第三年 12 月时，本轮打完再结束（反馈 #19）', () => {
+    const base = actionPhase();
+    const first = base.turnOwner!;
+    const second = base.dicePicked.find((seat) => seat !== first)!;
+    const state: SeasonsState = {
+      ...base,
+      month: 34,
+      turnOwner: first,
+      currentPicker: first,
+      pickedThisSeason: [],
+      players: base.players.map((player) =>
+        player.seat === first
+          ? { ...player, hand: [{ i: 7, u: 7100 }, ...player.hand], gauge: 5 }
+          : player,
+      ),
+    };
+    const summoned = apply(state, first, { type: 'summon', cardUid: 7100 });
+    expect(summoned.pendingChoice?.kind).toBe('month_advance');
+    const moved = apply(summoned, first, { type: 'resolve-choice', choice: { direction: 'forward', steps: 3 } });
+    expect(moved.phase).toBe('play');
+    expect(moved.month).toBe(35);
+    const afterFirst = apply(moved, first, { type: 'end-turn' });
+    expect(afterFirst.phase).toBe('play');
+    const afterSecond = apply(afterFirst, second, { type: 'end-turn' });
+    expect(afterSecond.phase).toBe('ended');
+  });
+
   it('第 36 月结束后计分：水晶 + 卡面分 - 手牌惩罚 - 徽章惩罚', () => {
     const base = actionPhase();
     const first = base.turnOwner!;
