@@ -226,3 +226,10 @@ curl -s localhost:8787/healthz
 - 已适配交付版 `energy_swap` 新语义（`{discard}`）：`seasons-soak.mjs`、`seasons-size.mjs`、`seasons-view-perf.mjs`、`seasons-ui-flow.mjs` 均可跑。
 - 最近结果：soak 120/60/40 局（2/3/4 人）全过；size 136 步 avg 7264B；view 0.029ms/次；ui-flow OK。
 - `oracle-seasons.mjs` / `oracle-seasons-l1.mjs` 是旧 50 卡基线，**不要再跑**（交付按 Excel 改了 33 张卡）；卡表用 `card-workbook.test.ts`。
+
+## 13. 反馈批次 2026-11-30（17 条）
+
+- 已修：#15 仆从结算顺序（打出者先）、#18 精灵捕捉网日志（翻牌/保留/弃掉）。
+- 待确认：#16/#17 食肉树抽牌来源与卡面「查看弃牌堆顶」冲突，需用户确认。
+- 待做：#19 时光之靴越界应打完本轮再结束（引擎“最后一轮”状态）；#8/#9/#10/#12/#13/#14 为 UI 需求，台账里已排 🟥。
+- 同步机制：cron 每 10 分钟导出并推送反馈到两仓；台账 `docs/games/seasons-feedback-triage.md` 是唯一状态源。

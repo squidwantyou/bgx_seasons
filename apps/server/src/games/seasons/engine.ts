@@ -2713,7 +2713,13 @@ function resolveExtensionChoice(
     let next = clear();
     const current = state.pendingCards?.[0];
     if (resultStep && current) {
-      if (id === 'keep') return done(patchPlayer(next, seat, (player) => ({ hand: [...player.hand, current] })));
+      if (id === 'keep') {
+        const kept = patchPlayer(next, seat, (player) => ({ hand: [...player.hand, current] }));
+        return done({ ...kept, log: pushLog(kept.log, 'effect',
+          `${seatName(seat)} 保留「${cardById(current.i)?.nameZh ?? current.i}」`) });
+      }
+      next = { ...next, log: pushLog(next.log, 'effect',
+        `${seatName(seat)} 弃掉「${cardById(current.i)?.nameZh ?? current.i}」，继续寻找`) };
       next = { ...next, discard: [...next.discard, current] };
     }
     const revealed: CardRef[] = [];
@@ -2731,6 +2737,11 @@ function resolveExtensionChoice(
       revealed.push(card);
     }
     next = { ...next, discard: [...next.discard, ...revealed] };
+    if (revealed.length > 0) {
+      next = { ...next, log: pushLog(next.log, 'effect',
+        `${seatName(seat)} ${key === 'familiar_catcher' ? '精灵捕捉网' : '伊斯塔的卷轴'}：翻出「${revealed
+          .map((card) => cardById(card.i)?.nameZh ?? card.i).join('」「')}」`) };
+    }
     if (!found) return done(next);
     if (resultStep) return done(patchPlayer(next, seat, (player) => ({ hand: [...player.hand, found!] })));
     return done({ ...next, pendingCards: [found], pendingChoice: {
