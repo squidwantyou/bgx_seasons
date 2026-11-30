@@ -210,7 +210,9 @@ function PlayerIdentity({
           <button
             key={type}
             type="button"
-            className={`ss-badge${used >= MAX_BADGES ? ' ss-badge-used' : ''}`}
+            className={`ss-badge${used >= MAX_BADGES ? ' ss-badge-used' : ''}${
+              isMe && (canAct || (type === 4 && drawUpgrade)) && used < MAX_BADGES ? ' ss-badge-ready' : ''
+            }`}
             disabled={!isMe || (!canAct && !(type === 4 && drawUpgrade)) || used >= MAX_BADGES}
             title={`${BADGE_LABEL[type as BadgeType]}${used >= MAX_BADGES ? '（已用完）' : ''}`}
             aria-label={BADGE_LABEL[type as BadgeType]}
@@ -760,7 +762,9 @@ export function SeasonsPanel({ view, mySeat, disabled, onAction }: GamePanelProp
             ) : game.phase === 'play' ? (
               <>
                 {batchPick && me && (
-                  <div className="ss-batch">
+                  <div className="ss-batch-mask">
+                  <div className="ss-batch-panel" role="dialog" aria-label="晶化能量">
+                    <h4>晶化能量 <small>本季每 1 个元素的水晶数见下方</small></h4>
                     {ELEMENTS.map((element) => {
                       // 卡上（护符/魔典）可用的能量也算进可晶化数量；贪吃锅的封印能量不可用。
                       const cardStored = me.played.reduce((sum, card) => {
@@ -780,7 +784,8 @@ export function SeasonsPanel({ view, mySeat, disabled, onAction }: GamePanelProp
                           </span>
                           <button type="button" className="ss-batch-step" aria-label={`增加${ELEMENT_NAME[element]}`}
                             disabled={count >= max} onClick={() => setBatchPick({ ...batchPick, [element]: count + 1 })}>＋</button>
-                          <small>×{value}</small>
+                          <small>{ELEMENT_NAME[element]} ×{value}</small>
+                          <em className="ss-batch-sub">{count * value} 水晶</em>
                         </span>
                       );
                     })}
@@ -800,6 +805,7 @@ export function SeasonsPanel({ view, mySeat, disabled, onAction }: GamePanelProp
                         setBatchPick(null);
                       }}>确认晶化</button>
                     <button type="button" className="ss-op-action" onClick={() => setBatchPick(null)}>取消</button>
+                  </div>
                   </div>
                 )}
                 {me?.canTransmute && (
@@ -867,7 +873,15 @@ export function SeasonsPanel({ view, mySeat, disabled, onAction }: GamePanelProp
                 {waitingSeat !== null && <strong className="ss-wait-banner">等待 {seatLabel(waitingSeat)}{game.pendingChoice ? ' 完成选择' : ' 行动'}</strong>}
                 {mySeat === null && <label><input type="checkbox" checked={follow} onChange={(event) => setFollow(event.target.checked)} />跟随当前玩家</label>}
 
-                <button type="button" className="ss-icon-button" aria-label="意见反馈" title="意见反馈" onClick={() => setFeedback(true)}>✉</button>
+                <button
+                  type="button"
+                  className="ss-feedback-button"
+                  aria-label="Bug/建议反馈入口"
+                  title="Bug/建议反馈入口"
+                  onClick={() => setFeedback(true)}
+                >
+                  ✉ Bug/建议
+                </button>
                 <button type="button" className="ss-icon-button" aria-label="术语与骰面图例" title="术语与骰面图例" onClick={() => setGlossary(true)}>?</button>
               </div>
               <section className="ss-dice-panel" aria-label={game.phase === 'play' ? '季节骰' : '轮抽候选'}>
