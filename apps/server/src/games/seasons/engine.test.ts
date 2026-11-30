@@ -4219,6 +4219,23 @@ describe('seasons extension card rules', () => {
     expect(first.pendingChoice).toBeNull();
   });
 
+  it('拉格菲尔德的仆从：打出者先于其他玩家结算', () => {
+    const state = ready([]);
+    const cast = {
+      ...state,
+      players: state.players.map((player) => ({
+        ...player,
+        hand: player.seat === 0 ? [{ i: 86, u: 7061 }, ...player.hand] : player.hand,
+        crystals: 10,
+      })),
+    } satisfies SeasonsState;
+    const started = apply(cast, 0, { type: 'summon', cardUid: 7061 });
+    expect(started.pendingChoice?.key).toBe('servant_of_ragfield');
+    expect(started.pendingChoice?.choosingSeat).toBe(0);
+    const first = apply(started, 0, { type: 'resolve-choice', choice: 'discard' });
+    expect(first.pendingChoice?.choosingSeat).toBe(1);
+  });
+
   it('席拉之盾可代替龙之头骨所需的牺牲，并结算 10 水晶', () => {
     const base = ready([{ i: 37, u: 7080 }]);
     const state = {

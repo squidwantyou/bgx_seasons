@@ -295,7 +295,10 @@ export const SUMMON_EFFECTS: Readonly<Record<string, SummonEffectHandler>> = {
   servant_of_ragfield: (state, seat, card) => {
     let next = state;
     let affected = 0;
-    for (const player of state.players) {
+    // 打出者先结算，再按座位顺序轮到其他玩家（反馈 #15）。
+    const order = [...state.players].sort((a, b) =>
+      (a.seat === seat ? -1 : 0) - (b.seat === seat ? -1 : 0) || a.seat - b.seat);
+    for (const player of order) {
       if (player.crystals < 10) continue;
       affected += 1;
       next = patchPlayer(next, player.seat, (item) => ({
