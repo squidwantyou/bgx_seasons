@@ -20,7 +20,7 @@
 .ss-hand > header b { font-size: 12px; }
 .ss-hand select { margin-left: auto; padding: 4px; max-width: 140px; font: inherit; color: inherit; border: 1px solid #8a9c8b; background: #f6f7ef; border-radius: 3px; }
 .ss-hand select + select { margin-left: 0; }
-.ss-hand-track { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); flex: none; align-items: start; gap: 6px; overflow: visible; padding: 0; }
+.ss-hand-track { display: grid; grid-template-columns: repeat(var(--ss-hand-cols, 9), minmax(0, 1fr)); flex: none; align-items: start; gap: 6px; overflow: visible; padding: 0; }
 .ss-hand-track > .ss-card-wrap { width: 100%; }
 .ss-hand-track > .ss-card-wrap:nth-child(10n) { margin-left: 0; }
 .ss-hand-track .ss-draw-candidates { display: flex; grid-column: span 2; gap: 6px; margin-right: 8px; border-right: 1px solid #5a8465; padding-right: 8px; }
@@ -89,7 +89,7 @@
 .ss-icon-button { display: inline-grid; place-items: center; width: 30px; height: 30px; font-size: 16px; color: #31523d; background: #f4f7ee; border: 1px solid #889c89; border-radius: 4px; }
 .ss-feedback-button { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; font-size: 12px; color: #7a3d12; background: #fdf2d8; border: 1px solid #c79a4a; border-radius: 4px; cursor: pointer; }
 .ss-feedback-button:hover { background: #fbe7bb; }
-.ss-summon-slots { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 5px; min-height: calc((100cqw - 63px) * .279864 + 23px); padding: 9px; width: auto; overflow: visible; background: none; border: 0; }
+.ss-summon-slots { display: grid; grid-template-columns: repeat(var(--ss-field-cols, 10), minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 5px; min-height: calc((100cqw - 63px) * .279864 + 23px); padding: 9px; width: auto; overflow: visible; background: none; border: 0; }
 .ss-summon-slot { width: 100%; max-width: none; min-height: 0; aspect-ratio: 293 / 410; height: auto; border: 1px dashed #7b917a; border-radius: 5px; background: #ffffff20; box-shadow: none; outline: none; }
 .ss-summon-slot::after { content: none; }
 .ss-summon-filled { border: 0; padding: 0; background: transparent; }
@@ -205,3 +205,12 @@ body.bgx-fullbleed .match-topbar a { color: #315a48; }
 .ss-score-board td small { color: #8a6a5a; }
 .ss-score-board tr.ss-score-me { background: #fff7df; }
 .ss-score-total { font-weight: 700; color: #2f5d3a; }
+
+
+/* 卡图大小（反馈 #10） */
+.ss-size-switch { display: inline-flex; border: 1px solid #889c89; border-radius: 4px; overflow: hidden; }
+.ss-size-button { height: 26px; padding: 0 8px; font-size: 11px; color: #31523d; background: #f4f7ee; border: 0; border-right: 1px solid #889c89; cursor: pointer; }
+.ss-size-button:last-child { border-right: 0; }
+.ss-size-button.ss-size-active { color: #fff; background: #4f7359; }
+.ss-size-small { --ss-hand-cols: 11; --ss-field-cols: 12; }
+.ss-size-large { --ss-hand-cols: 7; --ss-field-cols: 8; }
