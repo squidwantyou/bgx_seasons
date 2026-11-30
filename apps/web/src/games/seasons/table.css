@@ -68,8 +68,10 @@
 .ss-identity-stats { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px; font-size: 11px; }
 .ss-identity-stats span:first-child { display: inline-flex; align-items: center; font-size: 18px; }
 .ss-identity-stats img { width: 25px; height: 25px; object-fit: contain; }
-.ss-badge-grid { position: static; display: grid; grid-template-columns: repeat(2, 32px); grid-template-rows: repeat(2, 38px); gap: 3px; width: 68px; margin: 0; }
-.ss-badge { width: 32px; height: 38px; background: none !important; border: 0; box-shadow: none; padding: 0; border-radius: 3px; }
+.ss-badge-grid { position: static; display: grid; grid-template-columns: repeat(4, 30px); grid-template-rows: auto; gap: 3px; width: auto; margin: 0; }
+.ss-badge { width: 30px; height: 38px; background: none !important; border: 0; box-shadow: none; padding: 0; border-radius: 3px; opacity: .62; transition: opacity .15s, filter .15s; }
+.ss-badge.ss-badge-ready { opacity: 1; filter: drop-shadow(0 0 3px #f0c75e); }
+.ss-badge:disabled { opacity: .32; filter: grayscale(.5); }
 .ss-badge img { width: 100%; height: 100%; object-fit: contain; }
 .ss-badge:disabled { opacity: .45; }
 .ss-year-pips { position: absolute; bottom: 15px; right: 10px; display: flex; gap: 4px; }
@@ -85,6 +87,8 @@
 .ss-button img, .ss-op-action img { width: 20px; height: 20px; object-fit: contain; }
 .ss-button-primary, .ss-op-primary { color: #fff; background: #486e50; border-color: #35583e; }
 .ss-icon-button { display: inline-grid; place-items: center; width: 30px; height: 30px; font-size: 16px; color: #31523d; background: #f4f7ee; border: 1px solid #889c89; border-radius: 4px; }
+.ss-feedback-button { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; font-size: 12px; color: #7a3d12; background: #fdf2d8; border: 1px solid #c79a4a; border-radius: 4px; cursor: pointer; }
+.ss-feedback-button:hover { background: #fbe7bb; }
 .ss-summon-slots { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 5px; min-height: calc((100cqw - 63px) * .279864 + 23px); padding: 9px; width: auto; overflow: visible; background: none; border: 0; }
 .ss-summon-slot { width: 100%; max-width: none; min-height: 0; aspect-ratio: 293 / 410; height: auto; border: 1px dashed #7b917a; border-radius: 5px; background: #ffffff20; box-shadow: none; outline: none; }
 .ss-summon-slot::after { content: none; }
@@ -141,8 +145,8 @@
   .ss-identity-dice { left: 46px; }
   .ss-slot { width: 22px; height: 22px; flex-basis: 22px; }
   .ss-identity-stats { justify-content: flex-start; }
-  .ss-badge-grid { grid-template-columns: repeat(2, 25px); grid-template-rows: repeat(2, 34px); width: 54px; }
-  .ss-badge { width: 25px; height: 34px; }
+  .ss-badge-grid { grid-template-columns: repeat(4, 24px); width: auto; }
+  .ss-badge { width: 24px; height: 32px; }
   .ss-year-pips { right: 5px; bottom: 13px; flex-direction: column; }
   .ss-year-pips button { width: 30px; height: 30px; }
   .ss-year-overlay { max-width: calc(100vw - 140px); }
@@ -180,3 +184,13 @@ body.bgx-fullbleed .match-topbar a { color: #315a48; }
 .ss-order-moves { display:flex; gap:4px; }
 .ss-order-moves button { min-width:26px; min-height:26px; border-radius:6px; border:1px solid var(--ss-line); background:transparent; color:var(--ss-text); cursor:pointer; }
 .ss-order-moves button:disabled { opacity:.35; cursor:default; }
+
+
+/* 晶化面板（反馈 #13） */
+.ss-batch-mask { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: #00000055; }
+.ss-batch-panel { display: grid; gap: 8px; width: min(420px, 92vw); padding: 16px; border-radius: 10px; background: #f7f5ea; border: 1px solid #8c9d8e; box-shadow: 0 12px 40px #0006; }
+.ss-batch-panel h4 { margin: 0; font-size: 15px; color: #31523d; }
+.ss-batch-panel h4 small { font-weight: 400; color: #6b7a6d; font-size: 11px; margin-left: 6px; }
+.ss-batch-item { display: grid; grid-template-columns: 32px 1fr 32px auto; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid #c9d2c4; border-radius: 6px; background: #ffffffaa; }
+.ss-batch-sub { font-size: 11px; color: #7a5a1f; font-style: normal; }
+.ss-batch-panel .ss-batch-total { justify-self: end; font-size: 14px; color: #2f5d3a; }
