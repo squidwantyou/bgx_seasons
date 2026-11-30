@@ -184,6 +184,8 @@ function PlayerIdentity({
   const [library, setLibrary] = useState<2 | 3 | null>(null);
   const used = Math.min(MAX_BADGES, player.badgesUsed);
   const cardPoints = player.played.reduce((sum, card) => sum + (CARD_BY_ID.get(card.printedId ?? card.i)?.points ?? 0), 0);
+  const estimate = player.crystals + cardPoints - player.handCount * 5
+    - (BADGE_PENALTY[Math.min(3, player.badgesUsed)] ?? 0);
   const count = library === 2 ? player.library2Count : library === 3 ? player.library3Count : 0;
   const cards = library === 2 ? player.library2 : library === 3 ? player.library3 : null;
   const badges = tableArt('bonuses');
@@ -191,7 +193,12 @@ function PlayerIdentity({
   return (
     <section className={`ss-identity${isMe ? ' ss-identity-me' : ''}`}>
       <span className="ss-identity-crystal">◈ {player.crystals}</span>
-      <span className="ss-identity-points">{cardPoints}</span>
+      <span
+        className="ss-identity-points"
+        title={`估算分 ${estimate} = 水晶 ${player.crystals} + 卡面分 ${cardPoints} − 手牌 ${player.handCount}×5 − 徽章 ${BADGE_PENALTY[Math.min(3, player.badgesUsed)] ?? 0}`}
+      >
+        {estimate}
+      </span>
       <span className="ss-avatar" aria-hidden>{name.slice(0, 1)}</span>
       <b className="ss-identity-name" title={name}>{name}</b>
       <span className="ss-identity-dice" aria-label={`${name} 已选择的季节骰`}>
