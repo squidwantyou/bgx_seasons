@@ -323,6 +323,14 @@ export function SeasonsPanel({ view, mySeat, disabled, onAction }: GamePanelProp
   const [handFilter, setHandFilter] = useState('all');
   const [glossary, setGlossary] = useState(false);
   const [scores, setScores] = useState(false);
+  const [cardSize, setCardSize] = useState<'small' | 'medium' | 'large'>(() => {
+    const saved = typeof localStorage === 'undefined' ? null : localStorage.getItem('seasons-card-size');
+    return saved === 'small' || saved === 'large' ? saved : 'medium';
+  });
+  const changeCardSize = (size: 'small' | 'medium' | 'large') => {
+    setCardSize(size);
+    try { localStorage.setItem('seasons-card-size', size); } catch { /* 隐私模式忽略 */ }
+  };
   const [feedback, setFeedback] = useState(false);
   const [follow, setFollow] = useState(true);
   const closeDetail = useCallback(() => setDetailOpen(false), []);
@@ -856,7 +864,7 @@ export function SeasonsPanel({ view, mySeat, disabled, onAction }: GamePanelProp
         ...(yearIcons ? { '--ss-year-image': `url("${yearIcons}")` } : {}),
       } as CSSProperties}
     >
-      <div className="ss-stage">
+      <div className={`ss-stage ss-size-${cardSize}`}>
         <main
           className="ss-table"
           style={{
@@ -892,6 +900,19 @@ export function SeasonsPanel({ view, mySeat, disabled, onAction }: GamePanelProp
                 </button>
                 <button type="button" className="ss-icon-button" aria-label="术语与骰面图例" title="术语与骰面图例" onClick={() => setGlossary(true)}>?</button>
                 <button type="button" className="ss-icon-button" aria-label="战况对比" title="战况对比" onClick={() => setScores((value) => !value)}>战况</button>
+                <span className="ss-size-switch" role="group" aria-label="卡图大小">
+                  {(['small', 'medium', 'large'] as const).map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      className={`ss-size-button${cardSize === size ? ' ss-size-active' : ''}`}
+                      aria-pressed={cardSize === size}
+                      onClick={() => changeCardSize(size)}
+                    >
+                      {size === 'small' ? '小' : size === 'medium' ? '中' : '大'}
+                    </button>
+                  ))}
+                </span>
               </div>
               <section className="ss-dice-panel" aria-label={game.phase === 'play' ? '季节骰' : '轮抽候选'}>
                 {game.phase === 'play' ? (
