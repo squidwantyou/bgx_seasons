@@ -214,3 +214,22 @@ body.bgx-fullbleed .match-topbar a { color: #315a48; }
 .ss-size-button.ss-size-active { color: #fff; background: #4f7359; }
 .ss-size-small { --ss-hand-cols: 11; --ss-field-cols: 12; }
 .ss-size-large { --ss-hand-cols: 7; --ss-field-cols: 8; }
+
+/* 整页适配（H03，第一版）：宽屏限手牌尺寸、矮屏压缩顶部与骰子 */
+.ss-hand-track { width: 100%; max-width: 900px; margin: 0 auto; }
+.ss-summon-slots { max-width: 1240px; margin: 0 auto; }
+@media (max-height: 860px) {
+  .ss-table-top { min-height: 196px; padding-top: 4px; padding-bottom: 2px; }
+  .ss-wheel { width: 190px; height: 190px; }
+  .ss-die { width: 56px; height: 56px; flex-basis: 56px; }
+  .ss-dice-panel { min-height: 62px; gap: 8px; }
+  .ss-identity { min-height: 208px; }
+  .ss-hand { padding-bottom: 6px; }
+  .ss-hand-track { gap: 4px; }
+}
+@media (max-height: 720px) {
+  .ss-table-top { min-height: 168px; }
+  .ss-wheel { width: 160px; height: 160px; }
+  .ss-die { width: 48px; height: 48px; flex-basis: 48px; }
+  .ss-identity { min-height: 186px; }
+}
