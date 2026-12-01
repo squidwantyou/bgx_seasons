@@ -245,3 +245,11 @@ curl -s localhost:8787/healthz
 
 - 用户确认：回合结束时若储备区无元素（**水符不计**），查看**牌堆顶**一张；可放回，或加入手牌并召唤等级 -1（只有 `gauge > played.length` 才可选保留）。
 - 已改 `cards/event-handlers.ts`、`engine.ts` 的 carnivora 分支与卡面 `desc/descEn`；969 tests 全绿。
+
+## 16. 迁移到腾讯云主机（2026-12-01）
+
+- 生产主机：`152.136.253.223`（Ubuntu 24.04，3.7GB RAM）。仓库 `/home/squid/DSH_workspace/boardgamex`（另建 `/home/squid/DSH_workspace/bgx` 软链，脚本里的旧路径继续可用）。
+- 服务：`bgx.service`（`/opt/bgx/app`，127.0.0.1:8787，DB `/var/lib/bgx/bgx.db`，`PUBLIC_BASE_PATH=/bgx`）；Apache 配置 `bgx.conf` 已启用，`/bgx` 静态 + `/bgx/api` + `/bgx/socket.io` 反代。
+- 数据库已从旧机整库迁移（27 条反馈、196 用户）；反馈同步 cron 已迁到新机（每 10 分钟），旧机对应 cron 已移除。
+- DSH：`dsh-web.service`，`127.0.0.1:6090`（SSH 隧道访问），本会话与 3 个定时任务已复制并指向 `session-59f1f678-13c7-4edd-aff4-122c57dee9b8`。
+- 待办：公网 443 被腾讯云安全组挡（需控制台放行）；DNS `thinktwice.top` 仍指向旧机 `115.190.255.144`，切换后新机才对外生效。
