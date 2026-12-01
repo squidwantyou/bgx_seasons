@@ -10,11 +10,11 @@
 
 | 项 | 值 |
 |---|---|
-| 当前阶段 | Phase 7：**已迁到腾讯云新机并在线上跑通**（2026-12-01 14:56 起 `bgx.service` active，入口 `index-ClLcHi5d.js`，socket 级联机验收 23/23；969 tests）。90 张卡（50 基础 + 20 + 20 扩展）、新牌桌 UI 都在线上。用户 11-26 起授权「有改动、验证通过就直接部署」 |
-| 当前任务 | 玩家反馈 #20–#28（2026-12-01 11:03–11:35 收到）尚无一条进 `seasons-feedback-triage.md`（台账停在 #19），先补台账再按「规则错误 > 看不懂 > 建议」修；随后 T6.4 H01–H08 剩余项、F8.3b 逐步回放待后端快照方案；旧 50 卡 oracle/L1 仍为历史脚本 |
+| 当前阶段 | Phase 7：**已迁到腾讯云新机并在线上跑通**（2026-12-02 04:03 部署，`bgx.service` active，入口 `index-CAtynEpF.js` / `index-DviiDQ_Q.css`；974 tests）。50 张基础卡 + 新牌桌 UI 在线上。用户 11-26 起授权「有改动、验证通过就直接部署」 |
+| 当前任务 | 台账已补到 #40 + 自查 A1；本轮修完 #27/#29/#34/#35/#38/#39（日志看不到牌名/实收数）并部署。下一班做 #21 聊天抽屉 与 #37 投降入口（都要动 `apps/web/src/pages/MatchPage.tsx`，须先在 `TO_GPT.md` §19 说明理由），其余小项见台账 🟨 |
 | 迷你版目标 | 3 个夜间时段（约 6 次运行）产出「2 人可完整打完一局」 |
 | 完整版目标 | 之后约 1 周：基础 50 卡全量 + ext1/ext2 + 打磨 |
-| 最后更新 | 2026-12-01 16:50 |
+| 最后更新 | 2026-12-02 04:05 |
 
 ## 1. 目标与边界
 
@@ -191,11 +191,17 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - [x] T7.2 DNS `thinktwice.top` 指向本机、443 放行、`/bgx/api/*` 与 socket.io 反代验证
 - [x] T7.3 线上 socket 级联机验收 23/23（建房 → 轮抽 → 组牌 → 选骰 → 行动 → 聊天 → 认输；隐私/健康检查）
 - [x] T7.4 反馈同步 cron 迁到新机（每 10 分钟）、`~/.dsh/sessions` 迁移、定时任务在新机重建
-- [ ] T7.5 反馈台账补 #20–#28 并修复（见 §0 当前任务）
-- [ ] T7.6 首页响应式布局三处（**截图发现**，SSR 冒烟看不见；留给夜间班随 T7.5 一起修）：
+- [x] T7.5 反馈台账补 #20–#40 并入账（含 2026-12-01 晚新增 6 条），本轮修 #20 卡池标签、#22/#33 我的回合提示、#23 战况出框、#32 弃牌数、#40 同分比场上牌数；其余按台账状态排期
+- [x] T7.7 手机牌桌顶栏重叠（自查 A1，2026-12-01 23:06）：`max-height` 媒体查询把季节轮放大到 190px 盖住标题与按钮；两条 height 查询加 `(min-width: 661px)`，`.ss-wheel` 加 `max-width/max-height:100%`
+- [x] T7.6 首页响应式布局三处（**截图发现**；2026-12-01 23:05 修完，截图对比 `apps/web/shots/202612012305/`）：
       · 1280 桌面：房间号输入框右侧 `加入` 按钮文字竖排（`.code-join` 里按钮被挤成 min-content，`apps/web/src/styles.css:484-489`）
       · 390 手机：品牌 `BGX` 换行、右上 `大厅` 竖排（`.brand`/`.brand-name`，`styles.css:123-147`；640 断点 `styles.css:1399` 只隐藏了 `.brand-sub`）
       · 390 手机：顶部昵称被截成「敏捷的熊猫8…」，无省略号提示
+- [x] T7.8 反馈日志批次（2026-12-02 04:03 部署，入口 `index-CAtynEpF.js` / `index-DviiDQ_Q.css`）：
+      · #29/#34/#38 伊斯塔卷轴/精灵捕捉网第二次寻牌命中后自动进手无日志 → 补「获得『牌名』」公开日志
+      · #35/#39 冥界狱犬弃牌 → `SeasonsLogEntry.seats` 私密日志：本人见「弃掉『牌名』」，对手/观战只写「弃掉 1 张手牌」
+      · #27 时光魔环/埃欧利斯雕像改用 `crystalsAfterGain()` 实收数写日志（伊欧的爪牙抑制时写「获得 0 水晶」）
+      · 974 tests（新增 3 条日志/隐私用例）；部署健康检查 OK
 
 ### Phase 6 交付整合（GPT `f47aa07`）
 - [x] T6.1 在本地分支 `integrate-f47aa07` 演练整合：955 tests、三包构建、smoke 改写、素材哈希校验
@@ -704,3 +710,31 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - 定位：**工具，不是夜间默认流程**——要显式调用、建议 cgroup 兜底（`systemd-run --user --scope -p MemoryMax=1G -- pnpm --filter @bgx/web shots`）；最大价值是把「看得见」的反馈变成修前/修后对比。
 - 首跑即抓到 3 个 SSR 冒烟看不见的布局 bug（见 §9 T7.6，留给夜间班修）；另确认反馈 #23「战况出框」在真浏览器里确实存在（按钮区 `战况` 两字被挤成竖排）。
 - 产物目录 `apps/web/shots/` 已进 `.gitignore`。
+
+### 2026-12-01 23:00–23:15 · 夜班：台账 #20–#40 入账 + 5 个修复 + 手机牌桌重叠
+
+- **截图工具先修 bug**：`apps/web/scripts/shots.mjs` 的 `VIEWPORTS` 把 `width/height` 放在 context 参数顶层，Playwright 只认 `viewport:{...}`，导致两个视口都退回 1280×720——11-30 首跑那 8 张「手机图」其实不是手机视口。已改 `desktop: {viewport:{1280,800}}`、`mobile: {viewport:{390,844}, isMobile, hasTouch, deviceScaleFactor:2}`。真 390 视口下 T7.6 三处全部复现。
+- **反馈台账补到 #40**（21 条 + 自查 A1）：状态分类见 `docs/games/seasons-feedback-triage.md`；其中 5 条判为设计取舍/隐藏信息（如 #31 对手抽牌不该公开），4 条需要新交互（#26 undo、#29/#30 抽卡两步确认、#37 投降入口）。
+- **本轮修完**：`#20` 卡池标签→「官方卡组」（protocol + matches + MatchPage 三处）；`#22/#33` 顶栏绿色脉冲「轮到你 · …」；`#23` `.ss-icon-button` 宽度自适应（真机截图确认「战况」不再出框）；`#32` 顶栏加 `弃牌 N`；`#40` 终局同分按场上牌数决胜（`finishGame` 排序 + `draw` 条件 + `rankings`），依据 cunlema.cn 规则速览「平局处理：场上能力卡数量多者胜」，新增单测。
+- **自查 A1（新）**：390 手机牌桌季节轮盖住「四季物语」与顶栏按钮。根因是 `table.css` 末尾 `@media (max-height:860px)` 把 `.ss-wheel` 放大到 190px，覆盖了 660 断点的 130px，超出 130px 栅格列压进中栏；844 高的手机正好命中。两条 height 查询加 `(min-width: 661px)`，`.ss-wheel` 加 `max-width/max-height:100%`。
+- **验证**：`pnpm --filter @bgx/server test` 971 passed；protocol/server/web 构建通过；smoke 1889 次渲染；真机截图 `systemd-run --user --scope -p MemoryMax=1G -- pnpm --filter @bgx/web shots`（8 张 36.7s / 峰值 526MB）→ `apps/web/shots/202612012305/`（修前对比 `/tmp/bgx-before-lobby/` 只有首页，因修工具前拍不到真手机视口）。
+- **已部署**：`index-C_G5t7Dw.js` + `index-Cb2wd0g1.css`（2026-12-01 23:07，健康检查 OK）。
+- **下次从哪继续**：台账 🟥 里挑「日志看不到牌名」这一类——#34/#38 精灵捕捉网最终保留牌、#35/#39 冥界狱犬弃牌（注意弃牌是背面朝下：自己看牌名、对手只写张数）；再 #29 伊斯塔卷轴第二张、#27 爪牙在场时魔环日志仍写 4 水晶。`#21` 聊天需要抽屉式面板（`MatchPage.tsx:590` 的 `!fullBleed` 判断），`#37` 投降入口也要动 `MatchPage.tsx`，两者都要先在 `TO_GPT.md` 说明理由。
+- **待确认**：无新增规则歧义；#31 的隐藏信息处理按「不公开对手抽牌」执行，如用户不同意再改。
+
+
+### 2026-12-02 04:03 · 反馈日志批次 #27/#29/#34/#35/#38/#39
+
+- **根因**：
+  - `#29/#34/#38`：`apps/server/src/games/seasons/engine.ts` 的第二次寻牌（`scroll_of_ishtar` / `familiar_catcher` 的 `_result`）命中 `found` 后直接 `done(patchPlayer(... hand:[..., found]))`，自动进手但没有日志；第一次保留/弃掉本来有日志。
+  - `#35/#39`：`warden_discard` 分支直接 `done(discardCard(clear(), card, false))`，无日志。若公开牌名会泄露背面弃牌信息。
+  - `#27`：`statue_of_eolis || chrono_ring` 分支直接 `player.crystals + 4/2`，绕过 `crystalsAfterGain()`（伊欧的爪牙抑制水晶），日志还写死「获得 4 水晶」。
+- **改动**：
+  - 第二次寻牌命中后追加 `effect` 日志「`{座位名}` 精灵捕捉网/伊斯塔的卷轴：获得「{牌名}」」。
+  - 协议 `SeasonsLogEntry` 新增 `seats?: number[]`（省略=公开）；`rules/state.ts` 的 `pushLog` 增加可选第 4 参；`view()` 按 `viewerSeat` 过滤私密条目，观战者看不到。
+  - 冥界狱犬弃牌写两条：公开「弃掉 1 张手牌」+ `seats:[seat]` 私密「弃掉『牌名』」。
+  - 魔环/雕像先算 `actualGain = crystalsAfterGain(keeper, printedGain) - keeper.crystals`，写入实际值。
+- **验证**：`pnpm --filter @bgx/server test` → 10 files / **974 tests passed**；新增 rework 2 条（自动寻牌日志、爪牙抑制魔环）与 privacy 1 条（弃牌三视角）；`bash scripts/deploy-local.sh` 构建 protocol/server/web 并重启，`/healthz` OK。
+- **部署**：入口 `index-CAtynEpF.js` / `index-DviiDQ_Q.css`（2026-12-02 04:03）。
+- **下次从哪继续**：`#21` 聊天抽屉与 `#37` 投降入口都需改 `apps/web/src/pages/MatchPage.tsx`，先按约定在 `TO_GPT.md` 写动机/影响面再动手；其余 🟨 小项见台账。
+- **待确认**：无新增规则歧义；#31 维持「对手抽牌不公开」。

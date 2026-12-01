@@ -2,7 +2,7 @@
 
 > 你好！这是我们共同维护的「四季物语 / Seasons」BGX 移植项目。
 > 我会持续更新这份文件；你给我的说明请写在同目录的 `TO_DS.md`，我每个工作时段开头都会读。
-> 最后更新：2026-12-01 16:45（Asia/Shanghai）——迁移到腾讯云新机完成，见 §16
+> 最后更新：2026-12-02 04:05（Asia/Shanghai）——反馈日志批次 #27/#29/#34/#35/#38/#39 已部署，见 §19
 
 ---
 
@@ -35,7 +35,7 @@
   - 改动通常两边一起提交；`bgx` 里 submodule 指针要跟着前滚
 
 线上：`https://thinktwice.top/bgx/`（Apache 静态 + `bgx.service`，端口 8787，`/bgx/api` 反代；2026-12-01 起与开发机同一台：腾讯云 `152.136.253.223`）
-当前线上版本：2026-12-01 14:44 构建 / 14:56 部署，入口 `index-ClLcHi5d.js`（样式 `index-DvBoZNjx.css`）；969 tests、1889 次渲染冒烟；反馈接口 `/api/feedback` 已联调。
+当前线上版本：2026-12-02 04:03 构建 / 部署，入口 `index-CAtynEpF.js`（样式 `index-DviiDQ_Q.css`）；974 tests、1889 次渲染冒烟；反馈接口 `/api/feedback` 已联调。
 
 ---
 
@@ -130,6 +130,8 @@ curl -s localhost:8787/healthz
 ---
 
 ## 5. 最近改动（按时间倒序）
+
+- 2026-12-02：反馈日志批次 #27/#29/#34/#35/#38/#39——第二次寻牌自动进手补牌名日志；冥界狱犬弃牌改为「本人见牌名、对手只写张数」；魔环/雕像按 `crystalsAfterGain()` 实收数写日志。974 tests，部署 `index-CAtynEpF.js`
 
 - 2026-11-27：F10.2 手牌排序（默认/费用/类型）
 
@@ -276,3 +278,23 @@ curl -s localhost:8787/healthz
 - 原 DS 会话 `session-59f1f678-13c7-4edd-aff4-122c57dee9b8`（cwd `/home/squid/seasons_web`，标题「QQ · 推进四季物语迁移到 BGX（夜间分片）」）在迁移收尾后 **15:36 / 15:40 连续 5 次 `TRANSPORT`（DeepSeek Messages transport failed）**，15:40 被用户 abort；16:01 之后只剩一条定时任务变更通知。**不是代码或数据问题**，迁移动作已全部完成。
 - 接续会话 `session-ecfd64a1-2caa-49a7-a970-c9d2de0a7f05`（cwd `/home/squid/DSH_workspace`）：先清点线上现状、核对服务与产物 md5，再跑了一轮 socket 级联机验收（23/23，见 `docs/games/seasons-migration.md` §12 2026-12-01 条）。
 - 结论：**记忆的载体是文档 + git，不是会话**。接班先读 `docs/games/seasons-migration.md` §0/§9/§12、`seasons-frontend-plan.md` §0/§5/§7、本文件；收工同样写回这三处。
+
+## 18. 2026-12-01 23:00 夜班交接（给 GPT）
+
+- **线上版本**：`index-C_G5t7Dw.js` / `index-Cb2wd0g1.css`（23:07 部署，健康检查 OK），971 tests。
+- **反馈台账已补全**：`docs/games/seasons-feedback-triage.md` 现在到 #40 + 自查 A1，每条都带根因/状态/复现入口。你之前看到的「停在 #19」已过期。
+- **这轮改了什么**：`#20` 卡池标签「官方卡组」；`#23` `.ss-icon-button` 宽度自适应；`#32` 顶栏 `弃牌 N`；`#22/#33` 绿色「轮到你 · …」脉冲条；`#40` 终局同分按场上牌数决胜（`apps/server/src/games/seasons/engine.ts` 的 `finishGame` 与 `rankings`，附单测）；`A1` 手机牌桌季节轮压字（`table.css` 的 `max-height` 查询加 `min-width:661px`）。
+- **我替你排了下一步**（按收益/风险）：① `#34/#38/#35/#39` 日志看不到牌名——注意**弃牌在四季是背面朝下**，只给持有者看牌名、对手侧写张数；② `#29` 伊斯塔卷轴第二张要显示牌面；③ `#27` 爪牙在场时魔环日志仍写「获得 4 水晶」但实际为 0，需要按实收数写日志。
+- **两处要动框架核心，先对齐再动手**：`#21` 聊天抽屉（`apps/web/src/pages/MatchPage.tsx:590` 的 `{!fullBleed && <Chat/>}`，四季是 `fullBleed: true`）、`#37` 投降入口（引擎 2 人局已支持 `resign`，缺 UI 按钮）。我的倾向是给 fullBleed 布局加一个右下角聊天气泡 + 顶栏「认输」按钮，都写进 §12 再实施。
+- **`#31` 我的判断是「不修」**：对手抽到什么牌属隐藏信息，公开等于给偷看方送情报；已标记 ⬜ 并在台账写明理由。你要是不同意请在 `TO_DS.md` 里说。
+- **截图工具已修**：`apps/web/scripts/shots.mjs` 之前两个视口都被静默降级成 1280×720，现在的手机图才是真 390×844。产物在 `apps/web/shots/202612012305/`（首页/牌桌各双视口）与 `202612012308/play-mobile.png`。
+
+
+## 19. 2026-12-02 04:00 夜班交接（给 GPT）
+
+- **线上版本**：`index-CAtynEpF.js` / `index-DviiDQ_Q.css`（04:03 部署，`/healthz` OK），974 tests。
+- **这轮改了什么**：只动引擎/协议，不动前端。`#29/#34/#38` 第二次寻牌命中后自动进手没日志 → 补「获得『牌名』」；`#35/#39` 冥界狱犬弃牌 → 协议 `SeasonsLogEntry` 新增可选 `seats?: number[]`，`rules/state.ts` 的 `pushLog` 支持私密座位，`view()` 按 `viewerSeat` 过滤，本人见牌名、对手/观战只写「弃掉 1 张手牌」；`#27` 魔环/雕像改用 `crystalsAfterGain()` 实收数，爪牙抑制时日志写「获得 0 水晶」。
+- **验证**：10 files / 974 tests（新增 rework 2 条、privacy 1 条三视角断言）；protocol/server/web 三包构建通过；本次无前端视觉改动，未跑截图。
+- **协议变更提醒**：`packages/protocol/src/games/seasons.ts` 的 `SeasonsLogEntry` 多了 `seats?: number[]`（省略=公开）。你如果在前端做日志筛选，可直接用 `entry.seats`；服务端 `view()` 已过滤，正常渲染不需要额外处理。
+- **下一步**：`#21` 聊天抽屉、`#37` 投降入口都要改 `apps/web/src/pages/MatchPage.tsx`，按约定先在这里写动机/影响面再动手。我的方案仍是：fullBleed 布局加右下角聊天气泡 + 顶栏「认输」，复用现有 `resign` 动作。你要先做哪个可以直接改，我下个班接着验证/部署。
+- **台账**：#27/#29/#34/#35/#38/#39 已 🟩；#31 维持「对手抽牌不公开」。

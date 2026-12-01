@@ -66,7 +66,7 @@ import {
   resolveCost,
 } from './rules/play.js';
 import { randIntAt, shuffleWithSeed } from './rules/random.js';
-import { crystalsAfterGain, drawOne, drawToHand, patchPlayer, printedCardType, pushLog, seatName, winterStaffActive } from './rules/state.js';
+import { crystalsAfterGain, drawOne, drawToHand, patchPlayer, playerLogName, printedCardType, pushLog, seatName, winterStaffActive } from './rules/state.js';
 import { parseCardList, parseElementAlloc } from './rules/choice.js';
 import { DICE_BY_ELEMENT } from './rules/dice.js';
 
@@ -2743,7 +2743,13 @@ function resolveExtensionChoice(
           .map((card) => cardById(card.i)?.nameZh ?? card.i).join('」「')}」`) };
     }
     if (!found) return done(next);
-    if (resultStep) return done(patchPlayer(next, seat, (player) => ({ hand: [...player.hand, found!] })));
+    if (resultStep) {
+      // 第二次寻找是自动获得的：必须留一条带牌名的公开日志，否则玩家和对手
+      // 都只看到「弃掉…继续寻找」，不知道最终拿到了哪张（反馈 #29/#34/#38）。
+      const gained = patchPlayer(next, seat, (player) => ({ hand: [...player.hand, found!] }));
+      return done({ ...gained, log: pushLog(gained.log, 'effect',
+        `${seatName(seat)} ${key === 'familiar_catcher' ? '精灵捕捉网' : '伊斯塔的卷轴'}：获得「${cardById(found.i)?.nameZh ?? found.i}」`) });
+    }
     return done({ ...next, pendingCards: [found], pendingChoice: {
       kind: 'branch', key: `${key}_result`, choosingSeat: seat, cards: [found],
       options: { title: '保留这张牌，或弃掉并再寻找一次', element,
@@ -2767,7 +2773,16 @@ function resolveExtensionChoice(
   }
   if (pending.key === 'warden_discard' && pending.kind === 'card_pick') {
     const card = me.hand.find((item) => item.u === uid);
-    return card ? done(discardCard(clear(), card, false)) : fail('invalid_choice', '请选择手牌');
+    if (!card) return fail('invalid_choice', '请选择手牌');
+    // 弃牌在四季是背面朝下的隐藏信息：公开日志只写张数，牌名只回给弃牌者本人。
+    const nameZh = cardById(card.i)?.nameZh ?? card.i;
+    const next = discardCard(clear(), card, false);
+    return done({ ...next, log: pushLog(
+      pushLog(next.log, 'effect', `${playerLogName(seat)} 弃掉 1 张手牌`),
+      'effect',
+      `${playerLogName(seat)} 弃掉「${nameZh}」`,
+      [seat],
+    ) });
   }
   if (pending.key === 'ratty_nightshade' || pending.key === 'ratty_steal') {
     if (pending.key === 'ratty_nightshade') return fail('invalid_choice', '缺少偷取来源');
@@ -2875,10 +2890,15 @@ function resolveExtensionChoice(
       return done({ ...gained, log: pushLog(gained.log, 'effect',
         `时光魔环：${seatName(seat)} 获得 1 个能量`) });
     }
-    next = patchPlayer(next, seat, (player) => ({ crystals: player.crystals + (pending.key === 'chrono_ring' ? 4 : 2) }));
+    const printedGain = pending.key === 'chrono_ring' ? 4 : 2;
+    const keeper = next.players.find((player) => player.seat === seat)!;
+    const actualGain = crystalsAfterGain(keeper, printedGain) - keeper.crystals;
+    next = patchPlayer(next, seat, (player) => ({
+      crystals: crystalsAfterGain(player, printedGain),
+    }));
     next = { ...next, log: pushLog(next.log, 'effect', pending.key === 'chrono_ring'
-      ? `时光魔环：${seatName(seat)} 获得 4 水晶`
-      : `埃欧利斯的雕像：${seatName(seat)} 获得 2 水晶`) };
+      ? `时光魔环：${seatName(seat)} 获得 ${actualGain} 水晶`
+      : `埃欧利斯的雕像：${seatName(seat)} 获得 ${actualGain} 水晶`) };
     const top = next.deck.at(-1);
     if (pending.key === 'statue_of_eolis' && top) next = queueChoice(next, {
       kind: 'branch', key: 'peek_close', choosingSeat: seat, cards: [top],
@@ -4251,11 +4271,13 @@ function finishGame(state: SeasonsState): SeasonsState {
       score: player.crystals + cardPoints + effectPoints - handPenalty - badgePenalty,
     };
   });
-  players.sort((a, b) => b.score - a.score);
+  // 官方规则：同分时场上能力卡数量多者胜（cunlema.cn 规则速览「平局处理」）。
+  players.sort((a, b) => b.score - a.score || b.cardsInPlay - a.cardsInPlay);
   const best = players[0];
   const second = players[1];
-  const draw = !!best && !!second && best.score === second.score;
+  const draw = !!best && !!second && best.score === second.score && best.cardsInPlay === second.cardsInPlay;
   const winner = draw ? null : (best?.seat ?? null);
+  const tieBreak = !draw && !!best && !!second && best.score === second.score;
   return {
     ...state,
     phase: 'ended',
@@ -4265,7 +4287,9 @@ function finishGame(state: SeasonsState): SeasonsState {
       'score',
       draw
         ? '终局：平局'
-        : `终局：${winner === null ? '?' : seatName(winner)} 获胜（${best?.score ?? 0} 分）`,
+        : `终局：${winner === null ? '?' : seatName(winner)} 获胜（${best?.score ?? 0} 分${
+            tieBreak ? `，同分按场上牌数 ${best?.cardsInPlay ?? 0} 比 ${second?.cardsInPlay ?? 0} 判胜` : ''
+          }）`,
     ),
   };
 }
@@ -6164,7 +6188,9 @@ export const seasons: GameEngine<
       pendingQueueCount: state.pendingQueue.length,
       myTurn,
       result: state.result,
-      log: state.log.slice(-80),
+      log: state.log
+        .filter((entry) => !entry.seats || (viewerSeat !== null && entry.seats.includes(viewerSeat)))
+        .slice(-80),
       otusPool: state.otusPool ?? [],
       otusUsedThisRound: state.otusUsedThisRound ?? state.players.map(() => 0),
     };
@@ -6187,12 +6213,14 @@ export const seasons: GameEngine<
     if (state.phase !== 'ended') return [];
     const winner = state.result?.winner ?? null;
     const ranked = state.result?.players ?? [];
-    // 有完整计分表时按总分降序，分数相同并列（competition ranking）。
+    // 有完整计分表时按总分降序，同分先比场上能力卡数量（官方平局规则），仍相同才并列。
     if (ranked.length > 0) {
       const bySeat = new Map(ranked.map((score) => [score.seat, score]));
+      const ahead = (mine: SeasonsPlayerScore, other: SeasonsPlayerScore) =>
+        other.score > mine.score || (other.score === mine.score && other.cardsInPlay > mine.cardsInPlay);
       return state.players.map((player) => {
         const score = bySeat.get(player.seat);
-        const rank = score ? ranked.filter((other) => other.score > score.score).length + 1 : 2;
+        const rank = score ? ranked.filter((other) => ahead(score, other)).length + 1 : 2;
         return { seat: player.seat, rank, score: score?.score };
       });
     }

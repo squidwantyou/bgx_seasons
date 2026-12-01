@@ -767,6 +767,17 @@ describe('extension continuations and source boundaries', () => {
     expect(state.players[0]!.crystals).toBe(104);
     expect(state.monthStepsThisRound).toEqual([0, 0]);
   });
+  it('Chrono ring logs the crystals actually gained when Io\'s Minion suppresses them', () => {
+    let state = ready([ref(82), ref(88)]);
+    state.monthStepsThisRound = [2, 2];
+    state = act(state, { type: 'end-turn' });
+    state = act(state, { type: 'end-turn' }, 1);
+    expect(state.pendingChoice?.key).toBe('chrono_ring');
+    const before = state.players[0]!.crystals;
+    state = choose(state, 'crystals');
+    expect(state.players[0]!.crystals).toBe(before);
+    expect(state.log.at(-1)?.msg).toContain('获得 0 水晶');
+  });
   it('Carnivora requires a completely empty reserve and peeks the real deck top', () => {
     let state = ready([ref(84)]);
     expect(endRound(state).pendingChoice?.key).not.toBe('carnivora_strombosea');
@@ -916,6 +927,20 @@ describe('extension continuations and source boundaries', () => {
     expect(state.discard.some((card) => card.u === first.u)).toBe(true);
     expect(state.players[0]!.hand).toHaveLength(1);
     expect(state.players[0]!.played).toHaveLength(1);
+  });
+  it('search #55/#58: the auto-gained second card is named in the public log', () => {
+    for (const id of [55, 58]) {
+      let state = summon(id, { ...ready([], [ref(id)]),
+        deck: [ref(6, 7201), ref(10, 7202), ref(6, 7203), ref(10, 7204)], discard: [] });
+      state = choose(state, id === 55 ? 'earth' : 'search');
+      state = choose(state, 'discard');
+      const secondId = id === 55 ? 6 : 10;
+      const gained = state.players[0]!.hand.at(-1)!;
+      expect(gained.i).toBe(secondId);
+      const nameZh = SEASONS_CARDS.find((card) => card.id === secondId)!.nameZh;
+      expect(state.log.at(-1)?.msg).toContain('获得');
+      expect(state.log.at(-1)?.msg).toContain(`「${nameZh}」`);
+    }
   });
   it('Lantern cannot be free-summoned; a paid summon reduces capacity and pays end-turn crystals', () => {
     let state = ready([], [ref(56)]);
