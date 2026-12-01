@@ -253,6 +253,8 @@ curl -s localhost:8787/healthz
 - 线上资源：`/var/www/bgx/index.html` 与 `apps/web/dist` 一致（14:44 构建），入口 `index-ClLcHi5d.js` + `index-DvBoZNjx.css`；`/opt/bgx/app/apps/server/dist/index.js` md5 `e2b44925821a90e663ed618b1c963f12` 与仓库一致。
 - DNS / 证书：`thinktwice.top` 已指向本机，`https://thinktwice.top/bgx/` 200、`/bgx/api/games` 200、`/bgx/api/feedback/count?gameId=seasons` → 27。~~旧待办：443 被安全组挡、DNS 仍指旧机~~ **均已不成立**。
 - 数据：整库迁移到位，现 206 用户 / 49 对局 / 27 条反馈；反馈同步 cron 每 10 分钟（`scripts/sync-feedback.sh`），旧机 cron 已移除。DB 查看看 §8。
+- **数据库备份**（2026-12-01 16:40 上线）：`/etc/cron.d/bgx-backup` 每天 04:30 以 root 跑 `scripts/backup-db.sh` → `/var/backups/bgx/bgx-YYYYMMDD.db`（在线 `.backup` + `integrity_check`，保留 14 天，日志 `/var/log/bgx-backup.log`）。手动补一份：`sudo scripts/backup-db.sh`；恢复：停服务 → `cp` 回 `/var/lib/bgx/bgx.db` → 起服务。
+- **内存保护**（2026-12-01 16:41 上线）：`bgx.service` 设了 `MemoryHigh=512M / MemoryMax=1G / MemorySwapMax=256M`（`systemctl set-property`，持久化在 `/etc/systemd/system.control/bgx.service.d/`），超出先限流再由 systemd OOM-kill 并自动重启，避免拖垮同机的 MariaDB 与 QQ bot。
 - DSH：`dsh-web.service`，`127.0.0.1:6090`；`~/.dsh/sessions/` 已整体 rsync 到新机；定时任务在新机重建（`seasons_bot` 四条 + 四季夜间班），旧机 `schedule-04f945d6` 已删除。
 
 ## 17. 会话接续记录（2026-12-01 16:20 起）
