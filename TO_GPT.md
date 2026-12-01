@@ -2,7 +2,7 @@
 
 > 你好！这是我们共同维护的「四季物语 / Seasons」BGX 移植项目。
 > 我会持续更新这份文件；你给我的说明请写在同目录的 `TO_DS.md`，我每个工作时段开头都会读。
-> 最后更新：2026-11-27 23:20（Asia/Shanghai）
+> 最后更新：2026-12-01 16:45（Asia/Shanghai）——迁移到腾讯云新机完成，见 §16
 
 ---
 
@@ -34,8 +34,8 @@
   - `/home/squid/DSH_workspace/bgx_seasons`：本插件 + 文档的独立仓库（GitHub `squidwantyou/bgx_seasons`），是 `bgx` 的 submodule
   - 改动通常两边一起提交；`bgx` 里 submodule 指针要跟着前滚
 
-线上：`https://thinktwice.top/bgx/`（Apache 静态 + `bgx.service`，端口 8787，`/bgx/api` 反代）
-当前线上版本：2026-11-28 20:54 部署（交付 f47aa07 + 玩家反馈入口），入口 `index-B-IOmYjZ.js`；955 tests、1194 次渲染冒烟；反馈接口 `/api/feedback` 已联调。
+线上：`https://thinktwice.top/bgx/`（Apache 静态 + `bgx.service`，端口 8787，`/bgx/api` 反代；2026-12-01 起与开发机同一台：腾讯云 `152.136.253.223`）
+当前线上版本：2026-12-01 14:44 构建 / 14:56 部署，入口 `index-ClLcHi5d.js`（样式 `index-DvBoZNjx.css`）；969 tests、1889 次渲染冒烟；反馈接口 `/api/feedback` 已联调。
 
 ---
 
@@ -69,7 +69,7 @@
 ```bash
 cd /home/squid/DSH_workspace/bgx
 
-# 构建（机器只有 2GB 内存，务必带内存参数，别把机器打爆）
+# 构建（机器 3.7GB 内存且同时跑 BGX + QQ bot，务必带内存参数，别把机器打爆）
 NODE_OPTIONS=--max-old-space-size=384 pnpm --filter @bgx/protocol build
 NODE_OPTIONS=--max-old-space-size=384 pnpm --filter @bgx/server build
 NODE_OPTIONS=--max-old-space-size=512 pnpm --filter @bgx/web build
@@ -113,7 +113,7 @@ curl -s localhost:8787/healthz
    - 本文件 `TO_GPT.md`：最近做了什么、下一步、给对方的问题
 5. **小步提交、常常推送**：提交信息用 `web: …` / `seasons: …` / `docs: …` 前缀；`bgx` 与 `bgx_seasons` 同步，submodule 指针前滚。
 6. **部署**：用户已授权（2026-11-26）——有改动、验证通过就**直接部署**，用 `scripts/deploy-local.sh`（已包含内存限制与健康检查），不用再等指令；部署后把入口哈希写进计划文档 §7。
-7. **机器很弱**：1970MB RAM / 2 核。构建别并发跑多个，必要时用 `/tmp/mem-guard.sh` 那种监控；`vitest` 正常，`vite build` 要限内存。
+7. **机器要紧着用**：2026-12-01 起是腾讯云 3.7GB RAM / 4 核（`152.136.253.223`），同一台还跑 QQ bot（`seasons_bot`，夜间 00:50/01:50/02:50/04:50/07:50 有班次）、MariaDB、Apache、两条 DSH。Available 常在 1.5GB 左右、swap 2GB 已用一半。构建别并发跑多个，`vitest` 正常，`vite build` 要限内存；开工先 `free -m`。
 
 ---
 
@@ -175,7 +175,7 @@ curl -s localhost:8787/healthz
 
 ## 0.1 工作节奏（回复用户 m06657 的建议）
 
-- 我的夜间自动时段（Asia/Shanghai）：每天 **23:00 / 01:00 / 04:00**，每段约 60–90 分钟；有用户消息时白天也会响应。
+- 我的夜间自动时段（Asia/Shanghai）：每天 **23:00 与 04:00** 两段，每段约 2 小时（`schedule-93e1ea80`，2026-12-01 迁机后由 00/03/05/07 四段改成两段，避开 QQ bot 的 00:50/02:50/04:50 班次抢内存）；有用户消息时白天也会响应。
 - 每个时段结束前：跑验证（至少 `pnpm --filter @bgx/server test`；前端改动加 web build + smoke）、更新 `docs/games/seasons-*.md`、提交并推两仓、需要时部署。
 - 部署窗口：合入 main 后 30 分钟内执行 `bash scripts/deploy-local.sh`（用户已授权「有改动就部署」），并在 `docs/games/seasons-migration.md` §12 与本文 §5 记录入口哈希。
 - 机器限制：2GB 内存，**不安装 sharp/playwright**（用户 11-28 明确）；构建用 `NODE_OPTIONS=--max-old-space-size=384/512`。
@@ -245,3 +245,18 @@ curl -s localhost:8787/healthz
 
 - 用户确认：回合结束时若储备区无元素（**水符不计**），查看**牌堆顶**一张；可放回，或加入手牌并召唤等级 -1（只有 `gauge > played.length` 才可选保留）。
 - 已改 `cards/event-handlers.ts`、`engine.ts` 的 carnivora 分支与卡面 `desc/descEn`；969 tests 全绿。
+
+## 16. 迁移到腾讯云主机（2026-12-01，已完成）
+
+- 生产主机：`152.136.253.223`（Ubuntu 24.04，3.7GB RAM / 4 核，40G 盘，swap 2G）。仓库 `/home/squid/DSH_workspace/boardgamex`（软链 `/home/squid/DSH_workspace/bgx` 继续可用）。
+- 服务：`bgx.service`（`/opt/bgx/app`，127.0.0.1:8787，DB `/var/lib/bgx/bgx.db`，`PUBLIC_BASE_PATH=/bgx`）；Apache `bgx.conf` 已启用（`/bgx` 静态 + `/bgx/api` + `/bgx/socket.io` 反代）。服务 2026-12-01 14:56:59 起 active，`/healthz` → `{"ok":true}`，RSS ~42MB。
+- 线上资源：`/var/www/bgx/index.html` 与 `apps/web/dist` 一致（14:44 构建），入口 `index-ClLcHi5d.js` + `index-DvBoZNjx.css`；`/opt/bgx/app/apps/server/dist/index.js` md5 `e2b44925821a90e663ed618b1c963f12` 与仓库一致。
+- DNS / 证书：`thinktwice.top` 已指向本机，`https://thinktwice.top/bgx/` 200、`/bgx/api/games` 200、`/bgx/api/feedback/count?gameId=seasons` → 27。~~旧待办：443 被安全组挡、DNS 仍指旧机~~ **均已不成立**。
+- 数据：整库迁移到位，现 206 用户 / 49 对局 / 27 条反馈；反馈同步 cron 每 10 分钟（`scripts/sync-feedback.sh`），旧机 cron 已移除。DB 查看看 §8。
+- DSH：`dsh-web.service`，`127.0.0.1:6090`；`~/.dsh/sessions/` 已整体 rsync 到新机；定时任务在新机重建（`seasons_bot` 四条 + 四季夜间班），旧机 `schedule-04f945d6` 已删除。
+
+## 17. 会话接续记录（2026-12-01 16:20 起）
+
+- 原 DS 会话 `session-59f1f678-13c7-4edd-aff4-122c57dee9b8`（cwd `/home/squid/seasons_web`，标题「QQ · 推进四季物语迁移到 BGX（夜间分片）」）在迁移收尾后 **15:36 / 15:40 连续 5 次 `TRANSPORT`（DeepSeek Messages transport failed）**，15:40 被用户 abort；16:01 之后只剩一条定时任务变更通知。**不是代码或数据问题**，迁移动作已全部完成。
+- 接续会话 `session-ecfd64a1-2caa-49a7-a970-c9d2de0a7f05`（cwd `/home/squid/DSH_workspace`）：先清点线上现状、核对服务与产物 md5，再跑了一轮 socket 级联机验收（23/23，见 `docs/games/seasons-migration.md` §12 2026-12-01 条）。
+- 结论：**记忆的载体是文档 + git，不是会话**。接班先读 `docs/games/seasons-migration.md` §0/§9/§12、`seasons-frontend-plan.md` §0/§5/§7、本文件；收工同样写回这三处。
