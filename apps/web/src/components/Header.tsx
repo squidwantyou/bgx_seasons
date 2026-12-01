@@ -87,7 +87,7 @@ export function Header() {
             <span className="user-name muted">连接中…</span>
           )}
           {!inRoom && (
-            <Link to="/" className="btn btn-ghost btn-sm">
+            <Link to="/" className="btn btn-ghost btn-sm nav-lobby">
               大厅
             </Link>
           )}

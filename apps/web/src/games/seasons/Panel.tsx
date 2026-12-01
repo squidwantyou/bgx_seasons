@@ -886,7 +886,20 @@ export function SeasonsPanel({ view, mySeat, disabled, onAction }: GamePanelProp
               <div className="ss-table-status"><strong>四季物语</strong>
                 <span>{game.phase === 'play' ? `第 ${game.year} 年 · ${game.season?.name ?? ''}` : game.phase === 'draft' ? '轮抽' : '组牌'}</span>
                 <span>牌堆 {game.deckCount}</span>
-                {waitingSeat !== null && <strong className="ss-wait-banner">等待 {seatLabel(waitingSeat)}{game.pendingChoice ? ' 完成选择' : ' 行动'}</strong>}
+                <span>弃牌 {game.discardCount}</span>
+                {game.myTurn ? (
+                  <strong className="ss-wait-banner ss-my-turn-banner">
+                    {game.pendingChoice
+                      ? '轮到你 · 请完成选择'
+                      : game.phase === 'draft'
+                        ? '轮到你 · 请选牌'
+                        : game.phase === 'organize'
+                          ? '轮到你 · 请组牌'
+                          : '轮到你行动'}
+                  </strong>
+                ) : waitingSeat !== null ? (
+                  <strong className="ss-wait-banner">等待 {seatLabel(waitingSeat)}{game.pendingChoice ? ' 完成选择' : ' 行动'}</strong>
+                ) : null}
                 {mySeat === null && <label><input type="checkbox" checked={follow} onChange={(event) => setFollow(event.target.checked)} />跟随当前玩家</label>}
 
                 <button

@@ -33,9 +33,16 @@ const arg = (name, fallback) => {
 };
 
 const BASE = String(arg('base', process.env.BGX_BASE || 'https://thinktwice.top/bgx')).replace(/\/$/, '');
+// 注意：Playwright 的 newContext 只认 `viewport: {width,height}`；把 width/height
+// 放在顶层会被静默忽略，两个视口都会退回默认 1280×720（2026-12-01 修）。
 const VIEWPORTS = {
-  desktop: { width: 1280, height: 800 },
-  mobile: { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  desktop: { viewport: { width: 1280, height: 800 } },
+  mobile: {
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 2,
+  },
 };
 const ONLY = String(arg('only', 'lobby,draft,organize,play')).split(',').map((s) => s.trim());
 const KEEP_MATCH = Boolean(arg('keep-match', false));

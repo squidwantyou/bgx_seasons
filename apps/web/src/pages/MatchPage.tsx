@@ -514,7 +514,7 @@ export function MatchPage() {
                 {hasUnsupportedOptions && (
                   <p className="option-warning" role="status">
                     扩展牌面和数据已加入，但部分扩展牌效果仍在开发。
-                    请取消勾选这些扩展包，只保留“基础 50 张”后开始对局。
+                    请取消勾选这些扩展包，只保留“官方卡组”后开始对局。
                   </p>
                 )}
               </div>

@@ -4251,11 +4251,13 @@ function finishGame(state: SeasonsState): SeasonsState {
       score: player.crystals + cardPoints + effectPoints - handPenalty - badgePenalty,
     };
   });
-  players.sort((a, b) => b.score - a.score);
+  // 官方规则：同分时场上能力卡数量多者胜（cunlema.cn 规则速览「平局处理」）。
+  players.sort((a, b) => b.score - a.score || b.cardsInPlay - a.cardsInPlay);
   const best = players[0];
   const second = players[1];
-  const draw = !!best && !!second && best.score === second.score;
+  const draw = !!best && !!second && best.score === second.score && best.cardsInPlay === second.cardsInPlay;
   const winner = draw ? null : (best?.seat ?? null);
+  const tieBreak = !draw && !!best && !!second && best.score === second.score;
   return {
     ...state,
     phase: 'ended',
@@ -4265,7 +4267,9 @@ function finishGame(state: SeasonsState): SeasonsState {
       'score',
       draw
         ? '终局：平局'
-        : `终局：${winner === null ? '?' : seatName(winner)} 获胜（${best?.score ?? 0} 分）`,
+        : `终局：${winner === null ? '?' : seatName(winner)} 获胜（${best?.score ?? 0} 分${
+            tieBreak ? `，同分按场上牌数 ${best?.cardsInPlay ?? 0} 比 ${second?.cardsInPlay ?? 0} 判胜` : ''
+          }）`,
     ),
   };
 }
@@ -6187,12 +6191,14 @@ export const seasons: GameEngine<
     if (state.phase !== 'ended') return [];
     const winner = state.result?.winner ?? null;
     const ranked = state.result?.players ?? [];
-    // 有完整计分表时按总分降序，分数相同并列（competition ranking）。
+    // 有完整计分表时按总分降序，同分先比场上能力卡数量（官方平局规则），仍相同才并列。
     if (ranked.length > 0) {
       const bySeat = new Map(ranked.map((score) => [score.seat, score]));
+      const ahead = (mine: SeasonsPlayerScore, other: SeasonsPlayerScore) =>
+        other.score > mine.score || (other.score === mine.score && other.cardsInPlay > mine.cardsInPlay);
       return state.players.map((player) => {
         const score = bySeat.get(player.seat);
-        const rank = score ? ranked.filter((other) => other.score > score.score).length + 1 : 2;
+        const rank = score ? ranked.filter((other) => ahead(score, other)).length + 1 : 2;
         return { seat: player.seat, rank, score: score?.score };
       });
     }

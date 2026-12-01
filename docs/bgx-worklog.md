@@ -18,3 +18,4 @@
 - 2026-12-01 16:52 · 落地截图工具 `apps/web/scripts/shots.mjs`（`pnpm --filter @bgx/web shots`）：自建 2 人局截 lobby/draft/organize/play × 桌面+手机，收尾 abort · SSR 冒烟看不见布局 · 首跑抓到首页 3 处布局 bug（记入 migration §9 T7.6，留给四季班修）；提交 `2631ea5` / `fdab1e6`
 - 2026-12-01 16:56 · 用户授予完整决定权（「以后都由你来做决定吧，小触手」）· 写进 `TO_GPT.md` §0.1、`~/.dsh/AGENTS.md`、两份夜间班 prompt · 提交 `c9481cc` / `b561f75`
 - 2026-12-01 17:40 · 新增 06:00 框架改进班（`schedule-4af54630`，首次 2026-12-02 06:00）+ `docs/bgx-framework-plan.md`（B1 主页反馈按钮 / B2 四季物语调最前）+ 本 worklog · 用户要求「每一步都记录」· 框架班与四季班分工写进 plan §2
+- 2026-12-01 23:00–23:15 · 四季夜班：修 `apps/web/scripts/shots.mjs` 视口 bug（Playwright 只认 `viewport:{width,height}`，此前手机图全是 1280×720）→ 补反馈台账 #20–#40 + 自查 A1 → 修 #20 卡池标签、#22/#33 我的回合提示、#23「战况」出框、#32 弃牌数、#40 同分比场上牌数（含单测）、A1 手机牌桌季节轮压字 · 为什么：T7.6 三处布局是截图查出、SSR 冒烟看不见的；同分规则查了 cunlema.cn 官方速览「场上能力卡数量多者胜」才动手 · 结果：971 tests / smoke 1889 / 8 张真视口截图 36.7s·526MB / 部署 `index-C_G5t7Dw.js`（23:07）· 提交见 `boardgamex` 与 `bgx_seasons` 同轮

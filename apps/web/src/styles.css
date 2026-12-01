@@ -122,9 +122,11 @@ input {
 
 .brand {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 10px;
   color: var(--text);
+  white-space: nowrap;
 }
 
 .brand:hover {
@@ -233,6 +235,7 @@ input {
   font-size: 14px;
   font-weight: 600;
   line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
   text-decoration: none;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease,
@@ -483,9 +486,19 @@ input {
 
 .code-join {
   display: flex;
+  align-items: stretch;
   gap: 8px;
   max-width: 380px;
   margin-top: 18px;
+}
+
+.code-join .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.code-join .btn {
+  flex: none;
 }
 
 .hero-side {
@@ -1402,10 +1415,54 @@ input {
   }
 
   .site-header-inner {
-    padding: 10px 16px;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .brand {
+    gap: 6px;
+  }
+
+  .brand-mark {
+    font-size: 16px;
+  }
+
+  .brand-name {
+    font-size: 16px;
+    letter-spacing: 0.06em;
   }
 
   .brand-sub {
+    display: none;
+  }
+
+  .header-right {
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .account-box {
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .user-chip {
+    gap: 6px;
+    min-width: 0;
+    padding: 3px 8px 3px 3px;
+  }
+
+  .user-account {
+    display: none;
+  }
+
+  .user-name {
+    max-width: 64px;
+  }
+
+  .nav-lobby {
     display: none;
   }
 
@@ -1446,8 +1503,8 @@ input {
     grid-template-columns: 1fr;
   }
 
-  .user-name {
-    max-width: 92px;
+  .site-header .btn-sm {
+    padding: 7px 10px;
   }
 }
 

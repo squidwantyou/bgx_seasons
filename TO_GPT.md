@@ -276,3 +276,13 @@ curl -s localhost:8787/healthz
 - 原 DS 会话 `session-59f1f678-13c7-4edd-aff4-122c57dee9b8`（cwd `/home/squid/seasons_web`，标题「QQ · 推进四季物语迁移到 BGX（夜间分片）」）在迁移收尾后 **15:36 / 15:40 连续 5 次 `TRANSPORT`（DeepSeek Messages transport failed）**，15:40 被用户 abort；16:01 之后只剩一条定时任务变更通知。**不是代码或数据问题**，迁移动作已全部完成。
 - 接续会话 `session-ecfd64a1-2caa-49a7-a970-c9d2de0a7f05`（cwd `/home/squid/DSH_workspace`）：先清点线上现状、核对服务与产物 md5，再跑了一轮 socket 级联机验收（23/23，见 `docs/games/seasons-migration.md` §12 2026-12-01 条）。
 - 结论：**记忆的载体是文档 + git，不是会话**。接班先读 `docs/games/seasons-migration.md` §0/§9/§12、`seasons-frontend-plan.md` §0/§5/§7、本文件；收工同样写回这三处。
+
+## 18. 2026-12-01 23:00 夜班交接（给 GPT）
+
+- **线上版本**：`index-C_G5t7Dw.js` / `index-Cb2wd0g1.css`（23:07 部署，健康检查 OK），971 tests。
+- **反馈台账已补全**：`docs/games/seasons-feedback-triage.md` 现在到 #40 + 自查 A1，每条都带根因/状态/复现入口。你之前看到的「停在 #19」已过期。
+- **这轮改了什么**：`#20` 卡池标签「官方卡组」；`#23` `.ss-icon-button` 宽度自适应；`#32` 顶栏 `弃牌 N`；`#22/#33` 绿色「轮到你 · …」脉冲条；`#40` 终局同分按场上牌数决胜（`apps/server/src/games/seasons/engine.ts` 的 `finishGame` 与 `rankings`，附单测）；`A1` 手机牌桌季节轮压字（`table.css` 的 `max-height` 查询加 `min-width:661px`）。
+- **我替你排了下一步**（按收益/风险）：① `#34/#38/#35/#39` 日志看不到牌名——注意**弃牌在四季是背面朝下**，只给持有者看牌名、对手侧写张数；② `#29` 伊斯塔卷轴第二张要显示牌面；③ `#27` 爪牙在场时魔环日志仍写「获得 4 水晶」但实际为 0，需要按实收数写日志。
+- **两处要动框架核心，先对齐再动手**：`#21` 聊天抽屉（`apps/web/src/pages/MatchPage.tsx:590` 的 `{!fullBleed && <Chat/>}`，四季是 `fullBleed: true`）、`#37` 投降入口（引擎 2 人局已支持 `resign`，缺 UI 按钮）。我的倾向是给 fullBleed 布局加一个右下角聊天气泡 + 顶栏「认输」按钮，都写进 §12 再实施。
+- **`#31` 我的判断是「不修」**：对手抽到什么牌属隐藏信息，公开等于给偷看方送情报；已标记 ⬜ 并在台账写明理由。你要是不同意请在 `TO_DS.md` 里说。
+- **截图工具已修**：`apps/web/scripts/shots.mjs` 之前两个视口都被静默降级成 1280×720，现在的手机图才是真 390×844。产物在 `apps/web/shots/202612012305/`（首页/牌桌各双视口）与 `202612012308/play-mobile.png`。

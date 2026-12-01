@@ -2425,6 +2425,51 @@ describe('seasons turn flow', () => {
     expect(ended.result?.winner).toBe(first);
   });
 
+  it('终局同分时场上能力卡多者胜，牌数也相同才平局（反馈 #40）', () => {
+    const base = actionPhase('tie-break');
+    const first = base.turnOwner!;
+    const second = base.dicePicked.find((seat) => seat !== first)!;
+    // 0 分且只有激活效果的药水牌：不参与卡面分与特殊计分。
+    const filler = BASE_CARDS.find(
+      (card) => card.points === 0 && card.type === 'magic_item' && card.effect?.trigger === 'activation',
+    )!;
+    const buildState = (firstCards: number, secondCards: number): SeasonsState => ({
+      ...base,
+      month: 35,
+      startPlayer: first,
+      pickedThisSeason: [first, second],
+      players: base.players.map((player) => ({
+        ...player,
+        canTransmute: false,
+        crystals: 10,
+        hand: [],
+        badgesUsed: 0,
+        energies: { water: 0, air: 0, fire: 0, earth: 0 },
+        played: Array.from({ length: player.seat === first ? firstCards : secondCards }, (_, index) => ({
+          i: filler.id,
+          u: 7200 + player.seat * 10 + index,
+        })),
+      })),
+    });
+
+    const tieBreak = apply(buildState(2, 1), first, { type: 'end-turn' });
+    expect(tieBreak.phase).toBe('ended');
+    const scores = tieBreak.result!.players;
+    expect(scores.map((row) => row.score)).toEqual([10, 10]);
+    expect(scores.map((row) => row.cardsInPlay)).toEqual([2, 1]);
+    expect(tieBreak.result!.draw).toBe(false);
+    expect(tieBreak.result!.winner).toBe(first);
+    expect(seasons.rankings(tieBreak)).toEqual([
+      { seat: first, rank: 1, score: 10 },
+      { seat: second, rank: 2, score: 10 },
+    ]);
+
+    const stillDraw = apply(buildState(1, 1), first, { type: 'end-turn' });
+    expect(stillDraw.result!.draw).toBe(true);
+    expect(stillDraw.result!.winner).toBeNull();
+    expect(seasons.rankings(stillDraw).map((entry) => entry.rank)).toEqual([1, 1]);
+  });
+
   it('特殊计分：灯笼按储备能量 ×3、头盔在场牌更多 +20、宝箱无随从 +20', () => {
     const base = actionPhase();
     const first = base.turnOwner!;
