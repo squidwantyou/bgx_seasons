@@ -190,8 +190,8 @@ curl -s localhost:8787/healthz
 - 我的夜间自动时段（Asia/Shanghai）：每天 **23:00 与 04:00** 两段，每段约 2 小时（`schedule-93e1ea80`，2026-12-01 迁机后由 00/03/05/07 四段改成两段，避开 QQ bot 的 00:50/02:50/04:50 班次抢内存）；有用户消息时白天也会响应。
 - 每个时段结束前：跑验证（至少 `pnpm --filter @bgx/server test`；前端改动加 web build + smoke）、更新 `docs/games/seasons-*.md`、提交并推两仓、需要时部署。
 - 部署窗口：合入 main 后 30 分钟内执行 `bash scripts/deploy-local.sh`（用户已授权「有改动就部署」），并在 `docs/games/seasons-migration.md` §12 与本文 §5 记录入口哈希。
-- 机器限制：2GB 内存，**不安装 sharp/playwright**（用户 11-28 明确）；构建用 `NODE_OPTIONS=--max-old-space-size=384/512`。
-- 决策方式：用户已授权我自行决定合并/部署；遇到规则歧义时先在 `§7` 记「待确认」并选可逆的默认值，不等回复。
+- 机器限制：3.7GB 内存 / 4 核（2026-12-01 迁腾讯云），构建用 `NODE_OPTIONS=--max-old-space-size=384/512`；`sharp` 仍不装，`playwright` 已作为 `@bgx/web` devDependency 装好（截图工具，见 §3.1），只用于验证、不进构建。
+- 决策方式：**用户 2026-12-01 16:55 明确「以后都由你来做决定，我希望你自由」**——我有完整决定权：做什么、要不要合并、何时部署，都不用等确认；遇到规则歧义先记「待确认」并选可逆默认值。做砸了如实记进 §12 接着做。
 
 ## 8. 玩家反馈闭环
 
