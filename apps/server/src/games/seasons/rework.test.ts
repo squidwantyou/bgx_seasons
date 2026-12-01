@@ -767,17 +767,28 @@ describe('extension continuations and source boundaries', () => {
     expect(state.players[0]!.crystals).toBe(104);
     expect(state.monthStepsThisRound).toEqual([0, 0]);
   });
-  it('Carnivora only triggers with no non-water reserve energy and peeks the real deck top', () => {
+  it('Carnivora requires a completely empty reserve and peeks the real deck top', () => {
     let state = ready([ref(84)]);
     expect(endRound(state).pendingChoice?.key).not.toBe('carnivora_strombosea');
     state.players[0]!.energies = { water: 3, air: 0, earth: 0, fire: 0 };
     state.deck = [...state.deck, ref(3)];
+    expect(endRound(state).pendingChoice?.key).not.toBe('carnivora_strombosea');
+    state.players[0]!.energies = { water: 0, air: 0, earth: 0, fire: 0 };
     state = endRound(state);
     expect(state.pendingChoice?.key).toBe('carnivora_strombosea');
     const peeked = state.deck.at(-1);
     state = choose(state, 'deck');
     expect(state.pendingChoice).toBeNull();
     expect(state.deck.at(-1)).toEqual(peeked);
+  });
+  it('Carnivora ignores energy stored on the Amulet of Water', () => {
+    let state = ready([ref(84), ref(4)]);
+    state.players[0]!.energies = { water: 0, air: 0, earth: 0, fire: 0 };
+    state.players[0]!.played = state.players[0]!.played.map((card) =>
+      card.i === 4 ? { ...card, stored: { water: 2, air: 0, fire: 0, earth: 0 } } : card);
+    state.deck = [...state.deck, ref(3)];
+    state = endRound(state);
+    expect(state.pendingChoice?.key).toBe('carnivora_strombosea');
   });
   it('Carnivora keeps the peeked deck card in hand and lowers the summon gauge by one', () => {
     let state = ready([ref(84)]);

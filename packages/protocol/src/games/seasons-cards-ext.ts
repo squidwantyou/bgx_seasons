@@ -892,7 +892,7 @@ export const EXT2_CARDS: readonly SeasonsCardDef[] = [
         ],
         "type": "carnivora_strombosea"
       },
-      "desc": "持续 回合结束时，若你储备区中没有元素（水符不计），查看牌堆顶一张牌，并执行以下之一：\\n· 将其放回摸牌堆顶。\\n· 将其加入手牌，然后你的召唤等级 -1（需有多余召唤等级）。",
+      "desc": "持续 回合结束时，若你储备区完全为空（水之护符上的能量不计），查看牌堆顶一张牌，并执行以下之一：\\n· 将其放回摸牌堆顶。\\n· 将其加入手牌，然后你的召唤等级 -1（需有多余召唤等级）。",
       "descEn": "At the end of your turn, if your reserve contains no elements (ignoring water tokens), look at the top card of the draw pile: put it back on top, or add it to your hand and reduce your summoning gauge by 1 (only if you have a spare gauge).",
       "extension": "ext2"
     },
