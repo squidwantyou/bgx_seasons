@@ -685,3 +685,9 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - 台账缺口：`seasons-feedback-triage.md` 停在 #19，#20–#28 全部未入账。
 - 线上遗留：两个真实活跃房 `sWpJXc7z`、`9v5PJt3G` 未动（最后事件 02:44/02:46），24h 后由 `deleteStaleMatches` 自动回收；验收脚本自己建的房已全部 abort。
 - 下次从：补台账 #20–#28 → 按「规则错误 > 看不懂 > 建议」修，先 #21（一个条件判断）与 #20（label）。
+
+### 2026-12-01 16:45 · 运维加固：DB 每日备份 + 服务内存上限
+
+- 新增 `scripts/backup-db.sh`（在线 `.backup` + `integrity_check` + 保留 14 天），`/etc/cron.d/bgx-backup` 每天 04:30 跑，产物 `/var/backups/bgx/`，日志 `/var/log/bgx-backup.log`；首份已生成并核对（206 users / 49 matches / 27 feedback）。
+- `bgx.service` 加 `MemoryHigh=512M / MemoryMax=1G / MemorySwapMax=256M`（`systemctl set-property`，无需重启，当前 RSS ~42MB）；目的是让 BGX 在内存吃紧时先被限流/重启，而不是和 MariaDB、QQ bot 一起翻。
+- 原因：迁机后本机同时是生产站、开发机、QQ bot 宿主机，3.7G 内存 + 2G swap（已用 512M），单点风险集中。
