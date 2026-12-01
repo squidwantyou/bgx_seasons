@@ -192,6 +192,10 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - [x] T7.3 线上 socket 级联机验收 23/23（建房 → 轮抽 → 组牌 → 选骰 → 行动 → 聊天 → 认输；隐私/健康检查）
 - [x] T7.4 反馈同步 cron 迁到新机（每 10 分钟）、`~/.dsh/sessions` 迁移、定时任务在新机重建
 - [ ] T7.5 反馈台账补 #20–#28 并修复（见 §0 当前任务）
+- [ ] T7.6 首页响应式布局三处（**截图发现**，SSR 冒烟看不见；留给夜间班随 T7.5 一起修）：
+      · 1280 桌面：房间号输入框右侧 `加入` 按钮文字竖排（`.code-join` 里按钮被挤成 min-content，`apps/web/src/styles.css:484-489`）
+      · 390 手机：品牌 `BGX` 换行、右上 `大厅` 竖排（`.brand`/`.brand-name`，`styles.css:123-147`；640 断点 `styles.css:1399` 只隐藏了 `.brand-sub`）
+      · 390 手机：顶部昵称被截成「敏捷的熊猫8…」，无省略号提示
 
 ### Phase 6 交付整合（GPT `f47aa07`）
 - [x] T6.1 在本地分支 `integrate-f47aa07` 演练整合：955 tests、三包构建、smoke 改写、素材哈希校验
@@ -691,3 +695,12 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - 新增 `scripts/backup-db.sh`（在线 `.backup` + `integrity_check` + 保留 14 天），`/etc/cron.d/bgx-backup` 每天 04:30 跑，产物 `/var/backups/bgx/`，日志 `/var/log/bgx-backup.log`；首份已生成并核对（206 users / 49 matches / 27 feedback）。
 - `bgx.service` 加 `MemoryHigh=512M / MemoryMax=1G / MemorySwapMax=256M`（`systemctl set-property`，无需重启，当前 RSS ~42MB）；目的是让 BGX 在内存吃紧时先被限流/重启，而不是和 MariaDB、QQ bot 一起翻。
 - 原因：迁机后本机同时是生产站、开发机、QQ bot 宿主机，3.7G 内存 + 2G swap（已用 512M），单点风险集中。
+
+### 2026-12-01 17:00 · 截图工具落地：`pnpm --filter @bgx/web shots`
+
+- 起因：用户问新机能否用 playwright 做 UI 优化。旧机（1.97G）11-23 定过「不装 Playwright」是内存所迫，新机 3.7G/4 核已够。
+- 实测：`playwright@1.49.1` 装为 `@bgx/web` 的 devDependency，Chromium Headless Shell 131（`~/.cache/ms-playwright/chromium_headless_shell-1148`，100.9MB）；访问线上首页双视口 5.2s、无 pageerror、峰值 RSS 614MB。
+- 新工具 `apps/web/scripts/shots.mjs`（`pnpm --filter @bgx/web shots`）：自建一局 2 人四季 → 依次截 `lobby`/`draft`/`organize`/`play` × 桌面 1280×800 + 手机 390×844，收尾自动 abort；输出 JSON（场景、耗时、chromium 峰值 RSS）。实测 8 张图 37.6s / 599MB。
+- 定位：**工具，不是夜间默认流程**——要显式调用、建议 cgroup 兜底（`systemd-run --user --scope -p MemoryMax=1G -- pnpm --filter @bgx/web shots`）；最大价值是把「看得见」的反馈变成修前/修后对比。
+- 首跑即抓到 3 个 SSR 冒烟看不见的布局 bug（见 §9 T7.6，留给夜间班修）；另确认反馈 #23「战况出框」在真浏览器里确实存在（按钮区 `战况` 两字被挤成竖排）。
+- 产物目录 `apps/web/shots/` 已进 `.gitignore`。
