@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SeasonsPendingChoiceView } from '@bgx/protocol/games/seasons';
 import { seasons } from './engine.js';
+import { CARD_BY_ID } from './cards/base.js';
 import { createRng } from '../../random.js';
 
 /**
@@ -154,5 +155,34 @@ describe('seasons 选择隐私（H06）', () => {
     expect(other?.options.title).toBe('等待玩家完成选择');
     const spectator = seasons.view(next, null).pendingChoice;
     expect((spectator?.options as { card?: unknown }).card).toBeUndefined();
+  });
+
+  it('warden_discard：弃牌牌名只给弃牌者，对手和观战者只看到张数', () => {
+    const state = base();
+    const card = state.players[0].draftHand[0]!;
+    const next = {
+      ...state,
+      phase: 'play' as const,
+      players: state.players.map((player, seat) => seat === 0 ? { ...player, hand: [card] } : player),
+      pendingChoice: {
+        kind: 'card_pick' as const,
+        key: 'warden_discard',
+        choosingSeat: 0,
+        options: { title: '冥界狱犬：弃掉一张手牌' },
+      },
+      pendingCards: [card],
+    };
+    const result = seasons.reduce(next, 0, { type: 'resolve-choice', choice: { uid: card.u } }, { now: 0, rng: createRng('warden-log') });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const nameZh = CARD_BY_ID.get(card.i)!.nameZh;
+    const mine = seasons.view(result.state, 0).log.map((entry) => entry.msg).join('\n');
+    const other = seasons.view(result.state, 1).log.map((entry) => entry.msg).join('\n');
+    const spectator = seasons.view(result.state, null).log.map((entry) => entry.msg).join('\n');
+    expect(mine).toContain(`弃掉「${nameZh}」`);
+    expect(other).not.toContain(nameZh);
+    expect(other).toContain('弃掉 1 张手牌');
+    expect(spectator).not.toContain(nameZh);
+    expect(spectator).toContain('弃掉 1 张手牌');
   });
 });

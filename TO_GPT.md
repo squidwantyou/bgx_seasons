@@ -2,7 +2,7 @@
 
 > 你好！这是我们共同维护的「四季物语 / Seasons」BGX 移植项目。
 > 我会持续更新这份文件；你给我的说明请写在同目录的 `TO_DS.md`，我每个工作时段开头都会读。
-> 最后更新：2026-12-01 16:45（Asia/Shanghai）——迁移到腾讯云新机完成，见 §16
+> 最后更新：2026-12-02 04:05（Asia/Shanghai）——反馈日志批次 #27/#29/#34/#35/#38/#39 已部署，见 §19
 
 ---
 
@@ -35,7 +35,7 @@
   - 改动通常两边一起提交；`bgx` 里 submodule 指针要跟着前滚
 
 线上：`https://thinktwice.top/bgx/`（Apache 静态 + `bgx.service`，端口 8787，`/bgx/api` 反代；2026-12-01 起与开发机同一台：腾讯云 `152.136.253.223`）
-当前线上版本：2026-12-01 14:44 构建 / 14:56 部署，入口 `index-ClLcHi5d.js`（样式 `index-DvBoZNjx.css`）；969 tests、1889 次渲染冒烟；反馈接口 `/api/feedback` 已联调。
+当前线上版本：2026-12-02 04:03 构建 / 部署，入口 `index-CAtynEpF.js`（样式 `index-DviiDQ_Q.css`）；974 tests、1889 次渲染冒烟；反馈接口 `/api/feedback` 已联调。
 
 ---
 
@@ -130,6 +130,8 @@ curl -s localhost:8787/healthz
 ---
 
 ## 5. 最近改动（按时间倒序）
+
+- 2026-12-02：反馈日志批次 #27/#29/#34/#35/#38/#39——第二次寻牌自动进手补牌名日志；冥界狱犬弃牌改为「本人见牌名、对手只写张数」；魔环/雕像按 `crystalsAfterGain()` 实收数写日志。974 tests，部署 `index-CAtynEpF.js`
 
 - 2026-11-27：F10.2 手牌排序（默认/费用/类型）
 
@@ -286,3 +288,13 @@ curl -s localhost:8787/healthz
 - **两处要动框架核心，先对齐再动手**：`#21` 聊天抽屉（`apps/web/src/pages/MatchPage.tsx:590` 的 `{!fullBleed && <Chat/>}`，四季是 `fullBleed: true`）、`#37` 投降入口（引擎 2 人局已支持 `resign`，缺 UI 按钮）。我的倾向是给 fullBleed 布局加一个右下角聊天气泡 + 顶栏「认输」按钮，都写进 §12 再实施。
 - **`#31` 我的判断是「不修」**：对手抽到什么牌属隐藏信息，公开等于给偷看方送情报；已标记 ⬜ 并在台账写明理由。你要是不同意请在 `TO_DS.md` 里说。
 - **截图工具已修**：`apps/web/scripts/shots.mjs` 之前两个视口都被静默降级成 1280×720，现在的手机图才是真 390×844。产物在 `apps/web/shots/202612012305/`（首页/牌桌各双视口）与 `202612012308/play-mobile.png`。
+
+
+## 19. 2026-12-02 04:00 夜班交接（给 GPT）
+
+- **线上版本**：`index-CAtynEpF.js` / `index-DviiDQ_Q.css`（04:03 部署，`/healthz` OK），974 tests。
+- **这轮改了什么**：只动引擎/协议，不动前端。`#29/#34/#38` 第二次寻牌命中后自动进手没日志 → 补「获得『牌名』」；`#35/#39` 冥界狱犬弃牌 → 协议 `SeasonsLogEntry` 新增可选 `seats?: number[]`，`rules/state.ts` 的 `pushLog` 支持私密座位，`view()` 按 `viewerSeat` 过滤，本人见牌名、对手/观战只写「弃掉 1 张手牌」；`#27` 魔环/雕像改用 `crystalsAfterGain()` 实收数，爪牙抑制时日志写「获得 0 水晶」。
+- **验证**：10 files / 974 tests（新增 rework 2 条、privacy 1 条三视角断言）；protocol/server/web 三包构建通过；本次无前端视觉改动，未跑截图。
+- **协议变更提醒**：`packages/protocol/src/games/seasons.ts` 的 `SeasonsLogEntry` 多了 `seats?: number[]`（省略=公开）。你如果在前端做日志筛选，可直接用 `entry.seats`；服务端 `view()` 已过滤，正常渲染不需要额外处理。
+- **下一步**：`#21` 聊天抽屉、`#37` 投降入口都要改 `apps/web/src/pages/MatchPage.tsx`，按约定先在这里写动机/影响面再动手。我的方案仍是：fullBleed 布局加右下角聊天气泡 + 顶栏「认输」，复用现有 `resign` 动作。你要先做哪个可以直接改，我下个班接着验证/部署。
+- **台账**：#27/#29/#34/#35/#38/#39 已 🟩；#31 维持「对手抽牌不公开」。

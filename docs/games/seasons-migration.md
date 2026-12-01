@@ -10,11 +10,11 @@
 
 | 项 | 值 |
 |---|---|
-| 当前阶段 | Phase 7：**已迁到腾讯云新机并在线上跑通**（2026-12-01 23:07 起 `bgx.service` active，入口 `index-C_G5t7Dw.js` / `index-Cb2wd0g1.css`，socket 级联机验收 23/23；971 tests）。90 张卡（50 基础 + 20 + 20 扩展）、新牌桌 UI 都在线上。用户 11-26 起授权「有改动、验证通过就直接部署」 |
-| 当前任务 | 台账已补到 #40 + 自查 A1；本轮修完 #20/#22/#23/#32/#33/#40 + A1（手机牌桌季节轮压字）。下一班从台账里的 🟥 优先级拿：先 #34/#38/#35/#39（日志看不到牌名）、#29（伊斯卷轴第二张）、#27（爪牙+魔环日志），再做 #21 聊天抽屉 与 #37 投降入口（后者要改 `MatchPage.tsx`，须在 `TO_GPT.md` 说明） |
+| 当前阶段 | Phase 7：**已迁到腾讯云新机并在线上跑通**（2026-12-02 04:03 部署，`bgx.service` active，入口 `index-CAtynEpF.js` / `index-DviiDQ_Q.css`；974 tests）。50 张基础卡 + 新牌桌 UI 在线上。用户 11-26 起授权「有改动、验证通过就直接部署」 |
+| 当前任务 | 台账已补到 #40 + 自查 A1；本轮修完 #27/#29/#34/#35/#38/#39（日志看不到牌名/实收数）并部署。下一班做 #21 聊天抽屉 与 #37 投降入口（都要动 `apps/web/src/pages/MatchPage.tsx`，须先在 `TO_GPT.md` §19 说明理由），其余小项见台账 🟨 |
 | 迷你版目标 | 3 个夜间时段（约 6 次运行）产出「2 人可完整打完一局」 |
 | 完整版目标 | 之后约 1 周：基础 50 卡全量 + ext1/ext2 + 打磨 |
-| 最后更新 | 2026-12-01 23:15 |
+| 最后更新 | 2026-12-02 04:05 |
 
 ## 1. 目标与边界
 
@@ -197,6 +197,11 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
       · 1280 桌面：房间号输入框右侧 `加入` 按钮文字竖排（`.code-join` 里按钮被挤成 min-content，`apps/web/src/styles.css:484-489`）
       · 390 手机：品牌 `BGX` 换行、右上 `大厅` 竖排（`.brand`/`.brand-name`，`styles.css:123-147`；640 断点 `styles.css:1399` 只隐藏了 `.brand-sub`）
       · 390 手机：顶部昵称被截成「敏捷的熊猫8…」，无省略号提示
+- [x] T7.8 反馈日志批次（2026-12-02 04:03 部署，入口 `index-CAtynEpF.js` / `index-DviiDQ_Q.css`）：
+      · #29/#34/#38 伊斯塔卷轴/精灵捕捉网第二次寻牌命中后自动进手无日志 → 补「获得『牌名』」公开日志
+      · #35/#39 冥界狱犬弃牌 → `SeasonsLogEntry.seats` 私密日志：本人见「弃掉『牌名』」，对手/观战只写「弃掉 1 张手牌」
+      · #27 时光魔环/埃欧利斯雕像改用 `crystalsAfterGain()` 实收数写日志（伊欧的爪牙抑制时写「获得 0 水晶」）
+      · 974 tests（新增 3 条日志/隐私用例）；部署健康检查 OK
 
 ### Phase 6 交付整合（GPT `f47aa07`）
 - [x] T6.1 在本地分支 `integrate-f47aa07` 演练整合：955 tests、三包构建、smoke 改写、素材哈希校验
@@ -716,3 +721,20 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - **已部署**：`index-C_G5t7Dw.js` + `index-Cb2wd0g1.css`（2026-12-01 23:07，健康检查 OK）。
 - **下次从哪继续**：台账 🟥 里挑「日志看不到牌名」这一类——#34/#38 精灵捕捉网最终保留牌、#35/#39 冥界狱犬弃牌（注意弃牌是背面朝下：自己看牌名、对手只写张数）；再 #29 伊斯塔卷轴第二张、#27 爪牙在场时魔环日志仍写 4 水晶。`#21` 聊天需要抽屉式面板（`MatchPage.tsx:590` 的 `!fullBleed` 判断），`#37` 投降入口也要动 `MatchPage.tsx`，两者都要先在 `TO_GPT.md` 说明理由。
 - **待确认**：无新增规则歧义；#31 的隐藏信息处理按「不公开对手抽牌」执行，如用户不同意再改。
+
+
+### 2026-12-02 04:03 · 反馈日志批次 #27/#29/#34/#35/#38/#39
+
+- **根因**：
+  - `#29/#34/#38`：`apps/server/src/games/seasons/engine.ts` 的第二次寻牌（`scroll_of_ishtar` / `familiar_catcher` 的 `_result`）命中 `found` 后直接 `done(patchPlayer(... hand:[..., found]))`，自动进手但没有日志；第一次保留/弃掉本来有日志。
+  - `#35/#39`：`warden_discard` 分支直接 `done(discardCard(clear(), card, false))`，无日志。若公开牌名会泄露背面弃牌信息。
+  - `#27`：`statue_of_eolis || chrono_ring` 分支直接 `player.crystals + 4/2`，绕过 `crystalsAfterGain()`（伊欧的爪牙抑制水晶），日志还写死「获得 4 水晶」。
+- **改动**：
+  - 第二次寻牌命中后追加 `effect` 日志「`{座位名}` 精灵捕捉网/伊斯塔的卷轴：获得「{牌名}」」。
+  - 协议 `SeasonsLogEntry` 新增 `seats?: number[]`（省略=公开）；`rules/state.ts` 的 `pushLog` 增加可选第 4 参；`view()` 按 `viewerSeat` 过滤私密条目，观战者看不到。
+  - 冥界狱犬弃牌写两条：公开「弃掉 1 张手牌」+ `seats:[seat]` 私密「弃掉『牌名』」。
+  - 魔环/雕像先算 `actualGain = crystalsAfterGain(keeper, printedGain) - keeper.crystals`，写入实际值。
+- **验证**：`pnpm --filter @bgx/server test` → 10 files / **974 tests passed**；新增 rework 2 条（自动寻牌日志、爪牙抑制魔环）与 privacy 1 条（弃牌三视角）；`bash scripts/deploy-local.sh` 构建 protocol/server/web 并重启，`/healthz` OK。
+- **部署**：入口 `index-CAtynEpF.js` / `index-DviiDQ_Q.css`（2026-12-02 04:03）。
+- **下次从哪继续**：`#21` 聊天抽屉与 `#37` 投降入口都需改 `apps/web/src/pages/MatchPage.tsx`，先按约定在 `TO_GPT.md` 写动机/影响面再动手；其余 🟨 小项见台账。
+- **待确认**：无新增规则歧义；#31 维持「对手抽牌不公开」。

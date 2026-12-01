@@ -11,8 +11,10 @@ export function pushLog(
   log: SeasonsLogEntry[],
   t: SeasonsLogEntry['t'],
   msg: string,
+  seats?: number[],
 ): SeasonsLogEntry[] {
-  return [...log, { t, msg, seq: (log.at(-1)?.seq ?? log.length) + 1 }].slice(-LOG_LIMIT);
+  return [...log, { t, msg, seq: (log.at(-1)?.seq ?? log.length) + 1, ...(seats ? { seats } : {}) }]
+    .slice(-LOG_LIMIT);
 }
 
 export function seatName(seat: number): string {

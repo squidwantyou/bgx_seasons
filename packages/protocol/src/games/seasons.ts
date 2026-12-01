@@ -485,6 +485,8 @@ export interface SeasonsLogEntry {
   seq?: number;
   t: 'draft' | 'organize' | 'month' | 'summon' | 'activate' | 'transmute' | 'effect' | 'badge' | 'season' | 'choice' | 'score';
   msg: string;
+  /** 只对这些座位可见；省略表示公开。观战者（viewerSeat=null）看不到私密条目。 */
+  seats?: number[];
 }
 
 export interface SeasonsPlayerScore {
