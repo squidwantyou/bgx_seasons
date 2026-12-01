@@ -240,3 +240,8 @@ curl -s localhost:8787/healthz
 - 服务端 967 tests 全绿；web 冒烟 1889 次；两处改动均已部署（最新入口 `index-jNkRUN-0.js`，2026-11-30 23:16）。
 - 待你确认：#16/#17 食肉树抽牌来源与卡面冲突。待做：#10 卡图大小设置、#9 剩余三行布局、H03 视口适配、F8.3b 回放（需引擎快照）。
 - 反馈同步已改为每 10 分钟（cron `*/10`），台账 `docs/games/seasons-feedback-triage.md` 为唯一状态源。
+
+## 15. 食肉树规则裁定（2026-12-01）
+
+- 用户确认：回合结束时若储备区无元素（**水符不计**），查看**牌堆顶**一张；可放回，或加入手牌并召唤等级 -1（只有 `gauge > played.length` 才可选保留）。
+- 已改 `cards/event-handlers.ts`、`engine.ts` 的 carnivora 分支与卡面 `desc/descEn`；969 tests 全绿。
