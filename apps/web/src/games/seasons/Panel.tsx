@@ -24,7 +24,7 @@ import { TableCard, CardInspection } from './cards/TableCard';
 import { InspectionDetail } from './cards/InspectionDetail';
 import { ReserveBank } from './ReserveBank';
 import { LogPanel } from './LogPanel';
-import { FeedbackDialog } from './FeedbackDialog';
+import { FeedbackDialog } from '../../components/FeedbackDialog';
 import { ResultScreen } from './ResultScreen';
 import { Glossary } from './Glossary';
 import { markerArt } from './art';

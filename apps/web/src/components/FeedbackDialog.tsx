@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { api, errorMessage } from '../../lib/api';
-import { useDialog } from './useDialog';
+import { api, errorMessage } from '../lib/api';
+import { useDialog } from '../hooks/useDialog';
 
 const CATEGORIES = [
   { id: 'bug', label: '有问题' },
@@ -13,13 +13,34 @@ const CATEGORIES = [
 type Category = (typeof CATEGORIES)[number]['id'];
 
 export interface FeedbackDialogProps {
-  matchId?: string | null;
+  /** 'bgx' 表示网站/框架反馈；'seasons' 表示对局内反馈（默认）。 */
   gameId?: string;
+  matchId?: string | null;
   onClose: () => void;
 }
 
-/** 玩家反馈入口：把真实对局反馈写进服务端，夜间由维护者导出给开发方分析。 */
+const COPY = {
+  bgx: {
+    title: '网站反馈',
+    intro:
+      '这里反馈的是网站/框架本身的问题：打不开、页面错位、账号或房间异常、流程卡住等。' +
+      '四季物语的规则、卡牌和对局问题，请在牌桌里点「Bug/建议」，会附上那一局的记录。',
+    placeholder: '哪里不对？用的浏览器/设备、点了什么、期望看到什么？',
+    done: '关闭',
+    doneHint: '反馈会进入开发者的复盘清单，用来优先修网站与流程上的问题。',
+  },
+  seasons: {
+    title: '意见反馈',
+    intro: '遇到规则错误、界面看不懂、或者有改进想法，都可以写在这里。',
+    placeholder: '发生了什么？当时在哪个阶段、哪张卡、你期望的结果是什么？',
+    done: '继续游戏',
+    doneHint: '反馈会进入开发者的复盘清单，用来优先修真实对局里遇到的问题。',
+  },
+} as const;
+
+/** 玩家反馈入口：把真实反馈写进服务端，夜间由维护者导出给开发方分析。 */
 export function FeedbackDialog({ matchId, gameId = 'seasons', onClose }: FeedbackDialogProps) {
+  const copy = COPY[gameId === 'bgx' ? 'bgx' : 'seasons'];
   const [category, setCategory] = useState<Category>('bug');
   const [message, setMessage] = useState('');
   const [contact, setContact] = useState('');
@@ -67,38 +88,38 @@ export function FeedbackDialog({ matchId, gameId = 'seasons', onClose }: Feedbac
   }
 
   return createPortal(
-    <div className="ss-feedback-backdrop" onPointerDown={onClose}>
+    <div className="fb-backdrop" onPointerDown={onClose}>
       <div
         ref={ref}
-        className="ss-feedback"
+        className="fb-dialog"
         role="dialog"
         aria-modal="true"
-        aria-label="意见反馈"
+        aria-label={copy.title}
         onPointerDown={(event) => event.stopPropagation()}
       >
         {sent ? (
-          <div className="ss-feedback-done">
+          <div className="fb-done">
             <h3>收到，谢谢！</h3>
-            <p>反馈会进入开发者的复盘清单，用来优先修真实对局里遇到的问题。</p>
-            <button type="button" className="ss-button ss-button-primary" onClick={onClose}>
-              继续游戏
+            <p>{copy.doneHint}</p>
+            <button type="button" className="btn btn-primary" onClick={onClose}>
+              {copy.done}
             </button>
           </div>
         ) : (
           <>
-            <header className="ss-feedback-head">
-              <h3>意见反馈</h3>
+            <header className="fb-head">
+              <h3>{copy.title}</h3>
               <p>
-                遇到规则错误、界面看不懂、或者有改进想法，都可以写在这里。
+                {copy.intro}
                 {count !== null && count > 0 ? ` 已有 ${count} 条反馈。` : ''}
               </p>
             </header>
-            <div className="ss-feedback-cats" role="group" aria-label="反馈类型">
+            <div className="fb-cats" role="group" aria-label="反馈类型">
               {CATEGORIES.map((item) => (
                 <button
                   key={item.id}
                   type="button"
-                  className={`ss-chip${category === item.id ? ' ss-chip-on' : ''}`}
+                  className={`fb-chip${category === item.id ? ' fb-chip-on' : ''}`}
                   aria-pressed={category === item.id}
                   onClick={() => setCategory(item.id)}
                 >
@@ -108,29 +129,29 @@ export function FeedbackDialog({ matchId, gameId = 'seasons', onClose }: Feedbac
             </div>
             <textarea
               ref={areaRef}
-              className="ss-feedback-text"
+              className="fb-text"
               value={message}
               maxLength={2000}
               rows={6}
-              placeholder="发生了什么？当时在哪个阶段、哪张卡、你期望的结果是什么？"
+              placeholder={copy.placeholder}
               onChange={(event) => setMessage(event.target.value)}
             />
             <input
-              className="ss-feedback-contact"
+              className="fb-contact"
               value={contact}
               maxLength={120}
               placeholder="联系方式（可选，方便追问）"
               onChange={(event) => setContact(event.target.value)}
             />
-            {error && <p className="ss-feedback-error">{error}</p>}
-            <footer className="ss-feedback-actions">
-              <span className="ss-muted">{message.length}/2000</span>
-              <button type="button" className="ss-button" onClick={onClose}>
+            {error && <p className="fb-error">{error}</p>}
+            <footer className="fb-actions">
+              <span className="fb-muted">{message.length}/2000</span>
+              <button type="button" className="btn btn-ghost" onClick={onClose}>
                 取消
               </button>
               <button
                 type="button"
-                className="ss-button ss-button-primary"
+                className="btn btn-primary"
                 disabled={sending || message.trim().length === 0}
                 onClick={submit}
               >

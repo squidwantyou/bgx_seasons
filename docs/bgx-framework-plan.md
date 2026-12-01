@@ -6,6 +6,8 @@
 
 ## §0 开班必读
 
+> 最后更新：2026-12-02 06:03 · B1 已完成并部署（`index-1yDhhDPl.js`），下一个框架项是 B2。
+
 1. `docs/bgx-framework-plan.md`（本文）：§1 待办、§2 规则。
 2. `docs/bgx-worklog.md`：**末尾 5 条**，看上一班做到哪、有什么坑。这个是唯一的跨班记忆。
 3. `TO_GPT.md` §0.1 / §3 / §4 / §17：与远端协作者的约定。
@@ -13,11 +15,12 @@
 
 ## §1 待办（B 系列，按顺序做）
 
-- [ ] **B1 主页反馈按钮**：BGX 大厅（`/`）加一个反馈入口，复用四季的反馈管线。
+- [x] **B1 主页反馈按钮**（2026-12-02 06:03 完成，部署 `index-1yDhhDPl.js`）：BGX 大厅（`/`）加一个反馈入口，复用四季的反馈管线。
       · 现有：`POST /api/feedback`（`apps/server/src/http.ts:183-210`，body 含 `gameId/category/message/contact/matchId`，60s 内每 IP 5 条限流）；表 `feedback(game_id, category, message, contact, user_id, match_id, created_at)`（`apps/server/src/db.ts:97-108`）；前端 `apps/web/src/games/seasons/FeedbackDialog.tsx`（分类 bug/confusing/idea/other，`useDialog`，portal）。
       · 目标：`gameId='bgx'`（框架级反馈，不属于任何游戏）；入口放在大厅顶部或页脚，未登录也能用；文案要说清「这里提的是网站/框架的问题，游戏规则问题请在对局里提」。
       · 同步：`scripts/export-seasons-feedback.mjs` 目前只导 seasons（输出 `docs/games/seasons-feedback.md`）。需要让它支持 `bgx` → `docs/bgx-feedback.md`，并让 `scripts/sync-feedback.sh`（cron 每 10 分钟）一并提交；推 GitHub 即完成「同步」。
       · 验收：本地 `curl -X POST /api/feedback -d '{"gameId":"bgx",...}'` 写入成功；cron 脚本跑一次能生成并提交 `docs/bgx-feedback.md`；线上点按钮能提交、日志可见。
+      · 落地（2026-12-02）：`FeedbackDialog`/`useDialog` 移到 `apps/web/src/components|hooks`（框架层），`gameId='bgx'` 用「网站反馈」文案；大厅 hero 加入口；导出脚本支持 `--game=bgx`；sync 脚本同时提交 seasons 与 bgx 反馈。线上 Playwright 提交验收通过（自检记录已删），入口 `index-1yDhhDPl.js` / `index-B-HM5jhr.css`，截图 `apps/web/shots/202612020602/`。
 - [ ] **B2 四季物语调到最前**：大厅游戏卡片顺序。
       · 现状：服务端 `registerDiscoveredGames()` 按目录 `readdir` 顺序注册（`apps/server/src/games/loader.ts:16-36`，实际是 plane-bomb、reversi、seasons），`listGames()` 直接返回注册顺序（`registry.ts:28`）；Web 端 `apps/web/src/games/index.ts:8-10` 又按 `meta.id` 字母序排（只影响游戏内页面查表，不影响大厅）。
       · 建议：给 `GameMeta` 加可选 `order?: number`（`packages/protocol/src/…`，`GameCatalog` 继承它），seasons 设 `order: 0`，其余缺省 100，`listGames()` 按 `order` 再按 id 排。这样以后想推新游戏不用改代码顺序。

@@ -2375,3 +2375,146 @@ input {
 .profile-rename {
   margin-top: 10px;
 }
+
+/* --------------------------- 意见反馈 ---------------------------- */
+
+/* 框架级反馈入口（大厅）与对局内反馈共用同一个弹窗组件。 */
+.hero-feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.hero-feedback strong {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.hero-feedback:hover,
+.hero-feedback:focus-visible {
+  color: var(--text);
+}
+
+.fb-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(4, 8, 12, 0.66);
+  backdrop-filter: blur(3px);
+}
+
+.fb-dialog {
+  width: min(560px, 100%);
+  max-height: 88dvh;
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 12px;
+}
+
+.fb-head h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.fb-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.fb-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fb-chip {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.fb-chip:hover,
+.fb-chip:focus-visible {
+  color: var(--text);
+  border-color: var(--border-soft);
+}
+
+.fb-chip-on {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(55, 211, 153, 0.1);
+}
+
+.fb-text,
+.fb-contact {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.fb-text:focus,
+.fb-contact:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.fb-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fb-muted {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.fb-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.fb-done {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.fb-done h3,
+.fb-done p {
+  margin: 0;
+}

@@ -1,5 +1,5 @@
 import { dieArt } from './art';
-import { useDialog } from './useDialog';
+import { useDialog } from '../../hooks/useDialog';
 
 const TERMS: { term: string; text: string }[] = [
   { term: '储备区', text: '存放能量的地方，默认上限 7 点。召唤、激活、晶化都从这里支付；超过上限的能量必须弃掉，或存到带「储备容器」的卡上。' },

@@ -5,6 +5,7 @@ import { api, errorMessage } from '../lib/api';
 import { useMe } from '../hooks/useMe';
 import { useToast } from '../hooks/useToast';
 import { Toast } from '../components/Toast';
+import { FeedbackDialog } from '../components/FeedbackDialog';
 import { hueOf, timeAgo } from '../lib/format';
 import { getGameUi, listGameUis } from '../games';
 import { defaultOptionValues, GameOptions } from '../components/GameOptions';
@@ -29,6 +30,7 @@ export function Lobby() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [joining, setJoining] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -196,6 +198,10 @@ export function Lobby() {
               {joining ? '加入中…' : '加入'}
             </button>
           </form>
+          <button type="button" className="hero-feedback" onClick={() => setFeedbackOpen(true)}>
+            <span aria-hidden>✎</span>
+            网站不好用，或想给框架提建议？<strong>告诉开发者</strong>
+          </button>
         </div>
 
         <aside className="hero-side">
@@ -348,6 +354,9 @@ export function Lobby() {
       </section>
 
       <Toast toast={toast} />
+      {feedbackOpen && (
+        <FeedbackDialog gameId="bgx" onClose={() => setFeedbackOpen(false)} />
+      )}
     </div>
   );
 }
