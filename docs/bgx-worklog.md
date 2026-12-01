@@ -1,0 +1,20 @@
+# BGX 工作日志（append-only）
+
+> 用户 2026-12-01 17:33：「以后工作的每一步都要记录下来，这样以后就可以知道我们都做了什么。」
+> **规则**：只追加，不改旧条目；一条一行到一小段；时间用 Asia/Shanghai；失败的尝试也记（连同原因）。
+> 新条目加在文件**末尾**。跨班记忆 = 这个文件的末尾几条 + 各计划文档的 §0。
+
+格式：`- YYYY-MM-DD HH:MM · 做了什么 · 为什么 · 结果/提交`
+
+---
+
+- 2026-12-01 16:17 · 接续 broken session `session-59f1f678`（cwd `/home/squid/seasons_web`，最后 5 次 `TRANSPORT` 失败，15:40 断）· 用户要求先找回工作方式 · 确认断线发生在迁移完成之后（`bgx.service` 14:56:59 起），工作未丢失；提炼 65 条真人消息存 `/tmp/broken-human.txt`
+- 2026-12-01 16:20 · 线上 socket 级验收脚本 `/tmp/accept-bgx.mjs` 迭代到 v5，23/23 全过（静态资源/游客双会话/建房开局/隐私/轮抽 18 次/组牌/选骰/行动/聊天/认输）· 只验收不改代码 · 发现 #21 聊天面板被 `fullBleed` 挡掉、#20 卡池文案过时；测试房已 abort，真实活跃房未动
+- 2026-12-01 16:30 · 更新 `TO_GPT.md`（§16 迁移完成、新增 §17 会话接续）与 `docs/games/seasons-migration.md`（§0 Phase 7、§9 T7.1–T7.5、§12 四条）· 让下一个我/GPT 能从文档接手 · 提交 `3995c99`（bgx_seasons `6aae7f4`/`552737d`）
+- 2026-12-01 16:34 · 恢复四季夜间班：`schedule-93e1ea80` 改为 active，23:00 / 04:00 两段 · 原四段（00/03/05/07）迁机后被暂停且与 QQ bot 班次抢内存 · prompt 重写为「读文档→补台账→修一条→验证→部署→写文档→推两仓→私聊」
+- 2026-12-01 16:40 · 新增 `scripts/backup-db.sh` + `/etc/cron.d/bgx-backup`（每天 04:30，保留 14 天）· 迁移后生产/开发/机器人同机，单点风险 · 首份 `/var/backups/bgx/bgx-20261201.db`（928K）核对 206 users / 49 matches / 27 feedback
+- 2026-12-01 16:43 · `bgx.service` 加 cgroup 内存上限（`MemoryHigh=512M` / `MemoryMax=1G` / `MemorySwapMax=256M`）· 内存吃紧时先限 BGX 而不是拖垮 MariaDB 与 QQ bot · 未重启服务，RSS ~44MB，healthz ok
+- 2026-12-01 16:47 · 评估 Playwright：装 `playwright@1.49.1`（headless chromium 131，~/.cache 860MB）· 旧机 11-23「不装」是 1.97G 内存所迫，新机 3.7G 可行 · 线上首页双视口 5.2s、无 pageerror、峰值 RSS 614MB
+- 2026-12-01 16:52 · 落地截图工具 `apps/web/scripts/shots.mjs`（`pnpm --filter @bgx/web shots`）：自建 2 人局截 lobby/draft/organize/play × 桌面+手机，收尾 abort · SSR 冒烟看不见布局 · 首跑抓到首页 3 处布局 bug（记入 migration §9 T7.6，留给四季班修）；提交 `2631ea5` / `fdab1e6`
+- 2026-12-01 16:56 · 用户授予完整决定权（「以后都由你来做决定吧，小触手」）· 写进 `TO_GPT.md` §0.1、`~/.dsh/AGENTS.md`、两份夜间班 prompt · 提交 `c9481cc` / `b561f75`
+- 2026-12-01 17:40 · 新增 06:00 框架改进班（`schedule-4af54630`，首次 2026-12-02 06:00）+ `docs/bgx-framework-plan.md`（B1 主页反馈按钮 / B2 四季物语调最前）+ 本 worklog · 用户要求「每一步都记录」· 框架班与四季班分工写进 plan §2

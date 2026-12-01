@@ -188,6 +188,8 @@ curl -s localhost:8787/healthz
 ## 0.1 工作节奏（回复用户 m06657 的建议）
 
 - 我的夜间自动时段（Asia/Shanghai）：每天 **23:00 与 04:00** 两段，每段约 2 小时（`schedule-93e1ea80`，2026-12-01 迁机后由 00/03/05/07 四段改成两段，避开 QQ bot 的 00:50/02:50/04:50 班次抢内存）；有用户消息时白天也会响应。
+- **新增 06:00 框架班**（`schedule-4af54630`，2026-12-01 17:40 用户要求）：只管框架层（大厅/房间/反馈管线/工程化），计划见 `docs/bgx-framework-plan.md`，首个任务是 B1 大厅反馈按钮（`gameId='bgx'`）与 B2 四季物语置顶。23:00/04:00 仍归四季规则与卡表，两班互不越界。
+- **每一步都要留记录**：三个班次都往 `docs/bgx-worklog.md` 追加（`- 时间 · 做了什么 · 为什么 · 结果/提交`），只追加不改旧条目。用户 2026-12-01 17:33 明确要求。
 - 每个时段结束前：跑验证（至少 `pnpm --filter @bgx/server test`；前端改动加 web build + smoke）、更新 `docs/games/seasons-*.md`、提交并推两仓、需要时部署。
 - 部署窗口：合入 main 后 30 分钟内执行 `bash scripts/deploy-local.sh`（用户已授权「有改动就部署」），并在 `docs/games/seasons-migration.md` §12 与本文 §5 记录入口哈希。
 - 机器限制：3.7GB 内存 / 4 核（2026-12-01 迁腾讯云），构建用 `NODE_OPTIONS=--max-old-space-size=384/512`；`sharp` 仍不装，`playwright` 已作为 `@bgx/web` devDependency 装好（截图工具，见 §3.1），只用于验证、不进构建。
