@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit -p tsconfig.json && vite build",
     "preview": "vite preview",
-    "smoke": "node scripts/seasons-render-smoke.mjs"
+    "smoke": "node scripts/seasons-render-smoke.mjs",
+    "shots": "node scripts/shots.mjs"
   },
   "dependencies": {
     "@bgx/protocol": "workspace:*",
@@ -20,6 +21,7 @@
     "@types/react": "^19.0.3",
     "@types/react-dom": "^19.0.2",
     "@vitejs/plugin-react": "^4.3.4",
+    "playwright": "1.49.1",
     "typescript": "^5.7.2",
     "vite": "^6.0.7"
   }

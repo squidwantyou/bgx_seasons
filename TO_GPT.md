@@ -60,7 +60,7 @@
 - 44 死灵匕首以卡面为准（弃手牌随从或牺牲场上随从），旧引擎是牺牲本卡；L1 因此跳过该卡
 - 39 提图斯按用户裁定：有对手付不起就牺牲，不收其他人水晶
 - 观战/断线重连只做了视图裁剪与隐私，未做真机重连测试
-- 没有浏览器 e2e（用户以内存为由明确不装 Playwright）；`smoke` 是无浏览器 SSR 冒烟
+- 有浏览器截图工具（2026-12-01 起）：`pnpm --filter @bgx/web shots`，见 §3.1；仍没有「断言式」e2e（截图靠人看/对比），`smoke` 是无浏览器 SSR 冒烟
 
 ---
 
@@ -78,6 +78,10 @@ NODE_OPTIONS=--max-old-space-size=512 pnpm --filter @bgx/web build
 pnpm --filter @bgx/server test        # vitest，当前约 176 tests
 pnpm --filter @bgx/web smoke          # SSR 渲染冒烟（需先 build protocol/server）
 
+# 截图（真浏览器，UI 回归用；见 §3.1）
+pnpm --filter @bgx/web shots                          # 截线上：大厅/轮抽/组牌/打牌 × 桌面+手机
+node apps/web/scripts/shots.mjs --base http://127.0.0.1:5173 --only play
+
 # 差分与压测（均不进 CI）
 node apps/server/scripts/oracle-seasons.mjs          # 卡表/骰子数据基线
 node apps/server/scripts/oracle-seasons-l1.mjs       # 与旧引擎逐状态差分
@@ -86,6 +90,14 @@ node apps/server/scripts/seasons-size.mjs            # state 体积
 node apps/server/scripts/seasons-view-perf.mjs       # view 耗时
 node apps/server/scripts/seasons-ui-flow.mjs         # 只发前端会发的动作打完整局
 ```
+
+### 3.1 截图工具（新增，2026-12-01）
+
+`apps/web/scripts/shots.mjs`：Playwright headless chromium，自建一局 2 人四季，依次截 `lobby` / `draft` / `organize` / `play`，每个场景桌面 1280×800 + 手机 390×844，结果落 `apps/web/shots/<时间戳>/`，收尾自动 abort（`--keep-match` 保留）。实测 8 张 37s、峰值 RSS 约 600MB。
+
+- 为什么有：SSR 冒烟能证明组件不崩，但**看不见布局**（首跑就抓到首页 3 处断行/竖排，见 migration §9 T7.6）。
+- 内存纪律：不要和其他构建并发；建议 `systemd-run --user --scope -p MemoryMax=1G -- pnpm --filter @bgx/web shots`。
+- 会真的建一局（线上也是），收尾 abort；别在玩家正玩时跑。截图目录已 gitignore，别提交。
 
 部署（用户明确说「部署」时才做）：
 
