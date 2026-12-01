@@ -232,18 +232,20 @@ export const TURN_END_HANDLERS: Readonly<Record<string, TurnEndHandler>> = {
     };
   },
 
-  /** 84 食肉树：储备里没有元素（水符不计）时查看牌堆顶，可放回或保留（召唤等级 -1）。 */
+    /** 84 食肉树：储备完全为空（水之护符上的能量不计）时查看牌堆顶，可放回或保留（召唤等级 -1）。 */
   carnivora_strombosea: (context) => {
     const me = context.me;
-    const nonWaterReserve = (['air', 'fire', 'earth'] as const).reduce((sum, element) => {
+    const ignoredWaterAmulet = 4; // 流水护符 / Amulet of Water
+    const reserveBlocking = (['water', 'air', 'fire', 'earth'] as const).reduce((sum, element) => {
       const stored = me.played.reduce((total, card) => {
+        if (card.i === ignoredWaterAmulet) return total;
         const def = cardById(card.i);
         const sealed = def?.effect?.abilities?.some((ability) => ability.kind === 'sealed_energy');
         return total + (sealed ? 0 : (card.stored?.[element] ?? 0));
       }, 0);
       return sum + me.energies[element] + stored;
     }, 0);
-    if (nonWaterReserve !== 0) return {};
+    if (reserveBlocking !== 0) return {};
     const top = context.state.deck[context.state.deck.length - 1];
     if (!top) return {};
     const canKeep = me.gauge > me.played.length;
