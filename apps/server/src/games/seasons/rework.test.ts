@@ -529,12 +529,12 @@ describe('cross-card accounting', () => {
   it('Carnivora becomes eligible after a later Horn payment and still resolves only once', () => {
     let state = ready([ref(84), ref(52)]);
     state.players[0]!.energies = { water: 1, air: 0, fire: 0, earth: 0 };
-    state.discard = [ref(3)];
+    state.deck = [...state.deck, ref(3)];
     state = endRound(state);
-    expect(state.pendingChoice?.key).toBe('horn_of_plenty');
-    state = choose(state, { element: 'water' });
-    expect(state.pendingChoice?.key).toBe('carnivora_strombosea');
-    state = choose(state, 'deck');
+    // 水不计入食肉树条件，故两条回合末效果都可能先弹出，两种顺序都要能走完。
+    if (state.pendingChoice?.key === 'carnivora_strombosea') state = choose(state, 'deck');
+    if (state.pendingChoice?.key === 'horn_of_plenty') state = choose(state, { element: 'water' });
+    if (state.pendingChoice?.key === 'carnivora_strombosea') state = choose(state, 'deck');
     expect(state.pendingChoice).toBeNull();
     expect(state.deck.at(-1)).toEqual(ref(3));
   });
@@ -767,15 +767,41 @@ describe('extension continuations and source boundaries', () => {
     expect(state.players[0]!.crystals).toBe(104);
     expect(state.monthStepsThisRound).toEqual([0, 0]);
   });
-  it('Carnivora only triggers with no reserve energy and puts the selected discard on the real deck top', () => {
+  it('Carnivora only triggers with no non-water reserve energy and peeks the real deck top', () => {
     let state = ready([ref(84)]);
     expect(endRound(state).pendingChoice?.key).not.toBe('carnivora_strombosea');
-    state.players[0]!.energies = { water: 0, air: 0, earth: 0, fire: 0 };
-    state.discard = [ref(3)];
+    state.players[0]!.energies = { water: 3, air: 0, earth: 0, fire: 0 };
+    state.deck = [...state.deck, ref(3)];
     state = endRound(state);
+    expect(state.pendingChoice?.key).toBe('carnivora_strombosea');
+    const peeked = state.deck.at(-1);
     state = choose(state, 'deck');
-    expect(state.deck.at(-1)).toEqual(ref(3));
-    expect(state.discard).toHaveLength(0);
+    expect(state.pendingChoice).toBeNull();
+    expect(state.deck.at(-1)).toEqual(peeked);
+  });
+  it('Carnivora keeps the peeked deck card in hand and lowers the summon gauge by one', () => {
+    let state = ready([ref(84)]);
+    state.players[0]!.energies = { water: 0, air: 0, earth: 0, fire: 0 };
+    state.deck = [...state.deck, ref(3)];
+    state.players[0]!.gauge = state.players[0]!.played.length + 1;
+    state = endRound(state);
+    const top = state.deck.at(-1)!;
+    const handCount = state.players[0]!.hand.length;
+    const gauge = state.players[0]!.gauge;
+    state = choose(state, 'hand');
+    expect(state.players[0]!.hand).toHaveLength(handCount + 1);
+    expect(state.players[0]!.hand.at(-1)).toEqual(top);
+    expect(state.players[0]!.gauge).toBe(gauge - 1);
+    expect(state.deck.at(-1)).not.toEqual(top);
+  });
+  it('Carnivora cannot keep the card when there is no spare summon level', () => {
+    let state = ready([ref(84)]);
+    state.players[0]!.energies = { water: 0, air: 0, earth: 0, fire: 0 };
+    state.players[0]!.gauge = 0;
+    state.deck = [...state.deck, ref(3)];
+    state = endRound(state);
+    expect(state.pendingChoice?.key).toBe('carnivora_strombosea');
+    expect(() => choose(state, 'hand')).toThrow(/没有多余的召唤等级/);
   });
   it('Tangleweed blocks activation only while its source instance remains on the field', () => {
     let state = ready([], [ref(87)]);

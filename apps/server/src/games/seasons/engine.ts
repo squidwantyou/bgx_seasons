@@ -2897,12 +2897,18 @@ function resolveExtensionChoice(
       typeof options.abilityKey === 'string' ? options.abilityKey : undefined, shieldUid);
   }
   if (pending.key === 'carnivora_strombosea') {
-    const top = state.discard.at(-1);
-    if (!top || !['deck', 'hand'].includes(id)) return fail('invalid_choice', '弃牌堆顶已变化');
-    let next = { ...clear(), discard: state.discard.slice(0, -1) };
-    if (id === 'deck') next = { ...next, deck: [...next.deck, top] };
-    else next = patchPlayer(next, seat, (player) => ({ hand: [...player.hand, top], gauge: Math.max(0, player.gauge - 1) }));
-    return done(next);
+    const top = state.deck.at(-1);
+    if (!top || !['deck', 'hand'].includes(id)) return fail('invalid_choice', '牌堆顶已变化');
+    const clearState = clear();
+    if (id === 'deck') return done(clearState);
+    const me = state.players[seat]!;
+    if (me.gauge <= me.played.length) return fail('invalid_choice', '没有多余的召唤等级可以降低');
+    const next = patchPlayer(
+      { ...clearState, deck: clearState.deck.slice(0, -1) },
+      seat,
+      (player) => ({ hand: [...player.hand, top], gauge: player.gauge - 1 }),
+    );
+    return done({ ...next, log: pushLog(next.log, 'effect', `${seatName(seat)} 保留「${cardById(top.i)?.nameZh ?? top.i}」，召唤等级 -1`) });
   }
   if (pending.key === 'dial_of_colof') {
     if (id === 'skip') return done(clear());
