@@ -10,11 +10,11 @@
 
 | 项 | 值 |
 |---|---|
-| 当前阶段 | Phase 6 交付整合完成（GPT `f47aa07` 已合入 main 并部署）：90 张卡（50 基础 + 20 + 20 扩展，按用户 Excel 修正 33 张费用）、新牌桌 UI、955 tests。用户 11-28 授权：合并/部署/决策不必等确认 |
-| 当前任务 | 按试玩反馈与 H01–H08（弃牌堆隐藏、批量晶化、整页适配、看牌带图、望远镜拖动、他人抽牌选项隔离、元素护符进元素槽、卡图裁切）继续；F8.3b 逐步回放待后端快照方案；旧 50 卡 oracle/L1 降级为历史脚本 |
+| 当前阶段 | Phase 7：**已迁到腾讯云新机并在线上跑通**（2026-12-01 14:56 起 `bgx.service` active，入口 `index-ClLcHi5d.js`，socket 级联机验收 23/23；969 tests）。90 张卡（50 基础 + 20 + 20 扩展）、新牌桌 UI 都在线上。用户 11-26 起授权「有改动、验证通过就直接部署」 |
+| 当前任务 | 玩家反馈 #20–#28（2026-12-01 11:03–11:35 收到）尚无一条进 `seasons-feedback-triage.md`（台账停在 #19），先补台账再按「规则错误 > 看不懂 > 建议」修；随后 T6.4 H01–H08 剩余项、F8.3b 逐步回放待后端快照方案；旧 50 卡 oracle/L1 仍为历史脚本 |
 | 迷你版目标 | 3 个夜间时段（约 6 次运行）产出「2 人可完整打完一局」 |
 | 完整版目标 | 之后约 1 周：基础 50 卡全量 + ext1/ext2 + 打磨 |
-| 最后更新 | 2026-11-28 20:15 |
+| 最后更新 | 2026-12-01 16:50 |
 
 ## 1. 目标与边界
 
@@ -185,6 +185,13 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - T4.7 移动端与视觉打磨、部署验证
 
 ## 9. 进度看板
+
+### Phase 7 迁移新机（2026-12-01）
+- [x] T7.1 整库 + 仓库迁到腾讯云 `152.136.253.223`，`bgx.service` + Apache `bgx.conf`（`/bgx`）
+- [x] T7.2 DNS `thinktwice.top` 指向本机、443 放行、`/bgx/api/*` 与 socket.io 反代验证
+- [x] T7.3 线上 socket 级联机验收 23/23（建房 → 轮抽 → 组牌 → 选骰 → 行动 → 聊天 → 认输；隐私/健康检查）
+- [x] T7.4 反馈同步 cron 迁到新机（每 10 分钟）、`~/.dsh/sessions` 迁移、定时任务在新机重建
+- [ ] T7.5 反馈台账补 #20–#28 并修复（见 §0 当前任务）
 
 ### Phase 6 交付整合（GPT `f47aa07`）
 - [x] T6.1 在本地分支 `integrate-f47aa07` 演练整合：955 tests、三包构建、smoke 改写、素材哈希校验
@@ -655,3 +662,26 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - 四个脚本统一改为：`pool = current + incoming`，`drop = sum(pool) - total`，按元素顺序生成 `{ discard }`；`size` 补 `ELEMENTS` 常量。
 - 修完后：soak 2 人 120 局 / 3 人 60 局 / 4 人 40 局、五福季节与骰子季节各 15 局（2/3/4 人）全部通过；`size` 136 步 avg 7264B / max 8395B；`view-perf` 3750 次 view、0.029ms/次；`ui-flow` `OK 终局`。
 - `oracle-seasons.mjs` 仍按旧 50 卡基线比对，交付版按 Excel 改了 33 张卡费用，已判定为历史脚本（勿跑）；卡表真源是 `card-workbook.test.ts`。
+
+### 2026-12-01 10:48 · 反馈批次 #8/#9/#12/#13/#14/#19
+
+- 详见 `TO_GPT.md` §14；本批按「规则 > 看不懂 > 建议」处理，验证后部署（部署在 14:44 那次构建里）。
+
+### 2026-12-01 14:00 · 食肉树裁定落地（bgx_seasons f5b63de）
+
+- 回合结束时储备区为空（**水符不计**）→ 查看牌堆顶一张；可放回，或加入手牌并以召唤等级 -1 召唤（仅 `gauge > played.length` 可选保留）。
+- 改 `apps/server/src/games/seasons/cards/event-handlers.ts`、`engine.ts` 的 carnivora 分支与卡面 `desc/descEn`；969 tests 全绿。
+
+### 2026-12-01 14:56 · 迁移到腾讯云新机（T7.1–T7.4）
+
+- 整库 + 仓库 + `~/.dsh/sessions` 迁到 `152.136.253.223`；`bgx.service` 14:56:59 起 active，Apache `bgx.conf` 启用，DNS/443 生效，入口 `index-ClLcHi5d.js`。
+- 迁移收尾后原会话 TRANSPORT 断线，接续记录见 `TO_GPT.md` §17。
+
+### 2026-12-01 16:50 · 新会话接续：线上 socket 级联机验收 23/23
+
+- 通过：静态首页/入口 JS/CSS/SPA 回退、游客会话 ×2、建房 → 加入 → 开局、socket snapshot、隐私（双方各 9 张 draftHand 互不可见）、轮抽 18 次、双方组牌 3/3/3、选骰 2 颗（骰面 face/pip/奖励）、召唤被 `gauge_low` 拒绝（开局 gauge=0 符合规则）、结束回合、聊天广播 + 历史、认输结算、`/healthz`。
+- 顺带核实：`bgx.service` 与 `apps/server/dist` md5、`/var/www/bgx` 与 `apps/web/dist` md5 均一致；库内 206 用户 / 49 对局 / 27 反馈。
+- 发现的问题：#21 聊天面板被 `fullBleed` 挡掉根本没渲染（`apps/web/src/pages/MatchPage.tsx:590` 的 `{!fullBleed && <Chat/>}` vs `apps/web/src/games/seasons/index.tsx:22` 的 `fullBleed: true`）；#20 seasons 卡池 label 仍是「50 张」等旧文案（卡池本身三条分支都在）；`/api/leaderboard` 不存在（只有 `/api/users/:id`）。
+- 台账缺口：`seasons-feedback-triage.md` 停在 #19，#20–#28 全部未入账。
+- 线上遗留：两个真实活跃房 `sWpJXc7z`、`9v5PJt3G` 未动（最后事件 02:44/02:46），24h 后由 `deleteStaleMatches` 自动回收；验收脚本自己建的房已全部 abort。
+- 下次从：补台账 #20–#28 → 按「规则错误 > 看不懂 > 建议」修，先 #21（一个条件判断）与 #20（label）。
