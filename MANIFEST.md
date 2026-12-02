@@ -79,7 +79,7 @@
 | `docs/games/seasons-card-architecture.md` | 7412 |
 | `docs/games/seasons-feedback.md` | 16500 |
 | `docs/games/SEASONS-FEEDBACK-OWNERSHIP.md` | 1285 |
-| `docs/games/seasons-feedback-triage.md` | 30560 |
+| `docs/games/seasons-feedback-triage.md` | 31162 |
 | `docs/games/seasons-frontend-plan.md` | 50724 |
 | `docs/games/seasons-integration-plan.md` | 7502 |
 | `docs/games/seasons-migration.md` | 116213 |
@@ -123,8 +123,8 @@
 | `scripts/sync-feedback.sh` | 1688 |
 | `scripts/sync-seasons-mirror.sh` | 11703 |
 | `scripts/verify-seasons-assets.mjs` | 3740 |
-| `TO_DS.md` | 9613 |
-| `TO_GPT.md` | 42044 |
+| `TO_DS.md` | 10876 |
+| `TO_GPT.md` | 43535 |
 
 ## 素材（webp）
 
