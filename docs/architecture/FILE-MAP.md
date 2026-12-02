@@ -44,6 +44,7 @@
 | `realtime.ts` | Socket.IO：握手鉴权、`join/action/chat/leave`、`snapshot/update/chat/rematch/error` 推送、聊天限流 | 框架（谨慎） |
 | `matches.ts` | 领域服务：建房/加入/开局/动作/认输/中止/再来一局/公开房列表/`buildView`/过期清理 | 框架（最核心，改前看 `TO_GPT.md` §4） |
 | `db.ts` | SQLite 建表、迁移、所有 SQL（含 `feedback`、`chat_messages`、session） | 框架 |
+| `replay.ts` / `replay.test.ts` | 已完成对局的压缩快照、日志/回合索引、撤回分支剪除、旧局验证重建及真实 SQLite/API 回归 | 框架；本轮 GPT 必要扩展，DS 按 T8.4 复核整合 |
 | `auth.ts` / `password.ts` | 游客建号、注册/登录/登出、scrypt 哈希、session 生命周期 | 框架 |
 | `profiles.ts` | 玩家主页统计（胜/负/和/进行中、私密局可见性） | 框架 |
 | `config.ts` / `errors.ts` / `random.ts` | 环境变量、统一错误、可复现随机源 | 框架 |
@@ -68,6 +69,7 @@
 | `games/types.ts` | `GameUiPlugin` / `GameUiMeta` / `GamePanelProps` 前端插件契约 | 框架（契约） |
 | `games/index.ts` | 自动发现 `games/<id>/index.tsx` | 框架 |
 | `games/seasons/**` | **四季 UI 插件**：`index.tsx`(plugin)、`Panel.tsx`(牌桌)、`ChoiceModal`、`LogPanel`、`ReserveBank`、`ResultScreen`、`Glossary`、`Onboarding`、`art.ts`、`card-copy.ts`、`styles.css`/`table.css`/`tokens.css` | 季节 |
+| `games/seasons/ReplayControls.tsx` / `replay-payment.css` | 回放控制、座位视角、逐次财富之手及卡上元素来源分组 | 季节 |
 | `games/{reversi,plane-bomb}/` | 另外两个游戏的 UI | 框架 |
 
 ## §5 脚本 `scripts/`
@@ -98,6 +100,7 @@
 | `games/seasons-migration.md` | 四季唯一事实来源（§0 状态 / §9 看板 / §12 日志） | 季节 |
 | `bgx_seasons/docs/games/seasons-feedback.md` / `-triage.md`（仓库根起算） | 四季玩家反馈与处理台账的唯一副本；禁止在宿主 docs/games 重建 | 季节 |
 | `games/seasons-frontend-plan.md` | 四季前端 F 系列计划 | 季节 |
+| `games/seasons-replay.md` | 回放契约、原子动作边界、隐藏信息与旧局兼容、费用链预检及整合清单 | 季节；框架契约由双方复核 |
 | `card-effects.md`、`seasons-assets.json`、`seasons-rework-*` | 四季卡牌效果与素材 | 季节 |
 | `tech-selection.md` | 技术选型 | 框架 |
 | `games/plane-bomb-*.md`、`games/reversi*` | 另外两个游戏的文档 | 框架 |

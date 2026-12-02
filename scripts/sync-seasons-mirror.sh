@@ -46,6 +46,8 @@ DIRS=(
   apps/server/src/games/seasons
   apps/web/src/games/seasons
   apps/web/src/assets/seasons
+  docs/audit
+  docs/reference
 )
 GLOBS=(
   apps/server/src/seasons-protocol.test.ts
@@ -57,12 +59,25 @@ GLOBS=(
   apps/server/scripts/seasons-view-perf.mjs
   apps/web/scripts/build-seasons-assets.py
   apps/web/scripts/seasons-render-smoke.mjs
+  apps/web/scripts/seasons-ui-check.mjs
   packages/protocol/src/games/seasons.ts
   packages/protocol/src/games/seasons-cards.ts
   packages/protocol/src/games/seasons-cards-ext.ts
   packages/protocol/src/games/seasons-cards-all.ts
+  packages/protocol/src/games/seasons-cards-promo.ts
+  packages/protocol/src/games/seasons-workbook.ts
   scripts/export-seasons-feedback.mjs
   scripts/feedback-paths.mjs
+  scripts/feedback-ownership.test.mjs
+  scripts/feedback-mirror.test.mjs
+  scripts/sync-seasons-mirror.sh
+  scripts/audit-card-workbook.cjs
+  scripts/sync-card-workbook.cjs
+  scripts/import-card-images.cjs
+  scripts/build-rule-markers.cjs
+  scripts/build-score-markers.cjs
+  scripts/probe-card-rules.mjs
+  scripts/start-local.cjs
   scripts/sync-feedback.sh
   scripts/verify-seasons-assets.mjs
   scripts/qa-seasons-browser.mjs
@@ -75,7 +90,9 @@ GLOBS=(
   scripts/make-plane-bomb-onepager.py
   docs/games/seasons-*.md
   docs/games/developing-games.md
+  docs/games/SEASONS-FEEDBACK-OWNERSHIP.md
   docs/card-effects.md
+  docs/seasons_bga_rules_spec.md
   docs/seasons-assets.json
   docs/seasons-rework-2026-11-27.md
   TO_GPT.md
@@ -130,11 +147,14 @@ is_managed() {
     packages/protocol/src/games/seasons.ts|packages/protocol/src/games/seasons-cards.ts) return 0 ;;
     packages/protocol/src/games/seasons-cards-ext.ts|packages/protocol/src/games/seasons-cards-all.ts) return 0 ;;
     scripts/export-seasons-feedback.mjs|scripts/feedback-paths.mjs|scripts/sync-feedback.sh|scripts/verify-seasons-assets.mjs) return 0 ;;
+    scripts/feedback-ownership.test.mjs|scripts/feedback-mirror.test.mjs|scripts/sync-seasons-mirror.sh) return 0 ;;
+    scripts/audit-card-workbook.cjs|scripts/sync-card-workbook.cjs|scripts/import-card-images.cjs) return 0 ;;
+    scripts/build-rule-markers.cjs|scripts/build-score-markers.cjs|scripts/probe-card-rules.mjs|scripts/start-local.cjs) return 0 ;;
     scripts/qa-seasons-browser.mjs|scripts/start-seasons-local.mjs|scripts/extract-seasons-markers.mjs) return 0 ;;
     scripts/rebuild-seasons-full-faces.mjs|scripts/deploy-local.sh|scripts/deploy.sh) return 0 ;;
     scripts/make-architecture-diagram.py|scripts/make-plane-bomb-onepager.py) return 0 ;;
     docs/games/seasons-*.md|docs/games/developing-games.md) return 0 ;;
-    docs/card-effects.md|docs/seasons-assets.json|docs/seasons-rework-2026-11-27.md) return 0 ;;
+    docs/card-effects.md|docs/seasons_bga_rules_spec.md|docs/seasons-assets.json|docs/seasons-rework-2026-11-27.md) return 0 ;;
     TO_GPT.md) return 0 ;;
   esac
   return 1
