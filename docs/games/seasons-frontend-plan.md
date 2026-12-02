@@ -466,3 +466,10 @@
 - 宽屏限制手牌最大宽度 900px、战场 1240px，避免卡图随视口无限放大。
 - `max-height:860px/720px` 两档媒体查询：压缩顶部高度、季节轮 190/160、骰子 56/48、玩家身份栏 208/186。
 - 目标：1366×768 与 1440×900 下 2/3/4 人局尽量不出现页面竖向滚动；仍需真机视口确认（🟨）。
+
+### 2026-12-01 23:00–23:15 · 首页三处 + 手机牌桌重叠 + 顶栏信息
+
+- **首页（T7.6）**：`.btn` 加 `white-space: nowrap`；`.code-join` 改 `align-items: stretch` + 输入框 `flex:1 1 auto; min-width:0`、按钮 `flex:none`（1280 下「加入」不再竖排）。640 断点头部改为单行：`.site-header-inner` 不换行、`.brand`/`.brand-name` 16px 不换行、`.account-box`/`.user-chip` 不换行、`.user-name` 64px + `text-overflow: ellipsis`、`.user-account` 与 `.nav-lobby` 隐藏（390 下 BGX/昵称/登录/注册一行放下，昵称带省略号）。
+- **牌桌顶栏**：`弃牌 {discardCount}`；`myTurn` 时绿色脉冲条替代黄色等待条（文案按 pendingChoice/draft/organize/play 区分）；`.ss-icon-button` 宽度自适应修「战况」出框。
+- **手机牌桌重叠（A1）**：`max-height:860px/720px` 两条查询只对 `min-width:661px` 生效，`.ss-wheel` 加 `max-width/max-height:100%`。原因：844 高的手机同时命中「窄」和「矮」，矮屏规则后写、把轮盘放大到 190px 撑破 130px 栅格列。
+- 截图：`apps/web/shots/202612012305/`（首页/牌桌 × 桌面/手机）、`apps/web/shots/202612012308/play-mobile.png`（修重叠后）。

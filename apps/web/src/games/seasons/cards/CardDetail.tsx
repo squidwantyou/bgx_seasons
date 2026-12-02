@@ -2,7 +2,7 @@ import { CARD_BY_ID } from '@bgx/protocol/games/seasons-cards-all';
 import type { SeasonsCardDef } from '@bgx/protocol/games/seasons';
 import { ElementCost } from '../energy/ElementStack';
 import { cardArt } from '../art';
-import { useDialog } from '../useDialog';
+import { useDialog } from '../../../hooks/useDialog';
 
 const TRIGGER_NAME: Record<string, string> = {
   on_summon: '召唤时',

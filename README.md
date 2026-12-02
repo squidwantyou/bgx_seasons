@@ -70,8 +70,10 @@ pnpm --filter @bgx/web smoke                   # 无浏览器 SSR 渲染冒烟�
 
 ## 文档
 
-- [`docs/seasons-migration.md`](docs/seasons-migration.md) — **主文档**：状态速览（§0）、技术选型、State 设计、随机方案、文件清单、Phase 1–5 路线图与进度看板（§9）、作业流程（§11）、**开发日志与待确认事项（§12）**
-- [`docs/developing-games.md`](docs/developing-games.md) — BGX 游戏插件开发指南
+- [`docs/games/seasons-migration.md`](docs/games/seasons-migration.md) — **主文档**：状态速览（§0）、技术选型、State 设计、随机方案、文件清单、Phase 1–5 路线图与进度看板（§9）、作业流程（§11）、**开发日志与待确认事项（§12）**
+- [`docs/games/developing-games.md`](docs/games/developing-games.md) — BGX 游戏插件开发指南
+- [`docs/games/seasons-frontend-plan.md`](docs/games/seasons-frontend-plan.md) — 前端 F 系列计划与进度
+- [`docs/games/seasons-feedback.md`](docs/games/seasons-feedback.md) / [`-triage.md`](docs/games/seasons-feedback-triage.md) — 玩家反馈与处理台账
 - [`docs/seasons_bga_rules_spec.md`](docs/seasons_bga_rules_spec.md) — 参考实现（BGA）的规则规格，效果语义对照用
 - [`MANIFEST.md`](MANIFEST.md) — 本仓库文件清单、来源路径与体积
 
@@ -82,7 +84,19 @@ pnpm --filter @bgx/web smoke                   # 无浏览器 SSR 渲染冒烟�
 - **能量上限**：统一按 `maxEnergy` 管理；旧引擎把容量拆成「储备 7 + reserve_slot 卡上空间」且费用不读卡上能量（自相矛盾），本实现不复刻该缺陷。
 - **元素护符·风**：召唤等级 +1（前进一格），不是旧卡片数据里的「弃 1 张手牌」（旧数据有误，经确认后修正）。
 - **选择 kind**：旧引擎 14 种 kind 中，`card_list_grouped`/`card_multi`/`player_list`/`card_distribute`/`energy_multi`/`card_energy` 由本实现的 `multi_player_pick`/`card_pick`/`branch`/`card_list`/`element_multi` 等价覆盖；`energy_swap` 独立实现。
-- **未做**：真浏览器 e2e（机器内存不足，未装 Playwright/Chromium）；断线重连手测（由维护者人工验证）。
+- **浏览器验证**：Playwright（headless Chromium）已作为 `@bgx/web` 的 devDependency；截图工具 `pnpm --filter @bgx/web shots` 见主仓 `apps/web/scripts/shots.mjs`。断线重连仍由维护者人工验证。
+
+## 同步（重要）
+
+**本仓库是快照，唯一事实来源是 BGX 主仓**（`boardgamex`）。不要在快照里直接改文件——下次同步会覆盖。
+在 BGX 检出里执行：
+
+```bash
+bash scripts/sync-seasons-mirror.sh            # 只检查差异（有差异退出码 1）
+bash scripts/sync-seasons-mirror.sh --write --prune   # 主仓 → 本仓库，并重建 MANIFEST.md
+```
+
+脚本只同步列出的插件/脚本/文档路径，删除只发生在被管理目录内与显式列出的旧路径；旧的三份同名文档副本（根目录、`docs/` 下）已清理，文档统一放在 `docs/games/` 与 `docs/`（与主仓同路径）。
 
 ## 许可
 

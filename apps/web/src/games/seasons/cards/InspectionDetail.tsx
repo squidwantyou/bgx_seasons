@@ -2,7 +2,7 @@ import { useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cardArt } from '../art';
 import { CARD_COPY } from '../card-copy';
-import { useDialog } from '../useDialog';
+import { useDialog } from '../../../hooks/useDialog';
 
 export function InspectionDetail({ cardId, onClose, anchor }: {
   cardId: number; onClose: () => void; anchor: { x: number; y: number };
