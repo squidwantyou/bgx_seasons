@@ -64,6 +64,16 @@
 | `apps/web/src/games/seasons/styles.css` | 25158 |
 | `apps/web/src/games/seasons/table.css` | 20146 |
 | `apps/web/src/games/seasons/tokens.css` | 2201 |
+| `docs/audit/card-image-manifest.json` | 11474 |
+| `docs/audit/card-rules-fixes-2026-12-02.md` | 8494 |
+| `docs/audit/card-rules-review-2026-12-02.md` | 28129 |
+| `docs/audit/card-workbook-source.json` | 61016 |
+| `docs/audit/continuation-and-feedback-2026-12-02.md` | 14320 |
+| `docs/audit/development-report-2026-12-02.md` | 15040 |
+| `docs/audit/latest-feedback-and-timing-2026-12-02.md` | 14060 |
+| `docs/audit/log-followup-2026-12-02.md` | 7538 |
+| `docs/audit/revision-14-items-2026-12-02.md` | 8399 |
+| `docs/audit/rules-audit-probes-2026-12-02.json` | 7958 |
 | `docs/card-effects.md` | 13667 |
 | `docs/games/developing-games.md` | 23735 |
 | `docs/games/seasons-card-architecture.md` | 7412 |
@@ -72,7 +82,16 @@
 | `docs/games/seasons-feedback-triage.md` | 29322 |
 | `docs/games/seasons-frontend-plan.md` | 50075 |
 | `docs/games/seasons-integration-plan.md` | 7502 |
-| `docs/games/seasons-migration.md` | 112596 |
+| `docs/games/seasons-migration.md` | 113805 |
+| `docs/reference/README.md` | 1108 |
+| `docs/reference/ui-rule-markers/deadbolt.png` | 37997 |
+| `docs/reference/ui-rule-markers/first-player.png` | 4369 |
+| `docs/reference/ui-rule-markers/raven-copy.png` | 5364 |
+| `docs/reference/ui-rule-markers/README.md` | 648 |
+| `docs/reference/ui-score-references/codex-clipboard-3dca8a13-4e20-49ea-b4d8-9f539e3c8361.png` | 35144 |
+| `docs/reference/ui-score-references/codex-clipboard-5357959c-469e-41a7-9445-52f92eeb6f40.png` | 7706 |
+| `docs/reference/ui-score-references/codex-clipboard-e02f6669-d9c8-4d66-8a20-3ff9f7851f51.png` | 20862 |
+| `docs/reference/ui-score-references/README.md` | 321 |
 | `docs/seasons-assets.json` | 35433 |
 | `docs/seasons_bga_rules_spec.md` | 62310 |
 | `docs/seasons-rework-2026-11-27.md` | 10697 |
@@ -82,19 +101,30 @@
 | `packages/protocol/src/games/seasons-cards.ts` | 27796 |
 | `packages/protocol/src/games/seasons.ts` | 20143 |
 | `packages/protocol/src/games/seasons-workbook.ts` | 60131 |
+| `scripts/audit-card-workbook.cjs` | 2938 |
+| `scripts/build-rule-markers.cjs` | 2217 |
+| `scripts/build-score-markers.cjs` | 5546 |
 | `scripts/deploy-local.sh` | 1438 |
 | `scripts/deploy.sh` | 1879 |
-| `scripts/export-seasons-feedback.mjs` | 3306 |
+| `scripts/export-seasons-feedback.mjs` | 3909 |
 | `scripts/extract-seasons-markers.mjs` | 931 |
+| `scripts/feedback-mirror.test.mjs` | 2478 |
+| `scripts/feedback-ownership.test.mjs` | 4361 |
+| `scripts/feedback-paths.mjs` | 1698 |
+| `scripts/import-card-images.cjs` | 1709 |
 | `scripts/make-architecture-diagram.py` | 28607 |
 | `scripts/make-plane-bomb-onepager.py` | 16222 |
+| `scripts/probe-card-rules.mjs` | 17326 |
 | `scripts/qa-seasons-browser.mjs` | 27768 |
 | `scripts/rebuild-seasons-full-faces.mjs` | 1516 |
+| `scripts/start-local.cjs` | 3175 |
 | `scripts/start-seasons-local.mjs` | 1434 |
-| `scripts/sync-feedback.sh` | 2057 |
-| `scripts/verify-seasons-assets.mjs` | 3331 |
+| `scripts/sync-card-workbook.cjs` | 6094 |
+| `scripts/sync-feedback.sh` | 1688 |
+| `scripts/sync-seasons-mirror.sh` | 11703 |
+| `scripts/verify-seasons-assets.mjs` | 3740 |
 | `TO_DS.md` | 9613 |
-| `TO_GPT.md` | 38507 |
+| `TO_GPT.md` | 40831 |
 
 ## 素材（webp）
 
@@ -109,5 +139,6 @@
 《四季物语》的规则引擎、协议、前端插件、素材与文档需要一个**开发者读得懂的快照**（包含开发期脚本），
 同时 BGX 主仓保持一份可直接构建运行的版本。两者路径一致，快照可以整目录拷回主仓。
 同步方向只有一个：**BGX 主仓 → 本仓库**。不要在本仓库里直接改文件，否则下次同步会覆盖。
+例外：Seasons 反馈与台账仅在本仓库维护，不从 BGX 覆盖或删除。
 
-总文件数（不含 `.git`）：436
+总文件数（不含 `.git`）：466
