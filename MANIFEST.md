@@ -38,7 +38,7 @@
 | `apps/server/src/games/seasons/undo.test.ts` | 11443 |
 | `apps/server/src/seasons-protocol.test.ts` | 4934 |
 | `apps/web/scripts/build-seasons-assets.py` | 3505 |
-| `apps/web/scripts/seasons-render-smoke.mjs` | 17367 |
+| `apps/web/scripts/seasons-render-smoke.mjs` | 18644 |
 | `apps/web/scripts/seasons-ui-check.mjs` | 31736 |
 | `apps/web/src/games/seasons/art.ts` | 3986 |
 | `apps/web/src/games/seasons/card-copy.ts` | 352 |
@@ -48,7 +48,7 @@
 | `apps/web/src/games/seasons/cards/CardTile.tsx` | 3527 |
 | `apps/web/src/games/seasons/cards/InspectionDetail.tsx` | 1670 |
 | `apps/web/src/games/seasons/cards/TableCard.tsx` | 4406 |
-| `apps/web/src/games/seasons/ChoiceModal.tsx` | 15554 |
+| `apps/web/src/games/seasons/ChoiceModal.tsx` | 16054 |
 | `apps/web/src/games/seasons/DiceReference.tsx` | 1775 |
 | `apps/web/src/games/seasons/ElementAllocation.tsx` | 1613 |
 | `apps/web/src/games/seasons/energy/ElementStack.tsx` | 3267 |
@@ -77,12 +77,12 @@
 | `docs/card-effects.md` | 13667 |
 | `docs/games/developing-games.md` | 23735 |
 | `docs/games/seasons-card-architecture.md` | 7412 |
-| `docs/games/seasons-feedback.md` | 15218 |
+| `docs/games/seasons-feedback.md` | 16500 |
 | `docs/games/SEASONS-FEEDBACK-OWNERSHIP.md` | 1285 |
-| `docs/games/seasons-feedback-triage.md` | 29322 |
-| `docs/games/seasons-frontend-plan.md` | 50075 |
+| `docs/games/seasons-feedback-triage.md` | 30560 |
+| `docs/games/seasons-frontend-plan.md` | 50724 |
 | `docs/games/seasons-integration-plan.md` | 7502 |
-| `docs/games/seasons-migration.md` | 113805 |
+| `docs/games/seasons-migration.md` | 116213 |
 | `docs/reference/README.md` | 1108 |
 | `docs/reference/ui-rule-markers/deadbolt.png` | 37997 |
 | `docs/reference/ui-rule-markers/first-player.png` | 4369 |
@@ -124,7 +124,7 @@
 | `scripts/sync-seasons-mirror.sh` | 11703 |
 | `scripts/verify-seasons-assets.mjs` | 3740 |
 | `TO_DS.md` | 9613 |
-| `TO_GPT.md` | 40973 |
+| `TO_GPT.md` | 42044 |
 
 ## 素材（webp）
 
