@@ -56,7 +56,7 @@
 | `apps/web/src/games/seasons/tokens.css` | 2201 |
 | `docs/card-effects.md` | 13667 |
 | `docs/games/developing-games.md` | 23735 |
-| `docs/games/seasons-feedback.md` | 8351 |
+| `docs/games/seasons-feedback.md` | 10676 |
 | `docs/games/seasons-feedback-triage.md` | 9387 |
 | `docs/games/seasons-frontend-plan.md` | 49984 |
 | `docs/games/seasons-integration-plan.md` | 7502 |
@@ -67,7 +67,7 @@
 | `packages/protocol/src/games/seasons-cards-all.ts` | 1435 |
 | `packages/protocol/src/games/seasons-cards-ext.ts` | 29460 |
 | `packages/protocol/src/games/seasons-cards.ts` | 26744 |
-| `packages/protocol/src/games/seasons.ts` | 19553 |
+| `packages/protocol/src/games/seasons.ts` | 19646 |
 | `scripts/deploy-local.sh` | 1438 |
 | `scripts/deploy.sh` | 1879 |
 | `scripts/export-seasons-feedback.mjs` | 3306 |
@@ -80,7 +80,7 @@
 | `scripts/sync-feedback.sh` | 2057 |
 | `scripts/verify-seasons-assets.mjs` | 3331 |
 | `TO_DS.md` | 13801 |
-| `TO_GPT.md` | 33443 |
+| `TO_GPT.md` | 34921 |
 
 ## 素材（webp）
 
