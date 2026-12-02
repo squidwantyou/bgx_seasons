@@ -20,8 +20,8 @@
 | `apps/server/src/games/seasons/cards/registry.ts` | 901 |
 | `apps/server/src/games/seasons/cards/support.ts` | 7542 |
 | `apps/server/src/games/seasons/card-workbook.test.ts` | 2979 |
-| `apps/server/src/games/seasons/engine.test.ts` | 179031 |
-| `apps/server/src/games/seasons/engine.ts` | 239273 |
+| `apps/server/src/games/seasons/engine.test.ts` | 180691 |
+| `apps/server/src/games/seasons/engine.ts` | 239478 |
 | `apps/server/src/games/seasons/index.ts` | 708 |
 | `apps/server/src/games/seasons/privacy.test.ts` | 6747 |
 | `apps/server/src/games/seasons/rework.test.ts` | 63577 |
@@ -57,10 +57,10 @@
 | `docs/card-effects.md` | 13667 |
 | `docs/games/developing-games.md` | 23735 |
 | `docs/games/seasons-feedback.md` | 10676 |
-| `docs/games/seasons-feedback-triage.md` | 9387 |
+| `docs/games/seasons-feedback-triage.md` | 12071 |
 | `docs/games/seasons-frontend-plan.md` | 49984 |
 | `docs/games/seasons-integration-plan.md` | 7502 |
-| `docs/games/seasons-migration.md` | 105494 |
+| `docs/games/seasons-migration.md` | 108721 |
 | `docs/seasons-assets.json` | 35433 |
 | `docs/seasons_bga_rules_spec.md` | 62310 |
 | `docs/seasons-rework-2026-11-27.md` | 10697 |
@@ -80,7 +80,7 @@
 | `scripts/sync-feedback.sh` | 2057 |
 | `scripts/verify-seasons-assets.mjs` | 3331 |
 | `TO_DS.md` | 13801 |
-| `TO_GPT.md` | 34921 |
+| `TO_GPT.md` | 36694 |
 
 ## 素材（webp）
 
