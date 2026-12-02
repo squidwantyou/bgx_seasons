@@ -6,6 +6,10 @@ const FOCUSABLE =
 /** 弹窗共用：初始聚焦、Tab 循环、Esc 关闭、关闭后还原焦点。 */
 export function useDialog(onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
@@ -18,7 +22,7 @@ export function useDialog(onClose: () => void) {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        closeRef.current();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -39,6 +43,6 @@ export function useDialog(onClose: () => void) {
       window.removeEventListener('keydown', onKey);
       previous?.focus?.();
     };
-  }, [onClose]);
+  }, []);
   return ref;
 }

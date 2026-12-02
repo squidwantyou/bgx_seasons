@@ -8,7 +8,7 @@ const modules = import.meta.glob<ModuleWithPlugin>('./*/index.tsx', { eager: tru
 export const gamePlugins: GameUiPlugin[] = Object.values(modules)
   .map((mod) => mod.plugin)
   .filter((plugin): plugin is GameUiPlugin => Boolean(plugin))
-  .sort((a, b) => a.meta.id.localeCompare(b.meta.id));
+  .sort((a, b) => (a.meta.order ?? 100) - (b.meta.order ?? 100) || a.meta.id.localeCompare(b.meta.id));
 
 const byId = new Map(gamePlugins.map((plugin) => [plugin.meta.id, plugin]));
 

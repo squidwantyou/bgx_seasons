@@ -21,7 +21,8 @@ export function getGame(gameId: string): AnyGamePlugin {
 }
 
 export function listGames(): GameCatalog[] {
-  return [...plugins.values()].map((plugin) => plugin.meta);
+  return [...plugins.values()].map((plugin) => plugin.meta).sort((a, b) =>
+    (a.order ?? 100) - (b.order ?? 100) || a.id.localeCompare(b.id));
 }
 
 export function registeredGameIds(): string[] {

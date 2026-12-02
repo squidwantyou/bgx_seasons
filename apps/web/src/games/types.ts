@@ -11,6 +11,7 @@ export interface GameUiMeta {
   tagline: string;
   description: string;
   icon: string;
+  order?: number;
   /** 每个座位的短标签，例如 ['黑','白'] 或 ['甲','乙'] */
   seats: string[];
   rules: string[];

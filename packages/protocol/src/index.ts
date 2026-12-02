@@ -14,6 +14,8 @@ export interface GameMeta {
   tagline: string;
   minPlayers: number;
   maxPlayers: number;
+  /** Lower values appear first in the lobby; omitted values default to 100. */
+  order?: number;
 }
 
 /** 一个“开局选项”的候选值。 */
