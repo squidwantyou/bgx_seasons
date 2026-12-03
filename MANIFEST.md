@@ -27,7 +27,7 @@
 | `apps/server/src/games/seasons/index.ts` | 708 |
 | `apps/server/src/games/seasons/payment-preflight.test.ts` | 10442 |
 | `apps/server/src/games/seasons/privacy.test.ts` | 6811 |
-| `apps/server/src/games/seasons/rework.test.ts` | 94537 |
+| `apps/server/src/games/seasons/rework.test.ts` | 95232 |
 | `apps/server/src/games/seasons/rules-audit.test.ts` | 21442 |
 | `apps/server/src/games/seasons/rules/choice.ts` | 1775 |
 | `apps/server/src/games/seasons/rules/const.ts` | 1697 |
@@ -39,7 +39,7 @@
 | `apps/server/src/games/seasons/undo.test.ts` | 11443 |
 | `apps/server/src/seasons-protocol.test.ts` | 4934 |
 | `apps/web/scripts/build-seasons-assets.py` | 3505 |
-| `apps/web/scripts/seasons-render-smoke.mjs` | 18644 |
+| `apps/web/scripts/seasons-render-smoke.mjs` | 18930 |
 | `apps/web/scripts/seasons-ui-check.mjs` | 37843 |
 | `apps/web/src/games/seasons/art.ts` | 3986 |
 | `apps/web/src/games/seasons/card-copy.ts` | 352 |
@@ -49,7 +49,7 @@
 | `apps/web/src/games/seasons/cards/CardTile.tsx` | 3527 |
 | `apps/web/src/games/seasons/cards/InspectionDetail.tsx` | 1670 |
 | `apps/web/src/games/seasons/cards/TableCard.tsx` | 4519 |
-| `apps/web/src/games/seasons/ChoiceModal.tsx` | 16219 |
+| `apps/web/src/games/seasons/ChoiceModal.tsx` | 16534 |
 | `apps/web/src/games/seasons/DiceReference.tsx` | 1775 |
 | `apps/web/src/games/seasons/ElementAllocation.tsx` | 1613 |
 | `apps/web/src/games/seasons/energy/ElementStack.tsx` | 3267 |
@@ -64,7 +64,7 @@
 | `apps/web/src/games/seasons/ReserveBank.tsx` | 3079 |
 | `apps/web/src/games/seasons/ResultScreen.tsx` | 5204 |
 | `apps/web/src/games/seasons/score-controls.css` | 5525 |
-| `apps/web/src/games/seasons/styles.css` | 25158 |
+| `apps/web/src/games/seasons/styles.css` | 25571 |
 | `apps/web/src/games/seasons/table.css` | 20146 |
 | `apps/web/src/games/seasons/tokens.css` | 2201 |
 | `docs/audit/card-image-manifest.json` | 11474 |
@@ -85,7 +85,7 @@
 | `docs/games/seasons-feedback-triage.md` | 34924 |
 | `docs/games/seasons-frontend-plan.md` | 50724 |
 | `docs/games/seasons-integration-plan.md` | 7502 |
-| `docs/games/seasons-migration.md` | 123960 |
+| `docs/games/seasons-migration.md` | 125585 |
 | `docs/games/seasons-replay.md` | 5236 |
 | `docs/reference/README.md` | 1108 |
 | `docs/reference/ui-rule-markers/deadbolt.png` | 37997 |
@@ -128,7 +128,7 @@
 | `scripts/sync-seasons-mirror.sh` | 11703 |
 | `scripts/verify-seasons-assets.mjs` | 3740 |
 | `TO_DS.md` | 10876 |
-| `TO_GPT.md` | 57791 |
+| `TO_GPT.md` | 58721 |
 
 ## 素材（webp）
 
