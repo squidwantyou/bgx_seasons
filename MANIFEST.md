@@ -104,7 +104,7 @@
 | `scripts/audit-card-workbook.cjs` | 2938 |
 | `scripts/build-rule-markers.cjs` | 2217 |
 | `scripts/build-score-markers.cjs` | 5546 |
-| `scripts/deploy-local.sh` | 1438 |
+| `scripts/deploy-local.sh` | 1645 |
 | `scripts/deploy.sh` | 1879 |
 | `scripts/export-seasons-feedback.mjs` | 3909 |
 | `scripts/extract-seasons-markers.mjs` | 931 |
@@ -124,7 +124,7 @@
 | `scripts/sync-seasons-mirror.sh` | 11703 |
 | `scripts/verify-seasons-assets.mjs` | 3740 |
 | `TO_DS.md` | 10876 |
-| `TO_GPT.md` | 43535 |
+| `TO_GPT.md` | 44402 |
 
 ## 素材（webp）
 
