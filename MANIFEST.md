@@ -22,13 +22,13 @@
 | `apps/server/src/games/seasons/card-workbook.test.ts` | 1361 |
 | `apps/server/src/games/seasons/diy-extension.test.ts` | 3117 |
 | `apps/server/src/games/seasons/engine.test.ts` | 180378 |
-| `apps/server/src/games/seasons/engine.ts` | 285773 |
+| `apps/server/src/games/seasons/engine.ts` | 285913 |
 | `apps/server/src/games/seasons/feedback-log.test.ts` | 21643 |
 | `apps/server/src/games/seasons/index.ts` | 708 |
 | `apps/server/src/games/seasons/payment-preflight.test.ts` | 10442 |
 | `apps/server/src/games/seasons/privacy.test.ts` | 6811 |
 | `apps/server/src/games/seasons/rework.test.ts` | 94537 |
-| `apps/server/src/games/seasons/rules-audit.test.ts` | 20562 |
+| `apps/server/src/games/seasons/rules-audit.test.ts` | 21442 |
 | `apps/server/src/games/seasons/rules/choice.ts` | 1775 |
 | `apps/server/src/games/seasons/rules/const.ts` | 1697 |
 | `apps/server/src/games/seasons/rules/dice.ts` | 9961 |
@@ -80,12 +80,12 @@
 | `docs/card-effects.md` | 13667 |
 | `docs/games/developing-games.md` | 23735 |
 | `docs/games/seasons-card-architecture.md` | 7412 |
-| `docs/games/seasons-feedback.md` | 17385 |
+| `docs/games/seasons-feedback.md` | 18708 |
 | `docs/games/SEASONS-FEEDBACK-OWNERSHIP.md` | 1285 |
-| `docs/games/seasons-feedback-triage.md` | 31162 |
+| `docs/games/seasons-feedback-triage.md` | 34924 |
 | `docs/games/seasons-frontend-plan.md` | 50724 |
 | `docs/games/seasons-integration-plan.md` | 7502 |
-| `docs/games/seasons-migration.md` | 118688 |
+| `docs/games/seasons-migration.md` | 122586 |
 | `docs/games/seasons-replay.md` | 5236 |
 | `docs/reference/README.md` | 1108 |
 | `docs/reference/ui-rule-markers/deadbolt.png` | 37997 |
@@ -128,7 +128,7 @@
 | `scripts/sync-seasons-mirror.sh` | 11703 |
 | `scripts/verify-seasons-assets.mjs` | 3740 |
 | `TO_DS.md` | 10876 |
-| `TO_GPT.md` | 55004 |
+| `TO_GPT.md` | 56886 |
 
 ## 素材（webp）
 
