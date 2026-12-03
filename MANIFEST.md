@@ -13,7 +13,7 @@
 | `apps/server/scripts/seasons-soak.mjs` | 11946 |
 | `apps/server/scripts/seasons-ui-flow.mjs` | 5781 |
 | `apps/server/scripts/seasons-view-perf.mjs` | 6607 |
-| `apps/server/src/games/seasons/cards/activation-handlers.ts` | 17967 |
+| `apps/server/src/games/seasons/cards/activation-handlers.ts` | 17955 |
 | `apps/server/src/games/seasons/cards/base.ts` | 316 |
 | `apps/server/src/games/seasons/cards/effects.ts` | 32173 |
 | `apps/server/src/games/seasons/cards/event-handlers.ts` | 11506 |
@@ -21,8 +21,8 @@
 | `apps/server/src/games/seasons/cards/support.ts` | 7735 |
 | `apps/server/src/games/seasons/card-workbook.test.ts` | 1361 |
 | `apps/server/src/games/seasons/diy-extension.test.ts` | 3117 |
-| `apps/server/src/games/seasons/engine.test.ts` | 180378 |
-| `apps/server/src/games/seasons/engine.ts` | 285913 |
+| `apps/server/src/games/seasons/engine.test.ts` | 182126 |
+| `apps/server/src/games/seasons/engine.ts` | 285540 |
 | `apps/server/src/games/seasons/feedback-log.test.ts` | 21643 |
 | `apps/server/src/games/seasons/index.ts` | 708 |
 | `apps/server/src/games/seasons/payment-preflight.test.ts` | 10442 |
@@ -34,7 +34,7 @@
 | `apps/server/src/games/seasons/rules/dice.ts` | 9961 |
 | `apps/server/src/games/seasons/rules/play.ts` | 2505 |
 | `apps/server/src/games/seasons/rules/random.ts` | 1871 |
-| `apps/server/src/games/seasons/rules/state.ts` | 9678 |
+| `apps/server/src/games/seasons/rules/state.ts` | 10188 |
 | `apps/server/src/games/seasons/rules/undo.ts` | 2850 |
 | `apps/server/src/games/seasons/undo.test.ts` | 11443 |
 | `apps/server/src/seasons-protocol.test.ts` | 4934 |
@@ -85,7 +85,7 @@
 | `docs/games/seasons-feedback-triage.md` | 34924 |
 | `docs/games/seasons-frontend-plan.md` | 50724 |
 | `docs/games/seasons-integration-plan.md` | 7502 |
-| `docs/games/seasons-migration.md` | 122586 |
+| `docs/games/seasons-migration.md` | 123960 |
 | `docs/games/seasons-replay.md` | 5236 |
 | `docs/reference/README.md` | 1108 |
 | `docs/reference/ui-rule-markers/deadbolt.png` | 37997 |
@@ -128,7 +128,7 @@
 | `scripts/sync-seasons-mirror.sh` | 11703 |
 | `scripts/verify-seasons-assets.mjs` | 3740 |
 | `TO_DS.md` | 10876 |
-| `TO_GPT.md` | 56886 |
+| `TO_GPT.md` | 57791 |
 
 ## 素材（webp）
 
