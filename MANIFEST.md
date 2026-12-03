@@ -85,7 +85,7 @@
 | `docs/games/seasons-feedback-triage.md` | 31162 |
 | `docs/games/seasons-frontend-plan.md` | 50724 |
 | `docs/games/seasons-integration-plan.md` | 7502 |
-| `docs/games/seasons-migration.md` | 116213 |
+| `docs/games/seasons-migration.md` | 118375 |
 | `docs/games/seasons-replay.md` | 5236 |
 | `docs/reference/README.md` | 1108 |
 | `docs/reference/ui-rule-markers/deadbolt.png` | 37997 |
@@ -128,7 +128,7 @@
 | `scripts/sync-seasons-mirror.sh` | 11703 |
 | `scripts/verify-seasons-assets.mjs` | 3740 |
 | `TO_DS.md` | 10876 |
-| `TO_GPT.md` | 44402 |
+| `TO_GPT.md` | 47182 |
 
 ## 素材（webp）
 
