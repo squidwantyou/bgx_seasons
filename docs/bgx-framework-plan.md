@@ -6,8 +6,12 @@
 
 ## §0 开班必读
 
-> 最后更新：2026-12-02 06:03 · B1 已完成并部署（`index-1yDhhDPl.js`），下一个框架项是 B2。
+> 最后更新：2026-12-03 13:05 · 新增 B9（新大厅皮肤 `/bgx/preview`）；上一条：2026-12-03 12:20 · 补「`TO_DS.md` 无条件必读」；上一条：2026-12-03 06:05 · B6 已完成并部署（`index-D9gQJw4V.js`），下一个框架项是 B7（房间退出/解散；注意 `abortMatch` 目前不接受 waiting 状态）。
+> **边界已写死**：改哪个文件、哪些属于四季班，见 `docs/architecture/FILE-MAP.md` §0/§7。
 
+0. `docs/architecture/FILE-MAP.md` §0/§7：文件归属与越界规则（**先读这个**）。
+0.5 **框架级玩家反馈**：`docs/bgx-feedback.md`（cron 每 10 分钟导出，玩家写的，只读）→ 把新条目补进 `docs/bgx-feedback-triage.md` 台账 → 从「待处理」里挑一条。若 `bgx-feedback.md` 的导出时间比现在早 20 分钟以上，先手动跑一次 `node scripts/export-seasons-feedback.mjs --game=bgx`（只导出，不提交）再读，避免看到过期清单。**这步不能跳过**（2026-12-02 教训：#42–#44 进了文件但没人读，直到主人发现）。
+0.7 **`TO_DS.md`（不能跳过）**：仓库根目录，GPT 的交接；**不论它比 `TO_GPT.md` 新不新都要读**，重点 §0 回执与交付摘要、§6 下一步与负责人、§8 请你回执。把属于框架班的项补进本文 §1，worklog 记一行「已读 TO_DS.md：…」。**2026-12-03 教训**：两个班都没读，重复等已经交付的 PR，进度分叉。
 1. `docs/bgx-framework-plan.md`（本文）：§1 待办、§2 规则。
 2. `docs/bgx-worklog.md`：**末尾 5 条**，看上一班做到哪、有什么坑。这个是唯一的跨班记忆。
 3. `TO_GPT.md` §0.1 / §3 / §4 / §17：与远端协作者的约定。
@@ -15,21 +19,43 @@
 
 ## §1 待办（B 系列，按顺序做）
 
+- [ ] **T10.3 GPT 必要框架增量复核**（2026-12-04，代码随 Angel-develop 交付）：T8.4 已整合部署，不重做。复核 `GameEngine.replay.describe` 可选 `stepVersion: 2`、`replayIndex` 原子快照步进及旧帧兼容，真实 SQLite 6 项；`hooks/useToast.ts` 按用户详细预检说明改为三秒。其他框架文件是同步宿主既有新大厅/进度页/反馈等，不整体覆盖。验证、合并、部署分别在 main TO_GPT 回执，详见 main TO_DS 和 `games/seasons-replay.md`。
+
 - [x] **B1 主页反馈按钮**（2026-12-02 06:03 完成，部署 `index-1yDhhDPl.js`）：BGX 大厅（`/`）加一个反馈入口，复用四季的反馈管线。
       · 现有：`POST /api/feedback`（`apps/server/src/http.ts:183-210`，body 含 `gameId/category/message/contact/matchId`，60s 内每 IP 5 条限流）；表 `feedback(game_id, category, message, contact, user_id, match_id, created_at)`（`apps/server/src/db.ts:97-108`）；前端 `apps/web/src/games/seasons/FeedbackDialog.tsx`（分类 bug/confusing/idea/other，`useDialog`，portal）。
       · 目标：`gameId='bgx'`（框架级反馈，不属于任何游戏）；入口放在大厅顶部或页脚，未登录也能用；文案要说清「这里提的是网站/框架的问题，游戏规则问题请在对局里提」。
       · 同步：`scripts/export-seasons-feedback.mjs` 目前只导 seasons（输出 `docs/games/seasons-feedback.md`）。需要让它支持 `bgx` → `docs/bgx-feedback.md`，并让 `scripts/sync-feedback.sh`（cron 每 10 分钟）一并提交；推 GitHub 即完成「同步」。
       · 验收：本地 `curl -X POST /api/feedback -d '{"gameId":"bgx",...}'` 写入成功；cron 脚本跑一次能生成并提交 `docs/bgx-feedback.md`；线上点按钮能提交、日志可见。
       · 落地（2026-12-02）：`FeedbackDialog`/`useDialog` 移到 `apps/web/src/components|hooks`（框架层），`gameId='bgx'` 用「网站反馈」文案；大厅 hero 加入口；导出脚本支持 `--game=bgx`；sync 脚本同时提交 seasons 与 bgx 反馈。线上 Playwright 提交验收通过（自检记录已删），入口 `index-1yDhhDPl.js` / `index-B-HM5jhr.css`，截图 `apps/web/shots/202612020602/`。
-- [ ] **B2 四季物语调到最前**：大厅游戏卡片顺序。
-      · 现状：服务端 `registerDiscoveredGames()` 按目录 `readdir` 顺序注册（`apps/server/src/games/loader.ts:16-36`，实际是 plane-bomb、reversi、seasons），`listGames()` 直接返回注册顺序（`registry.ts:28`）；Web 端 `apps/web/src/games/index.ts:8-10` 又按 `meta.id` 字母序排（只影响游戏内页面查表，不影响大厅）。
-      · 建议：给 `GameMeta` 加可选 `order?: number`（`packages/protocol/src/…`，`GameCatalog` 继承它），seasons 设 `order: 0`，其余缺省 100，`listGames()` 按 `order` 再按 id 排。这样以后想推新游戏不用改代码顺序。
-      · 验收：`/api/games` 第一个是 seasons；大厅截图（`pnpm --filter @bgx/web shots --only lobby`）第一张卡是四季物语；服务端测试不回归。
+- [x] **B2 四季物语调到最前**（2026-12-02 12:39 完成，部署 `index-ByLwt5bp.js`）：`GameMeta` 加 `order?: number`（缺省 100），`seasonsCatalog` 设 `order: 0`；服务端 `listGames()` 与 Web `gamePlugins` 都按「order → id」排序；大厅游戏选择器与默认选中项随之为四季物语。
+      · 实现：`packages/protocol/src/index.ts`（类型）、`packages/protocol/src/games/seasons.ts`（`order: 0`）、`apps/server/src/games/registry.ts`（`catalogOrder`）、`apps/web/src/games/types.ts`（`GameUiMeta.order`）与 `apps/web/src/games/index.ts`（同一套排序）。四季 UI 的 meta 是 `...seasonsCatalog`，自动继承 order，不用改 `apps/web/src/games/seasons/`。
+      · 验收：新增 `apps/server/src/games/registry.test.ts`（order/缺省/同序 id），975 tests；`/api/games` 首位 `seasons`；线上大厅截图 `apps/web/shots/202612021239/lobby-desktop.png` 第一张卡即四季物语。
+      · 越界说明（FILE-MAP §7.3）：在 `packages/protocol/src/games/seasons.ts` 加了 2 行纯展示元信息 `order: 0`（不动规则/卡表/引擎），请四季班复核；这是 B2 计划本身的一部分。
+      · 原始方案里「Web 只影响查表、不影响大厅」的判断有误：大厅选择器直接用 `listGameUis()`，所以 Web 侧也必须加 order，已一并修。
+- [x] **B5 反馈框焦点被抢（#42）**（2026-12-02 12:5x 完成）：`apps/web/src/hooks/useDialog.ts` 的 effect 依赖 `[onClose]` 改为 ref + `[]`，见 `docs/bgx-feedback-triage.md` #42。
+- [x] **B6 等待页占位块（#43）**（2026-12-03 06:03 完成，部署 `index-D9gQJw4V.js`）：`MatchPage.tsx` waiting 分支不再渲染大绿 `.board-frame`；`apps/web/scripts/shots.mjs` 新增 `waiting` 场景（先进 A、截完等待页再让 B 加入）作回归。线上 waiting 桌面/手机截图 `apps/web/shots/202612030603/`，页面无占位文案与 `.board-frame`，开局后棋盘不受影响。
+- [ ] **B7 房间退出/解散按钮（#44）**：房主「解散」复用已有 `POST /api/matches/:id/abort`（仅房主）；非房主「退出」需要新增 `POST /api/matches/:id/leave`（离开但不结束房间，`matches.ts` + 协议 + 房间页按钮 + 二次确认）。
+      · 2026-12-03 06:03 发现：`matches.ts:338 abortMatch` 目前 `status !== 'active'` 直接 409 `match_not_active`，**等待中的房间不能 abort**（线上自检房只能靠 24h `deleteStaleMatches` 或直接改库清掉）。B7 做房主解散时必须让 abort 接受 `waiting`（事件/状态机一并考虑），否则「解散」在等待页仍不可用。
+- [x] **B8 公开进度页**（2026-12-03 08:45 完成，用户要求）：把两份 bug 台账渲染成公开静态页 `/bgx/progress/`，不改现有主页与游戏页。
+      · 实现（2026-12-03 改为实时供数）：`apps/server/src/progress.ts` 解析 `docs/bgx-feedback-triage.md` 与 `bgx_seasons/docs/games/seasons-feedback-triage.md`，由 `GET /api/progress` 返回 JSON（`cache-control: public, max-age=60`）；前端是静态壳 `apps/web/public/progress/index.html`，打开时 `fetch` 后端渲染（深色主题、状态色块、搜索、按状态过滤、手机卡片式布局、`noindex`）。**不再需要 cron 或生成脚本**。
+      · 更新：cron `*/10 * * * *` 重建 `/var/www/bgx/progress/index.html`（原子替换）；`deploy-local.sh` 的 web rsync 加 `--exclude 'progress/'` 并在部署末尾重建一次。
+      · 隐私：只渲染台账里的摘要与状态，不含玩家联系方式；页面 `noindex`；台账文件是唯一输入，脚本不读数据库、不联网。
+      · 验收：`https://thinktwice.top/bgx/progress/` 200；首屏显示「81 条记录，完成 62 · 部分 9 · 未处理 9 · 已拒/搁置 1」；桌面/手机 Playwright 截图各一张，无 pageerror。
+      · 补充（2026-12-03 11:38，用户要求）：BGX 主页 hero 区加「修了哪些 bug、还剩什么？看开发进度」链接，新标签打开 `/bgx/progress/`；链接用 `${import.meta.env.BASE_URL}progress/`，不写死 `/bgx`。
+      · 补充（2026-12-03 11:25，用户要求）：删掉每张卡片底部「台账文件更新于…」那行；在两张卡片右上各加「报告问题」入口，弹窗直接 `POST /bgx/api/feedback`（框架 → `gameId=bgx`，四季 → `gameId=seasons`），字段为类型/描述/可选联系方式，成功显示「收到，谢谢！」。线上实测两条入口各提交一次（写库 id 74/75）后已按自检清理。
+- [ ] **B9 新大厅皮肤 `/bgx/preview`**（2026-12-03 13:00 挂载，等用户验收）：主人要求「重新设计一个优雅的、美观的框架 UI」，参照 aestudio.studio/goshuin 的和纸书页风，宽屏布局、删掉标注的啰嗦元素、规则与设置折叠、标题重写、CSS 主题化。
+      · 现状：`apps/web/src/pages/Preview.tsx` + `apps/web/src/pages/lobby/useLobby.ts`（从旧 `Lobby.tsx` 抽出的共用逻辑）+ `apps/web/src/styles/preview.css`（`[data-theme='paper']` 变量块，追加主题即换肤）；`App.tsx` 在 `/preview` 下不渲染全局 Header/footer。
+      · 已做：双栏 hero（左文案 + 右深靛蓝竖排画幅）、米色三列棋种（01/02/03 朱红序号，选中下划线）、折叠的规则与设置、细线房间行、动效（入场浮起、悬停时名字右移+朱红下划线长出、房间行左侧朱红、加号旋转、画幅角饰伸长）与 `prefers-reduced-motion` 兜底。
+      · 2026-12-03 13:10 追加：按用户要求把 `/bgx/progress/`（公开进度页）与玩家反馈弹窗也换成同一套和纸皮肤——进度页样式内联在 `apps/web/public/progress/index.html`，反馈弹窗改用 `apps/web/src/styles/feedback.css` 的 `.fx-*` 作用域，旧大厅/对局页行为不变。
+      · 2026-12-03 13:35 追加：`/api/progress` 增加 `inbox`（最近 7 天原始反馈，按 feedback.id 对台账行号去重，对不上号时用文本相似度），进度页每张卡片底部显示「新收到 · 待整理」——玩家不必等夜间班整理就能看到自己的反馈。
+      · 2026-12-03 13:42：主人验收通过，`/` 已切换为新大厅（`Preview`），旧大厅保留在 `/classic` 作回退；`/preview` 仍是等价入口。同时进度页台账改为「最新在上」（`progress.ts` 按编号倒序，非数字编号组保持原序）。
+      · 待办：`/classic` 观察一到两周无人使用后可以删掉（删前先跑一次 `git log` 确认没人回退过）。
 - [ ] **B3（待用户/夜间班提出）** —— 每班开工时若 §1 已空，就从 `TO_GPT.md` §10 的已知差异与反馈台账里找框架层条目，先写进这里再动手。
+- [x] **B4 快照同步脚本**（2026-12-02 10:52 完成）：`scripts/sync-seasons-mirror.sh`，主仓 → `bgx_seasons` 单向同步；`--check` 默认只报告（退出码 1），`--write --prune` 写入并重建 `MANIFEST.md`。只同步插件/脚本/文档清单，不认识的路径不动；旧副本（根目录与 `docs/` 下的同名文档）已清理。
 
 ## §2 规则
 
-- 只做框架层。四季规则、卡表、裁定 → 交给 23:00/04:00 班，不在这里改。
+- 只做框架层。四季规则、卡表、裁定、牌桌 UI → 交给 23:00/04:00 的 `bgx_seasons 游戏推进班`，不在这里改（文件级清单见 `docs/architecture/FILE-MAP.md` §0）。需要四季配合的写 §1 一条 `B-x 需四季班：…`，不要直接改插件文件。
 - 改框架核心（`server.ts` / `matches.ts` / `protocol` 核心 / `MatchPage.tsx`）要谨慎：先看 `TO_GPT.md` §4 约定，必要时在 worklog 里写清理由。
 - 验证：`pnpm --filter @bgx/server test` 必跑；前端改动加 `NODE_OPTIONS=--max-old-space-size=512 pnpm --filter @bgx/web build` + `pnpm --filter @bgx/web smoke`；看得见的东西跑 `pnpm --filter @bgx/web shots` 出图。
 - 验证通过 → 直接 `bash scripts/deploy-local.sh`（用户 11-26 授权），入口哈希写进 worklog。

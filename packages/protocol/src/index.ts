@@ -14,7 +14,10 @@ export interface GameMeta {
   tagline: string;
   minPlayers: number;
   maxPlayers: number;
-  /** Lower values appear first in the lobby; omitted values default to 100. */
+  /**
+   * 大厅展示顺序：数字小的排前面，缺省 100；同序再按 id 字母序。
+   * 由游戏自己的目录元信息声明，框架只负责排序——加新游戏不用改框架代码。
+   */
   order?: number;
 }
 

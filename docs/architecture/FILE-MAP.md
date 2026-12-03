@@ -11,6 +11,8 @@
 | **框架改进班**（`schedule-4af54630`） | 06:00 | BGX 框架：大厅、房间、用户、聊天、反馈管线、观战、部署、工程化、架构文档 | `apps/server/src/*.ts`、`apps/server/src/games/{loader,registry,types}.ts`、`apps/web/src/{pages,components,lib,hooks}/*`、`apps/web/src/styles.css`、`packages/protocol/src/index.ts`、`scripts/`、`docs/architecture/`、`docs/bgx-*` |
 | **bgx_seasons 游戏推进班**（`schedule-93e1ea80`） | 23:00 / 04:00 | 只改四季物语这个**游戏插件**：规则、卡表、裁定、牌桌 UI、游戏内反馈处理 | `apps/server/src/games/seasons/**`、`apps/web/src/games/seasons/**`、`packages/protocol/src/games/seasons*.ts`、`docs/games/seasons-*` |
 
+**开工必读顺序（两个班相同，不能跳）**：本文件 §0/§7 → 本班计划文档（`docs/bgx-framework-plan.md` 或 `docs/games/seasons-migration.md`）→ `docs/bgx-worklog.md` 末尾几条 → `TO_GPT.md` → **仓库根 `TO_DS.md`（GPT 的交接，随时可能更新，不论新旧都必须读）**。读完在 `docs/bgx-worklog.md` 记一行「已读 TO_DS.md：结论/待办摘要」；`TO_DS.md` §6「下一步与负责人」里属于本班的条目要补进本班计划文档。**2026-12-03 教训**：两个班都没读 `TO_DS.md`，重复等一个已经交付的 PR，进度分叉。
+
 **为什么分开**：框架以后会有更多游戏（新游戏 = 新插件目录，不改框架）。框架班改的是「所有游戏共用的那层」，季节班改的是「一个插件内部」。两边同时改同一个文件最容易冲突——所以默认互不越界。
 
 ## §1 顶层
@@ -43,8 +45,8 @@
 | `http.ts` | 所有 REST 路由（`/healthz`、`/api/me`、auth、games、feedback、users、matches、chat） | 框架 |
 | `realtime.ts` | Socket.IO：握手鉴权、`join/action/chat/leave`、`snapshot/update/chat/rematch/error` 推送、聊天限流 | 框架（谨慎） |
 | `matches.ts` | 领域服务：建房/加入/开局/动作/认输/中止/再来一局/公开房列表/`buildView`/过期清理 | 框架（最核心，改前看 `TO_GPT.md` §4） |
+| `replay.ts` | 完成局的 gzip 快照、日志/回合索引、撤回剪帧、旧局校验重建（`/api/matches/:id/replay`） | 框架（谨慎） |
 | `db.ts` | SQLite 建表、迁移、所有 SQL（含 `feedback`、`chat_messages`、session） | 框架 |
-| `replay.ts` / `replay.test.ts` | 已完成对局的压缩快照、日志/回合索引、撤回分支剪除、旧局验证重建及真实 SQLite/API 回归 | 框架；本轮 GPT 必要扩展，DS 按 T8.4 复核整合 |
 | `auth.ts` / `password.ts` | 游客建号、注册/登录/登出、scrypt 哈希、session 生命周期 | 框架 |
 | `profiles.ts` | 玩家主页统计（胜/负/和/进行中、私密局可见性） | 框架 |
 | `config.ts` / `errors.ts` / `random.ts` | 环境变量、统一错误、可复现随机源 | 框架 |
@@ -52,6 +54,8 @@
 | `games/registry.ts` | 插件注册表、`getGame`、`listGames`（`/api/games` 的数据源） | 框架（谨慎） |
 | `games/types.ts` | `GameEngine` / `GamePlugin` 插件契约 | 框架（契约，改动需两个班都知道） |
 | `games/seasons/**` | **四季插件**：`index.ts`(plugin)、`engine.ts`(状态机 1000+ 行)、`rules/{choice,dice,play,state,const,random}.ts`、`cards/{registry,effects,base,support,activation-handlers,event-handlers}.ts`、三个测试文件 | 季节 |
+| `games/seasons/resolution-v2.test.ts` / `urmian-cage.test.ts` | 结算来源/实际资源、双禅定、详细预检、固定全集自动处理；牢笼真实召唤入口与陷阱标记，不能用预填标记代替 | 季节 |
+| `replay.test.ts` | 真实内存 SQLite：原子写帧、隐藏信息、撤回剪枝、新 v2 与旧帧索引兼容、旧局严格重建 | 框架；T10.3 双方复核 |
 | `games/reversi/`、`games/plane-bomb/` | 另外两个游戏插件 | 框架 |
 
 ## §4 前端 `apps/web/src/`
@@ -62,14 +66,21 @@
 | `pages/Lobby.tsx` | 大厅：游戏卡、建房、房间号加入、公开房列表、框架反馈入口 | 框架 |
 | `pages/MatchPage.tsx` | 对局页：连接、快照/增量、动作发送、聊天、认输、再来一局、`fullBleed` 布局 | 框架（谨慎：所有游戏都跑它） |
 | `pages/ProfilePage.tsx` | 玩家主页 | 框架 |
+| `pages/lobby/useLobby.ts` | 大厅的数据与动作（games/matches 轮询、建房、房间号加入、选中棋种、toast）；旧大厅与 `/preview` 共用 | 框架（改动会同时影响两套大厅） |
+| `pages/Preview.tsx` | 已验收的新大厅，默认 `/`，`/preview` 为等价入口；旧大厅保留 `/classic` | 框架 |
+| `styles/preview.css` | 新大厅皮肤的主题变量与组件样式；靠 `[data-theme]` 换肤，不与全局 `styles.css` 交叉 | 框架 |
+| `styles/feedback.css` | 玩家反馈弹窗的「和纸」皮肤（`.fx-*` 类名自带作用域，不碰全局 `.btn`/`.dialog`，旧大厅与对局页共用同一个弹窗） | 框架 |
+| `styles/waiting-paper.css` | 等待房间页（`/m/:id` 未开局）的「和纸」主题：在 `body.bgx-paper` 下重映射 `:root` 的深色变量 + 补几处写死的深色；开局后由 `body.bgx-fullbleed` 接管，互不重叠 | 框架 |
 | `components/` | `Header`、`AuthDialog`、`Chat`、`Toast`、`GameOptions`、`FeedbackDialog`（框架反馈，`gameId='bgx'`） | 框架 |
 | `hooks/` | `useMe`、`useDialog`、`useToast`、`usePageMeta` | 框架 |
 | `lib/api.ts` / `lib/socket.ts` / `lib/format.ts` | fetch 封装、Socket.IO 客户端、格式化 | 框架 |
+| `public/progress/index.html` | 公开开发进度页的静态壳（`/bgx/progress/`）；运行时 `fetch` `/bgx/api/progress` 渲染，构建时原样进 `dist/progress/` | 框架 |
+| `apps/server/src/progress.ts` / `progress.test.ts`（仓库根起算） | `/api/progress` 实时解析唯一台账及最近反馈，不能重建 Seasons 反馈副本 | 框架 |
 | `styles.css` | 全局样式与响应式断点（640px 等） | 框架 |
 | `games/types.ts` | `GameUiPlugin` / `GameUiMeta` / `GamePanelProps` 前端插件契约 | 框架（契约） |
 | `games/index.ts` | 自动发现 `games/<id>/index.tsx` | 框架 |
+| `games/seasons/ReplayControls.tsx` | 回放工具栏：轮抽起点、前后步进、跳回合、切座位 | 季节 |
 | `games/seasons/**` | **四季 UI 插件**：`index.tsx`(plugin)、`Panel.tsx`(牌桌)、`ChoiceModal`、`LogPanel`、`ReserveBank`、`ResultScreen`、`Glossary`、`Onboarding`、`art.ts`、`card-copy.ts`、`styles.css`/`table.css`/`tokens.css` | 季节 |
-| `games/seasons/ReplayControls.tsx` / `replay-payment.css` | 回放控制、座位视角、逐次财富之手及卡上元素来源分组 | 季节 |
 | `games/{reversi,plane-bomb}/` | 另外两个游戏的 UI | 框架 |
 
 ## §5 脚本 `scripts/`
@@ -80,10 +91,12 @@
 | `deploy.sh` | 旧部署脚本（历史，参考） | 框架 |
 | `backup-db.sh` | SQLite 在线热备 + `integrity_check` + 保留 14 天；`/etc/cron.d/bgx-backup` 每天 04:30 | 框架 |
 | `sync-feedback.sh` | cron 每 10 分钟：Seasons 反馈只导出到 Seasons 仓库，BGX 反馈留在宿主；各自提交推送 | 框架 |
-| `export-seasons-feedback.mjs` | 导出反馈（`--game=seasons|bgx`） | 框架 |
+| `export-seasons-feedback.mjs` | 导出反馈（`--game=seasons|bgx`）；目标路径由 `feedback-paths.mjs` 决定 | 框架 |
+| `feedback-paths.mjs` | 反馈归属解析：seasons → bgx_seasons 仓库，bgx → 宿主；`SEASONS_REPO` 可覆盖 | 框架 |
+| ~~`build-progress-page.mjs`~~ | 已删除（2026-12-03 改为后端实时供数）：进度页数据改由 `apps/server/src/progress.ts` 提供 `GET /api/progress`，不再有 cron/生成脚本 | 框架 |
 | `sync-seasons-mirror.sh` | 四季插件主仓 → `bgx_seasons` 快照的单向同步；默认 `--check`（有差异退出 1），`--write --prune` 写入并重建 MANIFEST；**两班收工前都要跑** | 框架 |
 | `verify-seasons-assets.mjs` | 校验四季卡图/素材哈希 | 季节 |
-| `qa-seasons-browser.mjs` / `start-seasons-local.mjs` / `extract-seasons-markers.mjs` / `rebuild-seasons-full-faces.mjs` | 四季素材与本地联调工具 | 季节 |
+| `qa-seasons-browser.mjs` / `start-local.cjs` / `extract-seasons-markers.mjs` / `import-card-images.cjs` | 四季素材与联调工具；使用批准 ZIP 的 94 卡映射，不恢复旧 90 卡图集重建脚本 | 季节 |
 | `make-architecture-diagram.py` / `make-plane-bomb-onepager.py` | 文档配图生成 | 框架 |
 
 ## §6 文档 `docs/`
@@ -100,7 +113,8 @@
 | `games/seasons-migration.md` | 四季唯一事实来源（§0 状态 / §9 看板 / §12 日志） | 季节 |
 | `bgx_seasons/docs/games/seasons-feedback.md` / `-triage.md`（仓库根起算） | 四季玩家反馈与处理台账的唯一副本；禁止在宿主 docs/games 重建 | 季节 |
 | `games/seasons-frontend-plan.md` | 四季前端 F 系列计划 | 季节 |
-| `games/seasons-replay.md` | 回放契约、原子动作边界、隐藏信息与旧局兼容、费用链预检及整合清单 | 季节；框架契约由双方复核 |
+| `games/seasons-replay.md` | 回放契约、原子动作边界、隐藏信息与旧局兼容、支付预检 | 季节；框架契约双方复核 |
+| `audit/seasons-resolution-coverage-2026-12-04.md` | 用户详细费用说明覆盖、日志/自动操作矩阵、验证结果和历史兼容限制 | 季节 |
 | `card-effects.md`、`seasons-assets.json`、`seasons-rework-*` | 四季卡牌效果与素材 | 季节 |
 | `tech-selection.md` | 技术选型 | 框架 |
 | `games/plane-bomb-*.md`、`games/reversi*` | 另外两个游戏的文档 | 框架 |

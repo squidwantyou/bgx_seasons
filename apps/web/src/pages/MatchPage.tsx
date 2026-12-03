@@ -335,6 +335,14 @@ export function MatchPage() {
     return () => document.body.classList.remove('bgx-fullbleed');
   }, [fullBleed]);
 
+  // 等待房间用「和纸」主题（header 也一起换），与大厅一致；开局后由 fullBleed 接管。
+  const paperTheme = !fullBleed && !notFound;
+  useEffect(() => {
+    if (!paperTheme) return;
+    document.body.classList.add('bgx-paper');
+    return () => document.body.classList.remove('bgx-paper');
+  }, [paperTheme]);
+
   if (notFound) {
     return (
       <div className="page">
@@ -527,17 +535,13 @@ export function MatchPage() {
                 disabled={conn !== 'online'}
                 onAction={sendGameAction}
               />
-            ) : waiting ? (
-              <div className="board-frame board-loading">
-                <span className="muted">房主开始后，棋盘会出现在这里</span>
-              </div>
-            ) : view ? (
-              <div className="board-frame board-loading">
-                <span className="muted">这个房间的游戏暂时无法显示</span>
-              </div>
-            ) : (
+            ) : !view ? (
               <div className="board-frame board-loading">
                 <span className="muted">正在同步棋盘…</span>
+              </div>
+            ) : waiting ? null : (
+              <div className="board-frame board-loading">
+                <span className="muted">这个房间的游戏暂时无法显示</span>
               </div>
             )}
 
