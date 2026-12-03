@@ -13,7 +13,7 @@
 | `apps/server/scripts/seasons-soak.mjs` | 11946 |
 | `apps/server/scripts/seasons-ui-flow.mjs` | 5781 |
 | `apps/server/scripts/seasons-view-perf.mjs` | 6607 |
-| `apps/server/src/games/seasons/cards/activation-handlers.ts` | 17947 |
+| `apps/server/src/games/seasons/cards/activation-handlers.ts` | 17967 |
 | `apps/server/src/games/seasons/cards/base.ts` | 316 |
 | `apps/server/src/games/seasons/cards/effects.ts` | 32173 |
 | `apps/server/src/games/seasons/cards/event-handlers.ts` | 11506 |
@@ -21,10 +21,11 @@
 | `apps/server/src/games/seasons/cards/support.ts` | 7735 |
 | `apps/server/src/games/seasons/card-workbook.test.ts` | 1361 |
 | `apps/server/src/games/seasons/diy-extension.test.ts` | 3117 |
-| `apps/server/src/games/seasons/engine.test.ts` | 180386 |
-| `apps/server/src/games/seasons/engine.ts` | 272927 |
+| `apps/server/src/games/seasons/engine.test.ts` | 180378 |
+| `apps/server/src/games/seasons/engine.ts` | 285773 |
 | `apps/server/src/games/seasons/feedback-log.test.ts` | 21643 |
 | `apps/server/src/games/seasons/index.ts` | 708 |
+| `apps/server/src/games/seasons/payment-preflight.test.ts` | 10442 |
 | `apps/server/src/games/seasons/privacy.test.ts` | 6811 |
 | `apps/server/src/games/seasons/rework.test.ts` | 94537 |
 | `apps/server/src/games/seasons/rules-audit.test.ts` | 20562 |
@@ -34,12 +35,12 @@
 | `apps/server/src/games/seasons/rules/play.ts` | 2505 |
 | `apps/server/src/games/seasons/rules/random.ts` | 1871 |
 | `apps/server/src/games/seasons/rules/state.ts` | 9678 |
-| `apps/server/src/games/seasons/rules/undo.ts` | 2706 |
+| `apps/server/src/games/seasons/rules/undo.ts` | 2850 |
 | `apps/server/src/games/seasons/undo.test.ts` | 11443 |
 | `apps/server/src/seasons-protocol.test.ts` | 4934 |
 | `apps/web/scripts/build-seasons-assets.py` | 3505 |
 | `apps/web/scripts/seasons-render-smoke.mjs` | 18644 |
-| `apps/web/scripts/seasons-ui-check.mjs` | 31736 |
+| `apps/web/scripts/seasons-ui-check.mjs` | 37843 |
 | `apps/web/src/games/seasons/art.ts` | 3986 |
 | `apps/web/src/games/seasons/card-copy.ts` | 352 |
 | `apps/web/src/games/seasons/cards/CardDetail.tsx` | 4008 |
@@ -47,18 +48,20 @@
 | `apps/web/src/games/seasons/cards/CardPile.tsx` | 858 |
 | `apps/web/src/games/seasons/cards/CardTile.tsx` | 3527 |
 | `apps/web/src/games/seasons/cards/InspectionDetail.tsx` | 1670 |
-| `apps/web/src/games/seasons/cards/TableCard.tsx` | 4406 |
-| `apps/web/src/games/seasons/ChoiceModal.tsx` | 16054 |
+| `apps/web/src/games/seasons/cards/TableCard.tsx` | 4519 |
+| `apps/web/src/games/seasons/ChoiceModal.tsx` | 16219 |
 | `apps/web/src/games/seasons/DiceReference.tsx` | 1775 |
 | `apps/web/src/games/seasons/ElementAllocation.tsx` | 1613 |
 | `apps/web/src/games/seasons/energy/ElementStack.tsx` | 3267 |
 | `apps/web/src/games/seasons/FinalScoreDialog.tsx` | 3128 |
 | `apps/web/src/games/seasons/Glossary.tsx` | 4014 |
 | `apps/web/src/games/seasons/index.tsx` | 2227 |
-| `apps/web/src/games/seasons/LogPanel.tsx` | 2551 |
+| `apps/web/src/games/seasons/LogPanel.tsx` | 2520 |
 | `apps/web/src/games/seasons/Onboarding.tsx` | 2155 |
-| `apps/web/src/games/seasons/Panel.tsx` | 60950 |
-| `apps/web/src/games/seasons/ReserveBank.tsx` | 2738 |
+| `apps/web/src/games/seasons/Panel.tsx` | 64337 |
+| `apps/web/src/games/seasons/ReplayControls.tsx` | 3748 |
+| `apps/web/src/games/seasons/replay-payment.css` | 1578 |
+| `apps/web/src/games/seasons/ReserveBank.tsx` | 3079 |
 | `apps/web/src/games/seasons/ResultScreen.tsx` | 5204 |
 | `apps/web/src/games/seasons/score-controls.css` | 5525 |
 | `apps/web/src/games/seasons/styles.css` | 25158 |
@@ -83,6 +86,7 @@
 | `docs/games/seasons-frontend-plan.md` | 50724 |
 | `docs/games/seasons-integration-plan.md` | 7502 |
 | `docs/games/seasons-migration.md` | 116213 |
+| `docs/games/seasons-replay.md` | 5236 |
 | `docs/reference/README.md` | 1108 |
 | `docs/reference/ui-rule-markers/deadbolt.png` | 37997 |
 | `docs/reference/ui-rule-markers/first-player.png` | 4369 |
@@ -99,7 +103,7 @@
 | `packages/protocol/src/games/seasons-cards-ext.ts` | 27127 |
 | `packages/protocol/src/games/seasons-cards-promo.ts` | 1057 |
 | `packages/protocol/src/games/seasons-cards.ts` | 27796 |
-| `packages/protocol/src/games/seasons.ts` | 20143 |
+| `packages/protocol/src/games/seasons.ts` | 20567 |
 | `packages/protocol/src/games/seasons-workbook.ts` | 60131 |
 | `scripts/audit-card-workbook.cjs` | 2938 |
 | `scripts/build-rule-markers.cjs` | 2217 |
@@ -141,4 +145,4 @@
 同步方向只有一个：**BGX 主仓 → 本仓库**。不要在本仓库里直接改文件，否则下次同步会覆盖。
 例外：Seasons 反馈与台账仅在本仓库维护，不从 BGX 覆盖或删除。
 
-总文件数（不含 `.git`）：466
+总文件数（不含 `.git`）：470
