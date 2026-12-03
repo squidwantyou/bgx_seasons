@@ -80,7 +80,7 @@
 | `docs/card-effects.md` | 13667 |
 | `docs/games/developing-games.md` | 23735 |
 | `docs/games/seasons-card-architecture.md` | 7412 |
-| `docs/games/seasons-feedback.md` | 16500 |
+| `docs/games/seasons-feedback.md` | 16650 |
 | `docs/games/SEASONS-FEEDBACK-OWNERSHIP.md` | 1285 |
 | `docs/games/seasons-feedback-triage.md` | 31162 |
 | `docs/games/seasons-frontend-plan.md` | 50724 |
@@ -108,7 +108,7 @@
 | `scripts/audit-card-workbook.cjs` | 2938 |
 | `scripts/build-rule-markers.cjs` | 2217 |
 | `scripts/build-score-markers.cjs` | 5546 |
-| `scripts/deploy-local.sh` | 1645 |
+| `scripts/deploy-local.sh` | 1438 |
 | `scripts/deploy.sh` | 1879 |
 | `scripts/export-seasons-feedback.mjs` | 3909 |
 | `scripts/extract-seasons-markers.mjs` | 931 |
@@ -128,7 +128,7 @@
 | `scripts/sync-seasons-mirror.sh` | 11703 |
 | `scripts/verify-seasons-assets.mjs` | 3740 |
 | `TO_DS.md` | 10876 |
-| `TO_GPT.md` | 47557 |
+| `TO_GPT.md` | 47728 |
 
 ## 素材（webp）
 
