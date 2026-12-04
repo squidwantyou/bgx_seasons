@@ -1,0 +1,61 @@
+{
+  "name": "@bgx/seasons",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "四季物语（Seasons）——BGX 的四季物语游戏插件：引擎、前端面板、卡表与协议。",
+  "exports": {
+    "./server": {
+      "types": "./src/server/index.ts",
+      "default": "./dist/server/index.js"
+    },
+    "./server/*": {
+      "types": "./src/server/*.ts",
+      "default": "./dist/server/*.js"
+    },
+    "./protocol": {
+      "types": "./src/protocol/index.ts",
+      "default": "./dist/protocol/index.js"
+    },
+    "./protocol/*": {
+      "types": "./src/protocol/*.ts",
+      "default": "./dist/protocol/*.js"
+    },
+    "./web": {
+      "types": "./src/web/index.tsx",
+      "default": "./src/web/index.tsx"
+    },
+    "./web/*": {
+      "types": "./src/web/*.tsx",
+      "default": "./src/web/*.tsx"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.web.json"
+  },
+  "dependencies": {
+    "@bgx/game-kit": "workspace:*",
+    "@bgx/protocol": "workspace:*",
+    "zod": "^3.24.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "@types/react": "^19.0.3",
+    "@types/react-dom": "^19.0.2",
+    "lucide-react": "0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
