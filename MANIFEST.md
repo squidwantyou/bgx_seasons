@@ -132,7 +132,7 @@
 | `scripts/sync-seasons-mirror.sh` | 12243 |
 | `scripts/verify-seasons-assets.mjs` | 3986 |
 | `TO_DS.md` | 11991 |
-| `TO_GPT.md` | 66348 |
+| `TO_GPT.md` | 68096 |
 
 ## 素材（webp）
 
