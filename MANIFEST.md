@@ -84,7 +84,7 @@
 | `docs/card-effects.md` | 13667 |
 | `docs/games/developing-games.md` | 23735 |
 | `docs/games/seasons-card-architecture.md` | 7412 |
-| `docs/games/seasons-feedback.md` | 18849 |
+| `docs/games/seasons-feedback.md` | 19210 |
 | `docs/games/SEASONS-FEEDBACK-OWNERSHIP.md` | 1285 |
 | `docs/games/seasons-feedback-triage.md` | 36966 |
 | `docs/games/seasons-frontend-plan.md` | 50724 |
@@ -132,7 +132,7 @@
 | `scripts/sync-seasons-mirror.sh` | 12243 |
 | `scripts/verify-seasons-assets.mjs` | 3986 |
 | `TO_DS.md` | 11991 |
-| `TO_GPT.md` | 69981 |
+| `TO_GPT.md` | 71662 |
 
 ## 素材（webp）
 
