@@ -199,6 +199,8 @@ body.bgx-fullbleed .match-topbar a { color: #315a48; }
 .ss-batch-item { display: grid; grid-template-columns: 32px 1fr 32px auto; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid #c9d2c4; border-radius: 6px; background: #ffffffaa; }
 .ss-batch-sub { font-size: 11px; color: #7a5a1f; font-style: normal; }
 .ss-batch-panel .ss-batch-total { justify-self: end; font-size: 14px; color: #2f5d3a; }
+.ss-batch-quick, .ss-batch-actions { display: flex; gap: 8px; }
+.ss-batch-quick .ss-op-action, .ss-batch-actions .ss-op-action { flex: 1; }
 
 /* 战况对比（反馈 #8/#9） */
 .ss-score-board { width: min(460px, 94vw); }

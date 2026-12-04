@@ -25,7 +25,7 @@ import { CARD_COPY } from './card-copy';
 import { ChoiceModal } from './ChoiceModal';
 import { TableCard, CardInspection } from './cards/TableCard';
 import { InspectionDetail } from './cards/InspectionDetail';
-import { ReserveBank } from './ReserveBank';
+import { ReserveBank, payableSources } from './ReserveBank';
 import { ElementAllocation } from './ElementAllocation';
 import { DiceReference } from './DiceReference';
 import { LogPanel } from './LogPanel';
@@ -400,6 +400,16 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
   const isMyPendingChoice = game.pendingChoice?.choosingSeat === mySeat;
   const winterStaff = Math.floor(game.month / 3) % 4 === 0 &&
     !!me?.played.some((card) => card.i === 78 && !card.lockedBy);
+  // 晶化 #99：一次提交所选（或全部可支付）元素源。
+  const submitBatch = (sources: SeasonsElementSource[]) => {
+    const elements = ELEMENTS.map((element) => ({ element,
+      count: sources.filter((source) => (winterStaff && batchAsEarth ? 'earth' : source.element) === element).length,
+    })).filter((entry) => entry.count > 0);
+    if (!elements.length) return;
+    send({ type: 'transmute-batch', elements, paidSources: sources });
+    setBatchPick(null);
+  };
+  const batchSources = me ? payableSources(me) : [];
   const canOrganize =
     !disabled && view.status === 'active' && game.phase === 'organize' && game.myTurn && !isMyPendingChoice;
   const canPickDie =
@@ -925,16 +935,18 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                       共 {me.played.some((card) => card.i === 88 && !card.lockedBy) ? 0 :
                         batchPick.reduce((sum, source) => sum + batchValue(source.element), 0)} 水晶
                     </b>
-                    <button type="button" className="ss-op-action ss-op-primary"
-                      disabled={!batchPick.length}
-                      onClick={() => {
-                        const elements = ELEMENTS.map((element) => ({ element,
-                          count: batchPick.filter((source) => (winterStaff && batchAsEarth ? 'earth' : source.element) === element).length }))
-                          .filter((entry) => entry.count > 0);
-                        send({ type: 'transmute-batch', elements, paidSources: batchPick });
-                        setBatchPick(null);
-                      }}>确认晶化</button>
-                    <button type="button" className="ss-op-action" onClick={() => setBatchPick(null)}>取消</button>
+                    <div className="ss-batch-quick">
+                      <button type="button" className="ss-op-action" disabled={!batchSources.length}
+                        onClick={() => setBatchPick(batchSources)}>全选</button>
+                      <button type="button" className="ss-op-action" disabled={!batchSources.length}
+                        onClick={() => submitBatch(batchSources)}>全部晶化</button>
+                    </div>
+                    <div className="ss-batch-actions">
+                      <button type="button" className="ss-op-action ss-op-primary"
+                        disabled={!batchPick.length}
+                        onClick={() => submitBatch(batchPick)}>确认晶化</button>
+                      <button type="button" className="ss-op-action" onClick={() => setBatchPick(null)}>取消</button>
+                    </div>
                   </div>
                   </div>
                 )}

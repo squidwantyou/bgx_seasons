@@ -10,11 +10,11 @@
 
 | 项 | 值 |
 |---|---|
-| 当前阶段 | Phase 7：**94 卡正式牌 + 控制台模式已上线**（2026-12-04 22:00 合并 `Angel-develop 702bb3f` 控制台，23:06 修复 #98 后部署；`bgx.service` active；**1442 tests**）。官方 50 + 魔法王国 20 + 命运之路 20 + Promo 4 = **94 张正式牌**，来自用户已验收的 `bgx_seasons/Angel-develop 7bb2333`（功能提交 `70d92c8`）。用户 11-26 起授权「有改动、验证通过就直接部署」 |
-| 当前任务 | 2026-12-04 23:06 修复 #98（宽屏场牌左侧空一格）并部署。下一项：§9 T9.11（#99 晶化全选）、T9.8（#94 多人认输，需先定义计分）、T9.2（#80 背景放大，未复现）、T9.13（#102/#103 激活标记离场重置，规则冲突待裁定）；需框架班的 T8.5/T8.6/T8.7/T8.2 |
+| 当前阶段 | Phase 7：**94 卡正式牌 + 控制台模式已上线**（2026-12-04 22:00 合并 `Angel-develop 702bb3f` 控制台，12-05 04:05 修复 #99 后部署；`bgx.service` active；**1442 tests**）。官方 50 + 魔法王国 20 + 命运之路 20 + Promo 4 = **94 张正式牌**，来自用户已验收的 `bgx_seasons/Angel-develop 7bb2333`（功能提交 `70d92c8`）。用户 11-26 起授权「有改动、验证通过就直接部署」 |
+| 当前任务 | 2026-12-05 04:05 修复 #99（晶化「全选 / 全部晶化」）并部署。下一项：T9.8（#94 多人认输，需先定义计分）、T9.2（#80 背景放大，未复现）、T9.12（#100 天命所归，未排期）、T9.13（#102/#103 激活标记离场重置，规则冲突待裁定）；需框架班的 T8.5/T8.6/T8.7/T8.2/T8.8 |
 | 迷你版目标 | 3 个夜间时段（约 6 次运行）产出「2 人可完整打完一局」 |
 | 完整版目标 | 之后约 1 周：基础 50 卡全量 + ext1/ext2 + 打磨 |
-| 最后更新 | 2026-12-04 23:10 |
+| 最后更新 | 2026-12-05 04:10 |
 
 ## 1. 目标与边界
 
@@ -218,7 +218,7 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - [ ] T9.8 反馈 #94：多人局允许一人认输、其余继续（引擎 + 入口；与 #37 相关）
 - [x] T9.9 反馈 #71/#96（2026-12-04 04:02 部署，后端修复）：`engine.ts` 的 `scroll_of_ishtar` / `familiar_catcher` 首轮结果分支原为 keep + discard + stop 三项；按玩家裁定只留「保留」/「弃掉并继续寻找」两项，不再下发 stop。引擎仍接受旧 `stop` 动作，保证已完成的旧对局可逐步回放；新增「首轮分支恰为两项」与「旧 stop 动作仍可回放」两测试，1337 tests。入口 `index-CQSYw5kv.js` 不变（纯服务端）
 - [x] T9.10 反馈 #98（2026-12-04 23:06:32 部署，入口 `index-DO5-WWIm.js`）：宽屏场牌左侧空出约一个牌位。根因是 H03 的「战场限宽 1240px」同时带了 `margin: 0 auto`，视口 ≳1450px 时 `.ss-summon-slots` 被居中，1920 宽实测网格左边距 126.5px，第一张场牌距身份栏 127px（≈一个 117.7px 牌位）。改为 `margin: 0`（保留 `max-width:1240px`），线上 1920×1080 实测首格 x=215（场地 x=206 + 9px padding），1280 宽不变
-- [ ] T9.11 反馈 #99：晶化面板加「全选 / 全部晶化」快捷按钮（前端，需先定「可晶化」的边界：卡上封存元素与徽章加成是否一并提交）
+- [x] T9.11 反馈 #99（2026-12-05 04:05:56 部署，入口 `index-BAcr0OK1.js`）：晶化弹窗新增「全选」「全部晶化」。边界定为 `ReserveBank` 的 `payableSources()`：储备元素 + 未锁定且无 `sealed_energy` 的 `reserve_slot` 卡储元素；徽章/藏宝袋 +1 仍由引擎 `crystalBonus` 按元素自动计入，封存元素不选；冬季权杖「视为土元素」勾选时整批按土提交。`Panel.tsx` 抽出 `submitBatch()` 供两键与「确认晶化」共用
 - [ ] T9.12 反馈 #100：新模式「天命所归」——跳过轮抽直接 9 张开局，可弃牌一次（引擎 + 房间选项；未获排期）
 - [ ] T9.13 反馈 #102/#103：已激活齿轮牌离场后是否重置激活标记（含元素标记）。**待确认**：#72 依 BGA 规格把激活标记记在卡牌行、只在回合推进清 0；这两条要求离场即清。需核对权威规则并请用户裁定，裁定前不改规则、不按反馈文字扫描卡表
 - [ ] T8.5 **需框架班**：反馈 #77 卡池「官方卡组」应改「基础卡组」；文案在 `apps/web/src/pages/MatchPage.tsx:525`、`apps/server/src/matches.ts:306`，protocol 标签 `packages/protocol/src/games/seasons.ts:42,56` 可同步改（需用户确认命名）
@@ -226,6 +226,7 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - [ ] T8.6 **需框架班**：反馈 #87 增加「暂离」状态（他人可见「xx 暂时离开」，任意操作解除），或并入聊天快捷用语
 - [x] T8.1 **已由框架班完成（2026-12-04）**：四季 `fullBleed` 牌桌的聊天入口——右下角「聊天」抽屉，复用框架 `Chat` 组件与 socket `chat` 事件，桌面右侧滑出 / 手机底部抽屉、未读计数、Esc 收起；样式 `apps/web/src/styles/chat-drawer.css`（原记录：`apps/web/src/pages/MatchPage.tsx:590` 只在 `!fullBleed` 时渲染 `<Chat/>`；建议右下角聊天气泡/抽屉，复用现有 socket chat，不动四季 Panel）
 - [ ] T8.2 **需框架班**：四季顶栏缺「认输」入口（反馈 #37）。引擎 2 人局已支持 `resign`（`resignable` 仅 2 人局为真），建议 MatchPage 顶栏按钮 + 二次确认，复用现有 resign 动作
+- [ ] T8.8 **需框架班**：`apps/web/scripts/seasons-ui-check.mjs` 自包结构重构 `b08cfa8` 起无法运行——虚拟客户端 import `@bgx/seasons/web/panel`（小写），而 `apps/web/vite.config.ts` 的别名展开为 `${seasonsSource}/web/$1.tsx`，实际文件是 `Panel.tsx`，Linux 大小写敏感 → `Failed to resolve import`。改 import 为 `@bgx/seasons/web/Panel`（或在别名里映射文件名）即可；本班 #99 用临时脚本验证后已删，未改宿主文件
 - [x] T8.4 **已完成（2026-12-03 12:0x，框架班复核整合）**：Angel-develop `7bb2333..1803e06` 落地。按文件归属拆分：框架侧（`apps/server/src/replay.ts`、`http.ts` 的 `/api/matches/:id/replay`、`matches.ts` 的 `buildReplay`、`db.ts` 的 `match_replay_frames`、`games/types.ts` 的 `replay` 契约、`vitest.config.ts`）进宿主 `a28525f`；插件侧（`ReplayControls.tsx`、`replay-payment.css`、`Panel.tsx`/`TableCard.tsx`/`ReserveBank.tsx`、`engine.ts` 支付预检、`rules/undo.ts`、协议 `seasons.ts`/`index.ts`）由快照同步到 `bgx_seasons` @ `679e4d3`。验证：1326 tests、SSR 1938 次、线上回放实测（30 步、1 回合、座位切换、旧局 409）。
 - [x] T8.3 **框架班已完成（2026-12-02 23:58）**：反馈管线切到唯一 Seasons main。
   - `scripts/feedback-paths.mjs` 解析归属（seasons → `bgx_seasons/docs/games/seasons-feedback.md`，bgx → 宿主 `docs/bgx-feedback.md`）；`export-seasons-feedback.mjs` 用 `node:sqlite` 只读导出，输出路径必须等于 canonical target（宿主副本不会再被重建）；`sync-feedback.sh` 只在导出有变化时 `git commit --only` + `push origin HEAD:main`，且要求目标仓库在 `main`。
@@ -857,3 +858,14 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - **部署**：`scripts/deploy-local.sh` 2026-12-04 23:06:32 完成，入口 `index-DO5-WWIm.js`（CSS `index-BMBCKVkZ.css`），`/healthz` OK、`/api/games` seasons 首位。
 - **台账**：`bgx_seasons/docs/games/seasons-feedback-triage.md` 补入 #98/#99/#100/#102/#103/#104 六条（#98 已修复），并把已完成部署的 #21 改为已修复；统计 88 条（已修复 35 / 未处理 8 / 待确认 3）。
 - **下次从哪继续**：T9.11（#99 晶化全选）或 T9.8（#94 多人认输）；#102/#103 需先裁定「离场是否清激活标记」与 #72 的冲突；#104 等框架班做聊天半展开。
+
+### 2026-12-05 04:05 · T9.11 反馈 #99：晶化「全选 / 全部晶化」
+
+- **为什么**：#99 说晶化要逐个元素点选，「多元素时要逐项操作」，希望有一个全选或一次提交的快捷按钮。
+- **边界决定**：「可晶化」沿用 `ReserveBank` 的可支付口径——储备元素 + 未锁定、未封存（无 `sealed_energy`）且带 `reserve_slot` 的卡上储存元素；封存元素继续不可选。徽章 2 与伊欧的藏宝袋的每元素 +1 本来就是引擎 `crystalBonus()` 在结算时计入，不在客户端逐源加价，所以「全选」不会漏掉加成。冬季权杖的「视为土元素」复选框对整批照常生效。
+- **改动**：`src/web/ReserveBank.tsx` 把源枚举抽成导出的 `payableSources(player)`（组件内部改用它，渲染不变）；`src/web/Panel.tsx` 新增 `submitBatch(sources)`，弹窗底部加两行——「全选」「全部晶化」以及原有「确认晶化」「取消」；`src/web/table.css` 为 `.ss-batch-quick` / `.ss-batch-actions` 补等宽按钮行。`全选` 只改选择、不提交；`全部晶化` 一次提交全部可支付源；无源时两键禁用。
+- **验证**：`pnpm --filter @bgx/seasons typecheck`、`build`、`test` → **1442 tests** 全过；`NODE_OPTIONS=--max-old-space-size=512 pnpm --filter @bgx/web build` 通过；SSR 冒烟 1938 次渲染全部断言通过，平均 **6.066ms** / p95 17.738ms（仍超脚本默认 6ms 预算，按既有做法用 `SSR_BUDGET_MS=8` 放宽并回执实数，非本轮引入）。另用临时 Playwright 脚本（验证后已删，未改宿主文件）在 1440×1000 与 390×844 双视口跑通：8 个可支付源（储备 6 + 水之护符储存 2）→「全选」后 8 个 aria-pressed、合计 13 水晶、未提交前状态不变 →「确认晶化」后储备与卡储清零、水晶 123→136 → 撤回恢复 →「全部晶化」一键得到同样结果 → 空储备时两键禁用、取消可关；无 pageerror、无横向溢出。截图 `/tmp/seasons-99-shots/crystallize-all-{1440,390}.png`（仅验证，不提交）。
+- **部署**：`scripts/deploy-local.sh` 2026-12-05 04:05:56 完成，`/healthz` OK、`/api/games` seasons 首位；入口 `index-BAcr0OK1.js` / `index-BESgEQzN.css`。
+- **台账**：#99 由「未处理」改「已修复」并写入口/修法；统计改为已修复 36 / 未处理 7（合计 88）。
+- **发现（交框架班）**：`apps/web/scripts/seasons-ui-check.mjs` 的虚拟客户端 import `@bgx/seasons/web/panel`（小写），别名展开为 `panel.tsx`，实际文件是 `Panel.tsx`；自 `b08cfa8` 包重构后该脚本在 Linux 上无法启动（`Failed to resolve import`）。已在 §9 记 T8.8，本班未改宿主脚本。
+- **下次从哪继续**：T9.8（#94 多人认输，先定退出/计分）、T9.12（#100 天命所归）、T9.2（#80 仍缺复现）；#102/#103 需用户裁定与 #72 的冲突。

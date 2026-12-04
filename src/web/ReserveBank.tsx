@@ -5,13 +5,9 @@ import { CARD_COPY } from './card-copy';
 
 export const sourceKey = (source: SeasonsElementSource) =>
   `${source.source}:${source.cardUid ?? 0}:${source.slot ?? 0}:${source.element}`;
-export function ReserveBank({ player, selected, paying, onSelect, reserveOnly = false, compact = false }: {
-  player: SeasonsPlayerView; selected: readonly SeasonsElementSource[]; paying: boolean;
-  reserveOnly?: boolean;
-  compact?: boolean;
-  onSelect: (source: SeasonsElementSource) => void;
-}) {
-  const ids = new Set(selected.map(sourceKey));
+
+/** 当前可支付（可晶化）的全部元素源：储备 + 未锁定、未封存的储元素卡。 */
+export function payableSources(player: SeasonsPlayerView): SeasonsElementSource[] {
   const reserve = ELEMENTS.flatMap((element) => Array.from({ length: player.energies[element] },
     (_, slot) => ({ element, slot, source: 'reserve' as const })));
   const stored = player.played.filter((card) => !card.lockedBy &&
@@ -19,6 +15,19 @@ export function ReserveBank({ player, selected, paying, onSelect, reserveOnly = 
     CARD_BY_ID.get(card.i)?.effect?.abilities?.some((a) => a.kind === 'reserve_slot'))
     .flatMap((card) => ELEMENTS.flatMap((element) => Array.from({ length: card.stored?.[element] ?? 0 },
       (_, slot) => ({ element, slot, source: 'card' as const, cardUid: card.u }))));
+  return [...reserve, ...stored];
+}
+
+export function ReserveBank({ player, selected, paying, onSelect, reserveOnly = false, compact = false }: {
+  player: SeasonsPlayerView; selected: readonly SeasonsElementSource[]; paying: boolean;
+  reserveOnly?: boolean;
+  compact?: boolean;
+  onSelect: (source: SeasonsElementSource) => void;
+}) {
+  const ids = new Set(selected.map(sourceKey));
+  const sources = payableSources(player);
+  const reserve = sources.filter((source) => source.source === 'reserve');
+  const stored = sources.filter((source) => source.source === 'card');
   const names = { water: '水', air: '风', fire: '火', earth: '土' };
   const token = (source: SeasonsElementSource) => <button type="button" key={sourceKey(source)}
     className={`ss-slot${ids.has(sourceKey(source)) ? ' ss-slot-selected' : ''}`} disabled={!paying}
