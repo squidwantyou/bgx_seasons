@@ -82,14 +82,14 @@
 | `docs/audit/rules-audit-probes-2026-12-02.json` | 7958 |
 | `docs/audit/seasons-resolution-coverage-2026-12-04.md` | 9024 |
 | `docs/card-effects.md` | 13667 |
-| `docs/games/developing-games.md` | 23735 |
+| `docs/games/developing-games.md` | 25943 |
 | `docs/games/seasons-card-architecture.md` | 7412 |
 | `docs/games/seasons-feedback.md` | 19421 |
 | `docs/games/SEASONS-FEEDBACK-OWNERSHIP.md` | 1285 |
-| `docs/games/seasons-feedback-triage.md` | 36966 |
+| `docs/games/seasons-feedback-triage.md` | 37436 |
 | `docs/games/seasons-frontend-plan.md` | 50724 |
 | `docs/games/seasons-integration-plan.md` | 7502 |
-| `docs/games/seasons-migration.md` | 131328 |
+| `docs/games/seasons-migration.md` | 131552 |
 | `docs/games/seasons-replay.md` | 5236 |
 | `docs/reference/README.md` | 1108 |
 | `docs/reference/ui-rule-markers/deadbolt.png` | 37997 |
@@ -132,7 +132,7 @@
 | `scripts/sync-seasons-mirror.sh` | 12243 |
 | `scripts/verify-seasons-assets.mjs` | 3986 |
 | `TO_DS.md` | 11991 |
-| `TO_GPT.md` | 73918 |
+| `TO_GPT.md` | 75285 |
 
 ## 素材（webp）
 
