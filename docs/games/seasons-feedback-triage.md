@@ -161,7 +161,7 @@
 | 历史 #19 | 2026-11-30 11:45 | 有问题 | 时光之靴越过第三年 12 月应打完本轮再结束 | 🟩 | 回合中越界时压到 12 月并标记，本轮结束由 finishRound 收尾；新增单测 |
 | 历史 #5 | 2026-11-29 14:15 | 有问题 | 护符卡上的元素无法晶化 | 🟩 | 批量晶化允许选择卡上能量（排除封印能量）；引擎已能扣卡上能量，补 UI 上限与单测 |
 | 历史 #20 | 2026-12-01 11:03 | 建议 | 卡池选项不该写「标准卡池（50 张）」 | 🟩 | `packages/protocol/src/games/seasons.ts` 标签改「官方卡组」，matches/MatchPage 提示同步；已部署 `index-C_G5t7Dw.js`（2026-12-01 23:07） |
-| 历史 #21 | 2026-12-01 11:07 | 有问题 | 要聊天框 | 🟩 | 2026-12-04 由框架班补上：四季对局是 `fullBleed` 全屏布局，`MatchPage.tsx` 原来只在 `!fullBleed` 时渲染 `<Chat/>`，所以聊天一直没出现在局内。现在把现有 `Chat` 组件搬进右下角的聊天抽屉（`chat-fab` + `chat-drawer`，样式见 `apps/web/src/styles/chat-drawer.css`）：点击滑出、有新消息记未读、Esc/× 收起，桌面右侧抽屉、手机底部抽屉，复用原有 socket `chat` 事件与历史接口，没有新写通信。部署 `index-BB5mJNYZ.js`；验证：真实对局两端互发（B 端收到「这局谁先手？」）、收起时未读计数 1、1440/390 双视口无 pageerror。 |
+| 历史 #21 | 2026-12-01 11:07 | 有问题 | 要聊天框 | 🟩 | 2026-12-04 由框架班补上：四季对局是 `fullBleed` 全屏布局，`MatchPage.tsx` 原来只在 `!fullBleed` 时渲染 `<Chat/>`，所以聊天一直没出现在局内。现在把现有 `Chat` 组件搬进右下角的聊天抽屉（`chat-fab` + `chat-drawer`，样式见 `apps/web/src/styles/chat-drawer.css`）：点击滑出、有新消息记未读、Esc/× 收起，桌面右侧抽屉、手机底部抽屉，复用原有 socket `chat` 事件与历史接口，没有新写通信。部署 `index-B_Pu7zoD.js`；验证：真实对局两端互发（B 端收到「这局谁先手？」）、收起时未读计数 1、1440/390 双视口无 pageerror。 |
 | 历史 #22 | 2026-12-01 11:07 | 有问题 | 轮到自己时也要提示 | 🟩 | 顶栏 `game.myTurn` → 绿色脉冲条「轮到你 · 请完成选择/请选牌/请组牌/轮到你行动」（`apps/web/src/games/seasons/Panel.tsx:887`） |
 | 历史 #23 | 2026-12-01 11:08 | 有问题 | 「战况」二字出框 | 🟩 | `.ss-icon-button` 由固定 30px 改 `width:auto; min-width:30px; padding:0 6px; white-space:nowrap`（`apps/web/src/games/seasons/table.css:89`）；真机截图确认不溢出 |
 | 历史 #24 | 2026-12-01 11:12 | 有问题 | 骰子看不到六个面 | 🟨 | 骰子美术是单张透视贴图（`dieArt`），只能表达顶面 + 两侧；补六面图或悬停列出骰面奖励属于素材/交互任务 |
