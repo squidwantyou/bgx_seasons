@@ -41,7 +41,7 @@
 | `apps/server/src/games/seasons/urmian-cage.test.ts` | 9973 |
 | `apps/server/src/seasons-protocol.test.ts` | 4934 |
 | `apps/web/scripts/build-seasons-assets.py` | 3505 |
-| `apps/web/scripts/seasons-render-smoke.mjs` | 20241 |
+| `apps/web/scripts/seasons-render-smoke.mjs` | 20536 |
 | `apps/web/scripts/seasons-ui-check.mjs` | 44169 |
 | `apps/web/src/games/seasons/art.ts` | 3986 |
 | `apps/web/src/games/seasons/card-copy.ts` | 352 |
@@ -132,7 +132,7 @@
 | `scripts/sync-seasons-mirror.sh` | 12243 |
 | `scripts/verify-seasons-assets.mjs` | 3986 |
 | `TO_DS.md` | 11991 |
-| `TO_GPT.md` | 68096 |
+| `TO_GPT.md` | 69981 |
 
 ## 素材（webp）
 
