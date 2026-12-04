@@ -129,7 +129,7 @@
 | `scripts/start-seasons-local.mjs` | 1434 |
 | `scripts/sync-card-workbook.cjs` | 6094 |
 | `scripts/sync-feedback.sh` | 1688 |
-| `scripts/sync-seasons-mirror.sh` | 12981 |
+| `scripts/sync-seasons-mirror.sh` | 13053 |
 | `scripts/verify-seasons-assets.mjs` | 3986 |
 | `TO_DS.md` | 11991 |
 | `TO_GPT.md` | 75285 |
