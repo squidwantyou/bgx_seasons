@@ -222,7 +222,9 @@ body.bgx-fullbleed .match-topbar a { color: #315a48; }
 
 /* 整页适配（H03，第一版）：宽屏限手牌尺寸、矮屏压缩顶部与骰子 */
 .ss-hand-track { width: 100%; max-width: 900px; margin: 0 auto; }
-.ss-summon-slots { max-width: 1240px; margin: 0 auto; }
+/* 战场只限宽、不居中：居中会在宽屏（≥1450px）时把第一张场牌推开约一个牌位，
+   和左侧身份栏/行动条对不齐（反馈 #98）。限宽仍按 H03 保留。 */
+.ss-summon-slots { max-width: 1240px; margin: 0; }
 @media (max-height: 860px) and (min-width: 661px) {
   .ss-table-top { min-height: 196px; padding-top: 4px; padding-bottom: 2px; }
   .ss-wheel { width: 190px; height: 190px; }
