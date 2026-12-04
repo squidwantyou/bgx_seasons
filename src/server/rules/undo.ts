@@ -41,7 +41,8 @@ export function reduceWithUndo(
   if (barrier) return { ...result, state: bare };
   const frames = state.undo?.seat === seat ? state.undo.frames : [];
   const active = !state.pendingChoice &&
-    ['summon', 'summon-otus', 'activate', 'transmute', 'transmute-batch', 'use-badge'].includes(action.type);
+    (action.type.startsWith('console-') ||
+      ['summon', 'summon-otus', 'activate', 'transmute', 'transmute-batch', 'use-badge'].includes(action.type));
   if (!active) return { ...result, state: { ...bare, ...(frames.length ? { undo: { seat, frames } } : {}) } };
   const { undo: _oldHistory, ...snapshot } = state;
   return { ...result, state: { ...bare, undo: { seat, frames: [...frames, structuredClone(snapshot)] } } };

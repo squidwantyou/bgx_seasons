@@ -8,10 +8,11 @@
   - `@bgx/seasons/protocol` — 视图、动作、Zod 校验、卡表
 - 依赖宿主框架包 `@bgx/protocol`（核心传输/对局类型）与 `@bgx/game-kit`（引擎/UI 插件接口、随机源、`api` 客户端、`useDialog`、反馈弹窗）
 - 支持 **2–4 人**（2 人局可认输，3–4 人不可）
-- 卡池：标准（基础 50 张，每种 2 张）、「五福季节」（空气/火焰/大地/流水/元素护符各 20 张）、「骰子季节」（100 张恶意之骰）；`pool: 'five_fortunes' | 'dice_season'`；扩展包 51–90 已按维护者裁定删除
+- 卡池：基础 50 种、魔法王国 20 种、命运之路 20 种与 Promo 4 种；也支持「五福季节」及「骰子季节」预设
 - 轮抽 → 3/3/3 组牌库 → 3 年 × 4 季 × 3 月（36 个月）→ 计分结算
 - 完整选择系统（11 种弹窗）、徽章、能量上限/重分配、特殊计分、卡牌离场规则
-- 素材：175 个 webp（卡图 51 张 + 骰面 120 张 + 元素 4 张）
+- 素材：94 种正式卡牌的桌面图与清晰详情图、120 个骰面、元素和规则标记
+- 可选控制台：房主开房时启用，玩家仅在本人回合空闲时修改自己的面板或从游戏外添加正式卡牌，所有修改公开记入日志
 
 ## 怎么跑
 
@@ -21,11 +22,16 @@
 # 在 boardgamex 根目录
 pnpm install
 pnpm --filter @bgx/seasons build     # tsc → dist（server + protocol）
-pnpm --filter @bgx/seasons test      # vitest（1419 条引擎/卡表测试）
+pnpm --filter @bgx/seasons test      # vitest 引擎/卡表测试
 pnpm -r build                        # 依赖顺序：protocol → game-kit → seasons → server → web
 ```
 
 单独 clone 本仓库时，先装好 `@bgx/protocol` 与 `@bgx/game-kit`（它们是 workspace 依赖），再 `pnpm install && pnpm build && pnpm test`。
+
+Windows 可直接运行 `Start-Local-Test.cmd`，或运行 `pnpm --filter @bgx/seasons test:local`。
+脚本会定位包含本包的 BGX workspace，依次构建、验证，使用空闲端口启动本地测试。
+独立目录开发时可通过 `BGX_HOST_ROOT` 指定宿主 workspace；本地数据库只写入本包的 `.local-test/`，不会提交。
+素材检查运行 `pnpm --filter @bgx/seasons cards:verify`。原始 `cards.zip` 体积较大，不纳入 Git；重新导入时放入 `docs/reference/`。
 
 ## 目录
 
@@ -40,4 +46,4 @@ docs/           规则、反馈台账、迁移与开发记录
 
 - 四季班的改动在本仓库；框架班只改宿主 `boardgamex` 的框架代码。
 - 宿主通过 `@bgx/seasons/*` 消费本包，不再持有四季源码副本；因此**不再需要镜像同步脚本**。
-- 台账 `docs/games/seasons-feedback-triage.md` 是本仓库维护的唯一版本，房主进度页直接读它。
+- 反馈原文、台账和 `TO_DS.md` 仅在本仓库 `main` 维护；代码与资源交付到 `Angel-develop`，不在宿主或交付分支另建反馈副本。

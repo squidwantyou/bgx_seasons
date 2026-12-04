@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { CARD_BY_ID } from '@bgx/seasons/protocol/seasons-cards-all';
-import { Undo2 } from 'lucide-react';
+import { Terminal, Undo2 } from 'lucide-react';
 import {
   ELEMENTS,
   type Element,
@@ -32,12 +32,14 @@ import { LogPanel } from './LogPanel';
 import { useSeasonsReplay } from './ReplayControls';
 import { FeedbackDialog } from '@bgx/game-kit/feedback';
 import { FinalScoreDialog } from './FinalScoreDialog';
+import { ConsoleDialog } from './ConsoleDialog';
 import { Glossary } from './Glossary';
 import { markerArt } from './art';
 import './styles.css';
 import './table.css';
 import './score-controls.css';
 import './replay-payment.css';
+import './console.css';
 
 const seatLabel = (seat: number) => `座位 ${seat + 1}`;
 const ELEMENT_NAME: Record<Element, string> = {
@@ -373,6 +375,8 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
     try { localStorage.setItem('seasons-card-size', size); } catch { /* 隐私模式忽略 */ }
   };
   const [feedback, setFeedback] = useState(false);
+  const [consoleOpen, setConsoleOpen] = useState(false);
+  const closeConsole = useCallback(() => setConsoleOpen(false), []);
   const [follow, setFollow] = useState(true);
   const closeDetail = useCallback(() => setDetailOpen(false), []);
   const logText = (text: string) =>
@@ -418,6 +422,11 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
     game.phase === 'draft' &&
     game.myTurn &&
     !isMyPendingChoice;
+  const consoleReady = canPlay && game.canUseConsole === true &&
+    !actionStage && !abilityCard && batchPick === null && !replaying;
+  useEffect(() => {
+    if (!consoleReady) setConsoleOpen(false);
+  }, [consoleReady]);
 
   const inspect = (card: SeasonsCardView, x: number, y: number) => {
     setHovered(card);
@@ -979,6 +988,14 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
             ...(yearIcons ? { '--ss-year-image': `url("${yearIcons}")` } : {}),
           } as CSSProperties}
         >
+          {game.consoleEnabled && mySeat !== null && !replaying && (
+            <div className="ss-console-toolbar">
+              <button type="button" className="ss-console-button" disabled={!consoleReady}
+                title="控制台" aria-label="控制台" onClick={() => setConsoleOpen(true)}>
+                <Terminal size={16} />控制台
+              </button>
+            </div>
+          )}
           <div className="ss-table-top">
             <section className="ss-wheel" aria-label="季节轮">
               <img src={tableArt('season-wheel')} alt="" draggable={false} />
@@ -1301,6 +1318,9 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
       {glossary && <Glossary onClose={() => setGlossary(false)} />}
       {referenceDie && <DiceReference die={referenceDie} onClose={() => setReferenceDie(null)} />}
       {feedback && <FeedbackDialog onClose={() => setFeedback(false)} />}
+      {consoleOpen && consoleReady && me && (
+        <ConsoleDialog player={me} onAction={send} onClose={closeConsole} />
+      )}
       {me && me.badgeDraw && me.badgeDraw.length > 0 && (
         <div className="ss-modal-backdrop" role="presentation">
           <div className="ss-modal" role="dialog" aria-modal="true">

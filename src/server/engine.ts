@@ -70,6 +70,7 @@ import { activeShields, actualReserveCount, actualReserveTotal, crystalBonus, cr
 import { parseCardList, parseElementAlloc } from './rules/choice.js';
 import { DICE_BY_ELEMENT } from './rules/dice.js';
 import { canUndo, reduceWithUndo } from './rules/undo.js';
+import { canUseConsole, reduceConsole } from './rules/console.js';
 
 /* ------------------------------------------------------------------ */
 /* 状态                                                                */
@@ -180,6 +181,8 @@ export interface SeasonsPlayerState {
 }
 
 export interface SeasonsState {
+  consoleEnabled?: boolean;
+  nextConsoleUid?: number;
   /** Private, flat snapshots. Never included in a player/spectator view. */
   undo?: { seat: number; frames: Omit<SeasonsState, 'undo'>[] };
   /** Transient guard for the pure reducer's sacrifice-cost preflight. Never persisted. */
@@ -912,6 +915,7 @@ function setup(
 
   return {
     version: 1,
+    ...(options.consoleMode?.includes('enabled') ? { consoleEnabled: true } : {}),
     rulesVersion: 'seasons-90-v2',
     actionSeq: 0,
     rngSeed: seed,
@@ -6696,6 +6700,12 @@ function reduceAction(state: SeasonsState, seat: number, action: SeasonsAction,
 
     const result = (() => {
       switch (action.type) {
+      case 'console-crystals':
+      case 'console-energy':
+      case 'console-gauge':
+      case 'console-badges':
+      case 'console-hand':
+        return finish(state, reduceConsole(state, seat, action));
       case 'resign':
         return finish(state, resign(state, seat));
       case 'draft-pick':
@@ -6834,7 +6844,7 @@ export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, S
     },
     project(state, seat, logCount) {
       return { ...seasons.view(state, seat, false), log: state.log.slice(0, logCount).filter((entry) => !entry.seats),
-        canUndo: false, myTurn: false };
+        canUndo: false, canUseConsole: false, myTurn: false };
     },
   },
   setup,
@@ -6878,6 +6888,8 @@ export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, S
     }
     return {
       canUndo: canUndo(state, viewerSeat),
+      consoleEnabled: state.consoleEnabled === true,
+      canUseConsole: canUseConsole(state, viewerSeat),
       rulesVersion: state.rulesVersion,
       phase: state.phase,
       month: state.month,

@@ -35,9 +35,14 @@
     "src"
   ],
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "build": "node scripts/clean-build.cjs && tsc -p tsconfig.json",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.web.json"
+    "typecheck": "tsc -p tsconfig.web.json",
+    "test:local": "node scripts/start-local.cjs",
+    "cards:verify": "node scripts/verify-seasons-assets.mjs",
+    "cards:audit": "node scripts/audit-card-workbook.cjs",
+    "cards:sync": "node scripts/sync-card-workbook.cjs",
+    "cards:images": "node scripts/import-card-images.cjs"
   },
   "dependencies": {
     "@bgx/game-kit": "workspace:*",
@@ -53,9 +58,13 @@
     "@types/react": "^19.0.3",
     "@types/react-dom": "^19.0.2",
     "lucide-react": "0.468.0",
+    "jszip": "^3.10.1",
+    "sharp": "^0.34.5",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.8"
+    "vite": "^6.0.7",
+    "vitest": "^2.1.8",
+    "xml-js": "^1.6.11"
   }
 }

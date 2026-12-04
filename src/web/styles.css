@@ -758,7 +758,7 @@ body.bgx-fullbleed .match-page {
   cursor: pointer;
 }
 
-.ss-year-pips { --ss-year-image: url("../../assets/seasons/table/icons2022.webp"); }
+.ss-year-pips { --ss-year-image: url("./assets/seasons/table/icons2022.webp"); }
 .ss-year-pips .ss-age-icon { display: none; }
 .ss-year-pips button:first-child { background-position: 0 0; }
 .ss-year-pips button:last-child { background-position: 0 -32px; }

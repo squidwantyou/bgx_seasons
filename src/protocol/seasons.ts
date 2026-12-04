@@ -73,6 +73,13 @@ export const seasonsCatalog: GameCatalog = {
         },
       ],
     },
+    {
+      id: 'consoleMode',
+      label: '控制台模式',
+      type: 'multi',
+      default: [],
+      choices: [{ value: 'enabled', label: '启用控制台' }],
+    },
   ],
 };
 
@@ -84,6 +91,7 @@ export const seasonsOptionsSchema = z
   .object({
     pool: z.enum(['standard', 'five_fortunes', 'dice_season']).optional(),
     extensions: z.array(z.enum(['base', 'ext1', 'ext2', 'promo'])).optional(),
+    consoleMode: z.array(z.literal('enabled')).max(1).optional(),
     /**
      * 自定义卡池：逗号分隔的卡牌 id（每种仍按 2 张入池）。
      * 不暴露在房间创建界面（仅供脚本/压力测试直接调用引擎时使用）；
@@ -277,6 +285,11 @@ export type SeasonsAction =
   | { type: 'transmute-batch'; elements: { element: Element; count: number }[]; paidSources?: SeasonsElementSource[] }
   | { type: 'end-turn' }
   | { type: 'undo' }
+  | { type: 'console-crystals'; value: number }
+  | { type: 'console-energy'; elements: Record<Element, number> }
+  | { type: 'console-gauge'; value: number }
+  | { type: 'console-badges'; value: number }
+  | { type: 'console-hand'; cardIds: number[] }
   /**
    * 回应选择弹窗。形状由 pendingChoice.kind 决定；协议层只校验外壳，
    * 具体形状与合法性由引擎按 kind 校验（所以这里是 unknown 而非 ChoiceValue）。
@@ -362,6 +375,19 @@ export const seasonsActionSchema: z.ZodType<SeasonsAction> = z.union([
     paidSources: z.array(elementSourceSchema).length(1).optional() }),
   z.object({ type: z.literal('end-turn') }),
   z.object({ type: z.literal('undo') }),
+  z.object({ type: z.literal('console-crystals'), value: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER) }).strict(),
+  z.object({
+    type: z.literal('console-energy'),
+    elements: z.object({
+      water: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+      air: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+      fire: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+      earth: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+    }).strict(),
+  }).strict(),
+  z.object({ type: z.literal('console-gauge'), value: z.number().int().min(0).max(15) }).strict(),
+  z.object({ type: z.literal('console-badges'), value: z.number().int().min(0).max(3) }).strict(),
+  z.object({ type: z.literal('console-hand'), cardIds: z.array(z.number().int().positive()).min(1).max(94) }).strict(),
   z.object({ type: z.literal('resolve-choice'), choice: z.unknown() }),
   z.object({ type: z.literal('resign') }),
 ]);
@@ -555,6 +581,8 @@ export interface SeasonsResultView {
 }
 
 export interface SeasonsGameView {
+  consoleEnabled?: boolean;
+  canUseConsole?: boolean;
   canUndo?: boolean;
   rulesVersion?: string;
   otusPool?: SeasonsCardView[];

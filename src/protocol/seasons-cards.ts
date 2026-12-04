@@ -2,7 +2,7 @@
  * 四季物语基础 50 张卡，元数据以卡牌基本数据与效果内容.xlsx 为准。
  *
  * 放在 protocol 里是因为前端也要显示卡名/费用/分数；服务端通过
- * `apps/server/src/games/seasons/cards/base.ts` 重新导出，两边单一来源。
+ * `src/server/cards/base.ts` 重新导出，服务端与前端共用单一来源。
  */
 import type { SeasonsCardDef } from './seasons.js';
 

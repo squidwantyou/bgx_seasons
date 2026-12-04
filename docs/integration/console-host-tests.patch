@@ -1,0 +1,94 @@
+diff --git a/apps/server/src/replay.test.ts b/apps/server/src/replay.test.ts
+index 99bb148..d4c6ee4 100644
+--- a/apps/server/src/replay.test.ts
++++ b/apps/server/src/replay.test.ts
+@@ -20,8 +20,9 @@ const users = [createUser('A'), createUser('B')];
+ registerGame(plugin);
+ let serial = 0;
+ let rooms = 0;
+-function start() {
+-  const room = createMatch('seasons', users[0]!, 'private', { extensions: ['base', 'ext1', 'ext2', 'promo'] });
++function start(consoleMode = false) {
++  const room = createMatch('seasons', users[0]!, 'private', { extensions: ['base', 'ext1', 'ext2', 'promo'],
++    ...(consoleMode ? { consoleMode: ['enabled'] } : {}) });
+   joinMatch(room.id, users[1]!);
+   db.prepare('UPDATE matches SET seed = ? WHERE id = ?').run('replay-suite-' + ++rooms, room.id);
+   startMatch(room.id, users[0]!);
+@@ -73,6 +74,42 @@ function finish(id: string, stopAtPlay = false) {
+ afterAll(() => db.close());
+ 
+ describe('completed match replay', () => {
++  it('persists console edits, public card names and undo-pruned frames without treating additions as draws', () => {
++    const id = start(true);
++    finish(id, true);
++    const before = JSON.parse(getMatchRow(id)!.state) as SeasonsState;
++    const seat = before.turnOwner!;
++    const oldHand = before.players[seat]!.hand.length;
++    const count = () => Number(db.prepare('SELECT COUNT(*) AS n FROM match_replay_frames WHERE match_id = ?').get(id)?.n);
++    const frameCount = count();
++    action(id, seat, { type: 'console-crystals', value: 345 });
++    action(id, seat, { type: 'console-hand', cardIds: [3, 94] });
++    expect(count()).toBe(frameCount + 2);
++    const added = JSON.parse(getMatchRow(id)!.state) as SeasonsState;
++    expect(added.players[seat]!.hand).toHaveLength(oldHand + 2);
++    expect(added.deck).toEqual(before.deck);
++    expect(added.drawCount).toBe(before.drawCount);
++    action(id, seat, { type: 'undo' });
++    expect(count()).toBe(frameCount + 1);
++    const undone = JSON.parse(getMatchRow(id)!.state) as SeasonsState;
++    expect(undone.players[seat]!.hand).toHaveLength(oldHand);
++    expect(undone.players[seat]!.crystals).toBe(345);
++    action(id, seat, { type: 'console-hand', cardIds: [3, 94] });
++    const consoleSeq = getMatchRow(id)!.seq;
++    finish(id);
++    const index = replayIndex(getMatchRow(id)!, getGame('seasons'), 2);
++    const step = index.steps.findIndex((entry) => entry.seq === consoleSeq);
++    expect(step).toBeGreaterThan(0);
++    const own = buildReplay(id, 'guest', step, seat).view.game as SeasonsGameView;
++    const other = buildReplay(id, 'guest', step, 1 - seat).view.game as SeasonsGameView;
++    expect(own.players[seat]!.hand).toHaveLength(oldHand + 2);
++    expect(other.players[seat]!.hand).toBeNull();
++    expect(own.log).toEqual(other.log);
++    expect(own.log.at(-1)!.msg).toContain('通过控制台，将「土之护符」、「叛逃者斯毕德威」加入手牌');
++    expect(own.log.filter((entry) => entry.msg.includes('通过控制台'))).toHaveLength(2);
++    expect(own.canUseConsole).toBe(false);
++    expect(own.canUndo).toBe(false);
++  });
+   it('records setup and actions atomically, forbids active-match access, and never returns raw state', () => {
+     const id = start();
+     expect(db.prepare('SELECT COUNT(*) AS n FROM match_replay_frames WHERE match_id = ?').get(id)?.n).toBe(1);
+diff --git a/apps/server/src/seasons-protocol.test.ts b/apps/server/src/seasons-protocol.test.ts
+index fae1bba..818f664 100644
+--- a/apps/server/src/seasons-protocol.test.ts
++++ b/apps/server/src/seasons-protocol.test.ts
+@@ -16,7 +16,7 @@ describe('seasons catalog / options', () => {
+     expect(seasonsCatalog.id).toBe('seasons');
+     expect(seasonsCatalog.minPlayers).toBe(2);
+     expect(seasonsCatalog.maxPlayers).toBe(4);
+-    expect(seasonsCatalog.options).toHaveLength(2);
++    expect(seasonsCatalog.options.map((option) => option.id)).toEqual(['pool', 'extensions', 'consoleMode']);
+     const pool = seasonsCatalog.options[0]!;
+     expect(pool.id).toBe('pool');
+     expect(pool.type).toBe('select');
+diff --git a/apps/web/scripts/seasons-render-smoke.mjs b/apps/web/scripts/seasons-render-smoke.mjs
+index ed53e5a..279bcee 100644
+--- a/apps/web/scripts/seasons-render-smoke.mjs
++++ b/apps/web/scripts/seasons-render-smoke.mjs
+@@ -20,7 +20,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
+ const ROOT = path.resolve(HERE, '..');
+ // 四季物语的源码在独立仓库 bgx_seasons 里，Vite 通过 /@fs 绝对路径加载。
+ const SEASONS_SRC = path.resolve(ROOT, '../../bgx_seasons/src/web');
+-const seasonsModule = (file) => `/@fs${path.join(SEASONS_SRC, file)}`;
++const seasonsModule = (file) => `/@fs/${path.join(SEASONS_SRC, file).replaceAll('\\', '/').replace(/^\/+/, '')}`;
+ const GAMES = Number(process.argv[2] ?? 3);
+ const ELEMENTS = ['water', 'air', 'fire', 'earth'];
+ 
+@@ -377,7 +377,7 @@ try {
+ 
+   // #69 回归：长颈阿姆苏格「收回」只能选魔法物品，神仆不得出现在候选里。
+   {
+-    const { CARD_BY_ID } = await import('../../../packages/protocol/dist/games/seasons-cards-all.js');
++    const { CARD_BY_ID } = await import('@bgx/seasons/protocol/seasons-cards-all');
+     const magic = [...CARD_BY_ID.values()].find((card) => card.type === 'magic_item');
+     const familiar = [...CARD_BY_ID.values()].find((card) => card.type === 'familiar');
+     if (!magic || !familiar) throw new Error('#69：卡表缺少 magic_item/familiar');
