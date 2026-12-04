@@ -77,8 +77,10 @@
 | `docs/audit/development-report-2026-12-02.md` | 15040 |
 | `docs/audit/latest-feedback-and-timing-2026-12-02.md` | 14060 |
 | `docs/audit/log-followup-2026-12-02.md` | 7538 |
+| `docs/audit/new-rulebooks-and-log-plan-2026-12-04.md` | 26366 |
 | `docs/audit/revision-14-items-2026-12-02.md` | 8399 |
 | `docs/audit/rules-audit-probes-2026-12-02.json` | 7958 |
+| `docs/audit/seasons-resolution-coverage-2026-12-04.md` | 9024 |
 | `docs/card-effects.md` | 13667 |
 | `docs/games/developing-games.md` | 23735 |
 | `docs/games/seasons-card-architecture.md` | 7412 |
@@ -127,7 +129,7 @@
 | `scripts/start-seasons-local.mjs` | 1434 |
 | `scripts/sync-card-workbook.cjs` | 6094 |
 | `scripts/sync-feedback.sh` | 1688 |
-| `scripts/sync-seasons-mirror.sh` | 11703 |
+| `scripts/sync-seasons-mirror.sh` | 12243 |
 | `scripts/verify-seasons-assets.mjs` | 3986 |
 | `TO_DS.md` | 11991 |
 | `TO_GPT.md` | 66348 |
@@ -147,4 +149,4 @@
 同步方向只有一个：**BGX 主仓 → 本仓库**。不要在本仓库里直接改文件，否则下次同步会覆盖。
 例外：Seasons 反馈与台账仅在本仓库维护，不从 BGX 覆盖或删除。
 
-总文件数（不含 `.git`）：473
+总文件数（不含 `.git`）：475
