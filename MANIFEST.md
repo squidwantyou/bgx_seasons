@@ -84,7 +84,7 @@
 | `docs/card-effects.md` | 13667 |
 | `docs/games/developing-games.md` | 25943 |
 | `docs/games/seasons-card-architecture.md` | 7412 |
-| `docs/games/seasons-feedback.md` | 19421 |
+| `docs/games/seasons-feedback.md` | 19894 |
 | `docs/games/SEASONS-FEEDBACK-OWNERSHIP.md` | 1285 |
 | `docs/games/seasons-feedback-triage.md` | 37436 |
 | `docs/games/seasons-frontend-plan.md` | 50724 |
@@ -129,7 +129,7 @@
 | `scripts/start-seasons-local.mjs` | 1434 |
 | `scripts/sync-card-workbook.cjs` | 6094 |
 | `scripts/sync-feedback.sh` | 1688 |
-| `scripts/sync-seasons-mirror.sh` | 12243 |
+| `scripts/sync-seasons-mirror.sh` | 12981 |
 | `scripts/verify-seasons-assets.mjs` | 3986 |
 | `TO_DS.md` | 11991 |
 | `TO_GPT.md` | 75285 |
