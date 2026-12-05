@@ -11,9 +11,9 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 当前阶段 | 交付 `702bb3f` 控制台已合入 main 并部署（2026-12-05 04:05 含 #99 修复，入口 `index-BAcr0OK1.js`）；新牌桌 UI（`ss-table`/`TableCard`/`ReserveBank`/`table.css`）在线上，F1–F10 自研 UI 仍以交付版本为准 |
-| 当前任务 | 反馈 #99 晶化「全选 / 全部晶化」已上线（弹窗两键，口径见 F4.6）；#98 宽屏留白已修。下一项优先 #94 多人认输的流程定义，其余按试玩反馈与 `TO_DS.md` 剩余 |
-| 最后更新 | 2026-12-05 04:10 |
+| 当前阶段 | 交付 `702bb3f` 控制台已合入 main 并部署（2026-12-05 15:40 含 #112/#114 修复，入口 `index-Cfu-PDjz.js`）；新牌桌 UI（`ss-table`/`TableCard`/`ReserveBank`/`table.css`）在线上，F1–F10 自研 UI 仍以交付版本为准 |
+| 当前任务 | 反馈 #112/#114 已上线（浅色弹窗来源文字改深色；回合末选卡高亮加强、keep=1 可直接换选），#113/#115/#117 为引擎修复。下一项优先 #94 多人认输的流程定义，其余按试玩反馈与 `TO_DS.md` 剩余；#106–#110 仍在台账 |
+| 最后更新 | 2026-12-05 15:40 |
 | 夜间节奏 | 每天 3 次：23:00 / 01:00 / 04:00（Asia/Shanghai），每次 60–90 分钟 |
 | 验收底线 | `pnpm --filter @bgx/web build` + `pnpm --filter @bgx/web smoke` 全过；涉及 view/引擎字段时加 `pnpm --filter @bgx/server test` |
 | 部署约定 | **用户已授权（2026-11-26）：有改动、验证通过就直接部署**，用 `scripts/deploy-local.sh`（限内存构建 + rsync + 重启 + 健康检查） |
@@ -490,3 +490,10 @@
 - 修法：`bgx_seasons/src/web/table.css` 该行改 `margin: 0`，保留限宽；加注释引用 #98。
 - 验证：seasons 1442 tests、web build、smoke 1938 次（平均 6.165ms / p95 18.023ms，超默认 6ms 预算，按脚本注释放宽到 8ms 并回执）；线上 1920 首格 x=215、1280 不变；入口 `index-DO5-WWIm.js`（2026-12-04 23:06:32）。
 - 教训：限宽（`max-width`）与居中（`margin:auto`）是两件事；沿用 `ss-hand-track` 的居中写法前先确认该行是否以左对齐为基准。
+
+### 2026-12-05 15:40 · 反馈 #112 / #114（弹窗对比度与回合末选卡）
+
+- #112：`.ss-choice-row .ss-source-pool small` 原为硬编码 `#fff`，在浅色 ChoiceModal 里看不见；改为 `var(--ss-ink)`，深色回放条不受影响。
+- #114：`.ss-card-wrap.ss-card-selected` 从 3px 单描边改为 4px 金色描边 + 白色内圈 + 外发光 + `scale(1.02)`；`ChoiceModal.tsx` 的 `toggleCard` 在 `keep === 1` 时直接替换选择，不再要求先点取消。
+- 同时 `Panel.tsx` 放开了 store 选择对卡上元素来源的限制（配合引擎 #113/#115）。
+- 验证：1449 → **1452 tests**、web build、smoke（放宽到 8ms：6.385ms/p95 18.814ms）、线上截图 `apps/web/shots/202612051540/`；部署入口 `index-Cfu-PDjz.js`。
