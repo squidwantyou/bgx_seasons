@@ -37,6 +37,9 @@ export function CardMini({
   const interactive = Boolean(onClick);
   const def = CARD_BY_ID.get(card.i);
   const stored = (card as { stored?: Partial<Record<'water' | 'air' | 'fire' | 'earth', number>> }).stored;
+  const storedPips = (['water', 'air', 'fire', 'earth'] as const)
+    .map((element) => [element, stored?.[element] ?? 0] as const)
+    .filter(([, count]) => count > 0);
   const activatable =
     !card.used &&
     Boolean(def?.effect && (def.effect.trigger === 'activation' || def.effect.triggers?.includes('activation')));
@@ -109,10 +112,10 @@ export function CardMini({
         <span className="ss-card-mini-meta">
           {card.used ? '本回合已激活' : hint ?? ''}
         </span>
-        {stored && (
+        {storedPips.length > 0 && (
           <span className="ss-card-mini-stored">
-            {(['water', 'air', 'fire', 'earth'] as const).map((element) =>
-              stored[element] ? <ElementPips key={element} element={element} count={stored[element]} size="sm" /> : null,
+            {storedPips.map(([element, count]) =>
+              <ElementPips key={element} element={element} count={count} size="sm" />,
             )}
           </span>
         )}

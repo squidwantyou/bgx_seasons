@@ -11,9 +11,9 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 当前阶段 | 交付 `702bb3f` 控制台已合入 main 并部署（2026-12-05 15:52 含 #108/#109 选择器改造，入口 `index-BQbjcQys.js`）；新牌桌 UI（`ss-table`/`TableCard`/`ReserveBank`/`table.css`）在线上，F1–F10 自研 UI 仍以交付版本为准 |
-| 当前任务 | 反馈 #108/#109 已上线（元素选择器数字可直接输入；已选元素预览移到标题右侧并实时更新）。下一项：#106（卡上元素用掉后虚线消失）、#107（财富之手第二次减费提示），T9.8 多人认输仍需流程定义 |
-| 最后更新 | 2026-12-05 15:52 |
+| 当前阶段 | 交付 `702bb3f` 控制台已合入 main 并部署（2026-12-05 23:07 含 #106/#107，入口 `index-C6Z8Q8fC.js`）；新牌桌 UI（`ss-table`/`TableCard`/`ReserveBank`/`table.css`）在线上，F1–F10 自研 UI 仍以交付版本为准 |
+| 当前任务 | 反馈 #106/#107 已上线（卡上元素用尽后放置区底板消失；财富之手连续减费第二步显示「当前仍需支付」）。下一项：#110（手牌与场上分区标注）、T9.8 多人认输仍需流程定义 |
+| 最后更新 | 2026-12-05 23:10 |
 | 夜间节奏 | 每天 3 次：23:00 / 01:00 / 04:00（Asia/Shanghai），每次 60–90 分钟 |
 | 验收底线 | `pnpm --filter @bgx/web build` + `pnpm --filter @bgx/web smoke` 全过；涉及 view/引擎字段时加 `pnpm --filter @bgx/server test` |
 | 部署约定 | **用户已授权（2026-11-26）：有改动、验证通过就直接部署**，用 `scripts/deploy-local.sh`（限内存构建 + rsync + 重启 + 健康检查） |
@@ -497,3 +497,10 @@
 - #114：`.ss-card-wrap.ss-card-selected` 从 3px 单描边改为 4px 金色描边 + 白色内圈 + 外发光 + `scale(1.02)`；`ChoiceModal.tsx` 的 `toggleCard` 在 `keep === 1` 时直接替换选择，不再要求先点取消。
 - 同时 `Panel.tsx` 放开了 store 选择对卡上元素来源的限制（配合引擎 #113/#115）。
 - 验证：1449 → **1452 tests**、web build、smoke（放宽到 8ms：6.385ms/p95 18.814ms）、线上截图 `apps/web/shots/202612051540/`；部署入口 `index-Cfu-PDjz.js`。
+
+### 2026-12-05 23:00 · 反馈 #106 / #107（放置区底板与二次减费提示）
+
+- #106：`TableCard.tsx` 不再只判断 `card.stored` 对象是否存在，改为统计实际数量 > 0 的条目；`CardMini.tsx` 同步；`table.css` 加 `.ss-card-reserve:empty{display:none}` 兜底。新增 `cards/TableCard.test.tsx` 两条 SSR 断言。
+- #107：减费第二步删掉「已减免」行，改为「当前仍需支付：」+ `ElementCost`；新增 `summon-discount.ts` 的 `remainingCost()`（纯函数，3 条单测）。减费仍是 Panel 客户端逐步选元素，引擎 `cost_reduce` 一次分配，协议未动。
+- 验证：**1457 tests**（+5 web 测试）、typecheck、seasons build、web build（入口 `index-C6Z8Q8fC.js`）、smoke `SSR_BUDGET_MS=8` 通过（1938 次，6.733ms/p95 18.870ms）；截图因 available 769MB < 1200MB 跳过。
+- 部署：`deploy-local.sh` 23:07:30，healthz OK。

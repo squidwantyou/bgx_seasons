@@ -27,6 +27,9 @@ export function TableCard({ card, onClick, selected = false, disabled = false, l
   const open = (x: number, y: number) => { ref.current?.focus(); inspect(printedId, { x, y }); };
   const name = CARD_COPY[printedId]?.nameZh ?? `卡牌 ${printedId}`;
   const unavailable = card.activationErrors?.default;
+  // 卡上储元素用尽后 card.stored 仍是全 0 的对象；空对象会留下 .ss-card-reserve
+  // 的深色底板（反馈 #106），所以按实际数量判断，而不是按对象是否存在。
+  const storedEntries = Object.entries(card.stored ?? {}).filter(([, count]) => (count ?? 0) > 0);
   return <span className={`ss-card-wrap${selected ? ' ss-card-selected' : ''}${card.used ? ' ss-card-is-used' : ''}`}>
     <button ref={ref} type="button" className="ss-card" aria-disabled={disabled || !onClick || !!unavailable}
       title={unavailable}
@@ -66,7 +69,7 @@ export function TableCard({ card, onClick, selected = false, disabled = false, l
         {card.jewelElements.map((element, index) => <img key={index} src={elementArt(element)}
           alt={{ water: '水', earth: '土', fire: '火', air: '风' }[element]} />)}
       </span>}
-      {card.stored && <span className="ss-card-reserve">{Object.entries(card.stored).flatMap(([element, count]) =>
+      {storedEntries.length > 0 && <span className="ss-card-reserve">{storedEntries.flatMap(([element, count]) =>
         Array.from({ length: count ?? 0 }, (_, index) =>
           <img key={`${element}-${index}`} src={elementArt(element as 'water')} alt={element} />))}</span>}
     </button>

@@ -37,6 +37,7 @@
 .ss-card:focus-visible { outline: 3px solid #255a99; outline-offset: 2px; }
 .ss-card-wrap { min-width: 0; aspect-ratio: 293 / 410; }
 .ss-card-reserve { display: flex; flex-wrap: wrap; position: absolute; left: 4px; bottom: 18%; width: calc(100% - 8px); gap: 1px; }
+.ss-card-reserve:empty { display: none; }
 .ss-card-reserve img { width: 17px; height: 17px; object-fit: contain; }
 .ss-player-board { display: flex; flex: none; flex-direction: column; gap: 0; overflow: visible; padding: 0; }
 .ss-player-row { display: grid; flex: none; grid-template-columns: 206px minmax(0, 1fr); gap: 0; height: auto; overflow: visible; min-height: 252px; padding: 0; border: 0; border-top: 1px solid #8c9d8e; background: #ffffff22; }

@@ -10,11 +10,11 @@
 
 | 项 | 值 |
 |---|---|
-| 当前阶段 | Phase 7：**94 卡正式牌 + 控制台模式已上线**（2026-12-04 22:00 合并 `Angel-develop 702bb3f` 控制台，12-05 04:05 修复 #99 后部署；`bgx.service` active；**1449 tests**；12-05 15:10 修复 A4 旧 iPhone Safari 白屏后部署；15:22 拆除宿主 submodule/镜像，根 `bgx_seasons` 成为唯一真版本；15:40 修复 #112–#117 并部署；15:52 修复 #108/#109 并部署）。官方 50 + 魔法王国 20 + 命运之路 20 + Promo 4 = **94 张正式牌**，来自用户已验收的 `bgx_seasons/Angel-develop 7bb2333`（功能提交 `70d92c8`）。用户 11-26 起授权「有改动、验证通过就直接部署」 |
-| 当前任务 | 2026-12-05 15:52 完成反馈 #108/#109（`index-BQbjcQys.js`）：元素选择器数字可直接输入（聚焦全选、clamp 到单元素上限与本轮剩余）、标题行右侧实时预览已选元素与 `n / amount`。下一项：T9.8（#94 多人认输，需先定义计分）、T9.2（#80 背景放大，未复现）、T9.12（#100 天命所归，未排期）、T9.13（#102/#103 激活标记离场重置，规则冲突待裁定）；#106（卡上元素用掉后虚线消失）、#107（财富之手第二次减费提示）；需框架班的 T8.5/T8.6/T8.7/T8.2/T8.8/T8.9 |
+| 当前阶段 | Phase 7：**94 卡正式牌 + 控制台模式已上线**（2026-12-04 22:00 合并 `Angel-develop 702bb3f` 控制台，12-05 04:05 修复 #99 后部署；`bgx.service` active；**1457 tests**；12-05 15:10 修复 A4 旧 iPhone Safari 白屏后部署；15:22 拆除宿主 submodule/镜像，根 `bgx_seasons` 成为唯一真版本；15:40 修复 #112–#117 并部署；15:52 修复 #108/#109 并部署；23:07 修复 #106/#107 并部署）。官方 50 + 魔法王国 20 + 命运之路 20 + Promo 4 = **94 张正式牌**，来自用户已验收的 `bgx_seasons/Angel-develop 7bb2333`（功能提交 `70d92c8`）。用户 11-26 起授权「有改动、验证通过就直接部署」 |
+| 当前任务 | 2026-12-05 23:07 完成反馈 #106/#107（`index-C6Z8Q8fC.js`）：#106 卡上 stored 元素用尽后 `TableCard`/`CardMini` 不再渲染放置区底板（全 0 的 `card.stored` 对象不再触发）；#107 财富之手连续减费第二步把「已减免」换成「当前仍需支付」，用 `remainingCost()` 显示剩余元素。1457 tests。下一项：T9.8（#94 多人认输，需先定义计分）、T9.2（#80 背景放大，未复现）、T9.12（#100 天命所归，未排期）、T9.13（#102/#103 激活标记离场重置，规则冲突待裁定）；需框架班的 T8.5/T8.6/T8.7/T8.2/T8.8/T8.9 |
 | 迷你版目标 | 3 个夜间时段（约 6 次运行）产出「2 人可完整打完一局」 |
 | 完整版目标 | 之后约 1 周：基础 50 卡全量 + ext1/ext2 + 打磨 |
-| 最后更新 | 2026-12-05 15:52 |
+| 最后更新 | 2026-12-05 23:10 |
 
 ## 1. 目标与边界
 
@@ -225,7 +225,8 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - [x] T9.15 自查 A5（2026-12-05 15:22 部署）：拆除宿主 `bgx_seasons` submodule/镜像遗留。宿主 `.gitmodules` 只留 `bgx_yatzy`，`git rm --cached bgx_seasons` 并删除工作树/`.git/modules`；`pnpm-workspace.yaml` 改 `../bgx_seasons`，构建/脚本/部署全部指向根仓库；部署把根包 dist/docs 复制到 `/opt/bgx/app/bgx_seasons` 并重建 app 内链接。根 `/home/squid/DSH_workspace/bgx_seasons` 是唯一真版本。
 - [x] T9.16 反馈 #112–#118（2026-12-05 15:40 部署，入口 `index-Cfu-PDjz.js`）：#113/#115 回合末「妖精石碑」「永恒圣杯」可从水之护符等 `reserve_slot` 卡取元素（`event-handlers.ts` 用 `spendableEnergyCount` 判断，`engine.ts` store 分支改走 `payElementSources`，旧客户端无 `paidSources` 时兜底自动选源，且拒绝把元素放回同一张牌）；#117 捣蛋魔骰先去仙女再 +2 水晶（0 水晶只偷 0，保留 #105 语义）；#114 回合末选卡 4px 金色描边 + 外发光，keep=1 时点第二张直接换选；#112 浅色弹窗来源文字改 `var(--ss-ink)`；#116 经 #118 撤回不修、#118 结案。1452 tests（新增 3 条），web build，smoke 1938 次（默认 6ms 下 6.64ms 失败，`SSR_BUDGET_MS=8` 通过，平均 6.385ms/p95 18.814ms），线上截图 `apps/web/shots/202612051540/`
 - [x] T9.17 反馈 #108/#109（2026-12-05 15:52 部署，入口 `index-BQbjcQys.js`）：`ElementAllocation.tsx` 把 `<output>` 换成 `<input class="ss-element-count" type="number" inputMode="numeric">`，聚焦即全选、输入立即 `Math.floor` 并 clamp 到 `min(caps[element] ?? amount, amount - 其他元素已选)`，空串按 0，`+/-` 行为不变；`score-controls.css`/`console.css` 同步样式并隐藏 number spinner（34×23px，控制台 40px）。`ChoiceModal.tsx` 标题与非元素分支拆开：标题行改 `.ss-choice-head` flex 行，`element_alloc` 与「分支选项全是元素」两种情形在标题右侧渲染 `.ss-alloc-preview`（`elementArt` 逐颗渲染已选 token + `n / amount`；空态「已选元素会显示在这里」），非元素分支（正常结算/重掷）不出现。Panel 徽章①与控制台元素行本身已有 token/总数回显，未重复加预览。1452 tests、typecheck、web build 通过；smoke 默认 6ms 下 6.23ms 失败、`SSR_BUDGET_MS=8` 通过（平均 6.715ms/p95 19.942ms，1938 次）；线上 `play` 截图 `apps/web/shots/202612051553/` 无 pageerror。
-- [ ] T8.9 **需框架班**：`apps/web/scripts/seasons-render-smoke.mjs` 的 SSR 6ms 预算连续多轮不达标（12-05 04:05 6.066ms、15:10 6.416ms、15:40 6.64ms；默认预算失败、`SSR_BUDGET_MS=8` 通过，p95 约 18.8ms）。需要框架班在机器空闲时隔离复测，决定是上调默认预算还是优化渲染；本班不擅自改框架脚本。
+- [x] T9.18 反馈 #106/#107（2026-12-05 23:07 部署，入口 `index-C6Z8Q8fC.js`）：#106 放置区虚线——根因是 `TableCard.tsx`/`CardMini.tsx` 只判断 `card.stored` 对象是否存在，元素用尽后仍是 `{water:0,air:0,…}`，空 span 继承 `.ss-card-reserve` 的深色底板；改为按实际数量 > 0 渲染，`table.css` 加 `:empty{display:none}` 兜底。#107 二次减费——减费是 Panel 客户端逐步选择（`summonStep==='discount'`），引擎 `cost_reduce` 一次分配全部减免额，原界面第二步仍列「已减免」；新增 `src/web/summon-discount.ts` 的 `remainingCost()`，步骤文案改为「当前仍需支付：」+ `ElementCost`。新增 `TableCard.test.tsx`（2 例 SSR）与 `summon-discount.test.ts`（3 例），vitest 纳入 `src/web/**/*.test.ts(x)` 并开 `esbuild.jsx=automatic`。1457 tests、typecheck、web build、smoke（`SSR_BUDGET_MS=8`：6.733ms/p95 18.870ms，1938 次）通过；截图因 available 769MB < 1200MB 跳过，已在 §12 记录。
+- [ ] T8.9 **需框架班**：`apps/web/scripts/seasons-render-smoke.mjs` 的 SSR 6ms 预算连续多轮不达标（12-05 04:05 6.066ms、15:10 6.416ms、15:40 6.64ms、23:07 6.733ms；默认预算失败、`SSR_BUDGET_MS=8` 通过，p95 约 18.9ms）。需要框架班在机器空闲时隔离复测，决定是上调默认预算还是优化渲染；本班不擅自改框架脚本。
 - [ ] T8.5 **需框架班**：反馈 #77 卡池「官方卡组」应改「基础卡组」；文案在 `apps/web/src/pages/MatchPage.tsx:525`、`apps/server/src/matches.ts:306`，protocol 标签 `packages/protocol/src/games/seasons.ts:42,56` 可同步改（需用户确认命名）
 - [ ] T8.7 **需框架班**：反馈 #104 聊天框增加「半展开」常驻模式（右下角，同时能看最新 log 与最新发言）。现状只有收起/全展开两态，代码在 `apps/web/src/pages/MatchPage.tsx` + `apps/web/src/styles/chat-drawer.css`
 - [ ] T8.6 **需框架班**：反馈 #87 增加「暂离」状态（他人可见「xx 暂时离开」，任意操作解除），或并入聊天快捷用语
@@ -913,3 +914,13 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - 验证：1452 tests、`pnpm --filter @bgx/seasons typecheck`、`build`、web build；SSR 冒烟 1938 次（默认 6ms 预算下 6.23ms 失败，沿用 `SSR_BUDGET_MS=8` 通过：平均 6.715ms / p95 19.942ms）；另用临时 SSR 探针确认三种分支的 DOM（`element_alloc` 出 input+预览、元素分支出预览、普通分支都不出），探针已删。`deploy-local.sh` 15:52:04 完成，healthz `{"ok":true}`，线上入口 `index-BQbjcQys.js`；`--only play` 截图 `apps/web/shots/202612051553/`（peak 544MB，无 pageerror）。
 - 台账：#108、#109 改「已修复」并写部署时间/哈希/改法。
 - 下次：T9.8/T9.12/T9.13 仍待裁定；#106（卡上元素用掉后虚线消失）、#107（财富之手第二次减费提示）是最明确的两条；SSR 6ms 预算连续多轮不达标，仍挂 T8.9。
+
+### 2026-12-05 23:00–23:10 · 反馈 #106/#107（放置区虚线 + 二次减费提示）
+
+- **#106 空底板**：玩家说的「放置区虚线」其实是 `.ss-card-reserve` 的深色底衬（`styles.css` 里 `rgba(65,43,25,0.78)`），卡上元素用尽后 `card.stored` 仍是四个 0 的对象，`{card.stored && …}` 照样渲染。`TableCard.tsx` 改为 `storedEntries = Object.entries(card.stored ?? {}).filter(count > 0)`，仅在非空时渲染；`CardMini.tsx` 用同样过滤后的 `storedPips`；`table.css` 再加 `.ss-card-reserve:empty{display:none}`，即便以后有人误传空对象也不会露底板。新增 `TableCard.test.tsx` 两条 SSR 断言（全 0 不含类名、有元素含类名）。
+- **#107 第二次减费提示**：确认减费不是引擎多轮询问——`Panel.tsx` 的 `summonStep==='discount'` 让玩家逐个点元素，引擎 `cost_reduce` 一次分配 `amount: reducible`；原界面在第二步仍显示「已减免：<已减元素>」，看板上写的 `wealthy_hand` 标识并不存在。改为删掉「已减免」行，显示「当前仍需支付：」+ `ElementCost`；新增纯函数 `remainingCost(declared, discounted)`（逐元素计数差）便于测试，`discountOptions`/`discountCount` 仍排除已减元素。协议与引擎未动。
+- 验证：seasons **1457 tests**（新增 5 条 web 测试）、`pnpm --filter @bgx/seasons typecheck`、`build`、web build（入口 `index-C6Z8Q8fC.js`）、smoke `SSR_BUDGET_MS=8` 通过（1938 次，平均 6.733ms / p95 18.870ms；默认 6ms 仍差 0.7ms，挂 T8.9）。
+- 截图：`free -m` available 769MB，低于规则要求的 1200MB（swap 已用 1963/1987MB），未启动 chromium；本改动为 DOM 渲染条件与文案，由 SSR 测试 + 线上 bundle 字符串校验替代，避免把 BGX/QQ bot/MariaDB 挤进 OOM。
+- 部署：`deploy-local.sh` **23:07:30** 完成，healthz `{"ok":true}`，线上入口 **`index-C6Z8Q8fC.js`**；线上 JS 含「当前仍需支付：」且「已减免」0 次；`/api/progress` totals `{"done":105,"partial":9,"todo":8,"rejected":1,"moved":2,"other":2}`。部署前两条 active 局（`T80L8B6o` 最后动作 14:40、`r98DMTmE` 13:47）已闲置 8h+，按陈旧局处理。
+- 台账：#106、#107 改「已修复」并写部署时间/哈希/改法；统计改为 **已修复 47、未处理 8**（102 条不变）。
+- 下次：T9.8/T9.12/T9.13 仍需裁定；剩余未处理里 #110（手牌/场上分区）、#6/#8/#9/#10/#11、#37/#45/#77/#80/#87/#94、#100/#102 各按台账；SSR 6ms 预算仍挂 T8.9。

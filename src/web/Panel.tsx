@@ -27,6 +27,8 @@ import { TableCard, CardInspection } from './cards/TableCard';
 import { InspectionDetail } from './cards/InspectionDetail';
 import { ReserveBank, payableSources } from './ReserveBank';
 import { ElementAllocation } from './ElementAllocation';
+import { ElementCost } from './energy/ElementStack';
+import { remainingCost } from './summon-discount';
 import { DiceReference } from './DiceReference';
 import { LogPanel } from './LogPanel';
 import { useSeasonsReplay } from './ReplayControls';
@@ -818,6 +820,8 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
   const discountOptions = declaredCost.filter((element, index) =>
     declaredCost.slice(0, index + 1).filter((item) => item === element).length >
     discountedElements.filter((item) => item === element).length);
+  // 反馈 #107：第二次减费时不要再列「已减免」，直接显示减免后仍需支付的元素。
+  const remainingDiscountCost = remainingCost(declaredCost, discountedElements);
   const choosingSummon = actionStage?.kind === 'summon' && summonStep !== 'pay';
   const actionReady =
     !!actionStage &&
@@ -843,9 +847,8 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                 <div className="ss-summon-options">
                   <b>{summonStep === 'declare' ? `声明「${cardName(actionStage.card.i)}」的元素费用`
                     : `财富之手 ${discountedElements.length + 1}：选择减免一个元素`}</b>
-                  {discountedElements.length > 0 && <span className="ss-choice-row">已减免：
-                    {discountedElements.map((element, index) => <img key={index} className="ss-op-element"
-                      src={elementArt(element)} alt={ELEMENT_NAME[element]} />)}</span>}
+                  {summonStep === 'discount' && <span className="ss-choice-row">当前仍需支付：
+                    <ElementCost counts={remainingDiscountCost} /></span>}
                   <div className="ss-choice-row">
                     {(summonStep === 'declare' ? ELEMENTS : [...new Set(discountOptions)]).map((element) =>
                       <button type="button" className="ss-slot" key={element}
