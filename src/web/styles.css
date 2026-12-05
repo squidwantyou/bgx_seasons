@@ -1438,3 +1438,38 @@ body.bgx-fullbleed .match-page {
 .ss-month-move-row .ss-button {
   min-width: 62px;
 }
+
+/* 支付区 / 获得区（徽章 1「换能量」）与卡上元素的来源标记 */
+.ss-op-split {
+  flex: 1 0 100%;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in oklab, var(--ss-ink, #2b2a26) 18%, transparent);
+}
+.ss-op-split-title {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+.ss-op-split-tokens {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  min-height: 26px;
+}
+.ss-slot-from-card {
+  position: relative;
+}
+.ss-slot-from-card::after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ss-accent, #a8453a);
+}

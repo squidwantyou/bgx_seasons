@@ -644,7 +644,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
         maxPerType: 2,
         kind: 'exchange',
         title: '徽章①：元素互换',
-        hint: '选择要支付的 2 个储备元素',
+        hint: '选择要支付的 2 个元素（储备或卡上元素，如「水之护符」）',
       };
     }
     return null;
@@ -873,6 +873,9 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
             ) : actionStage && paymentRequirement ? (
               <>
                 <b className="ss-op-prompt">{paymentRequirement.title}</b>
+                {actionStage.kind === 'badge' && actionStage.type === 1 && (
+                  <span className="ss-op-split-title">支付</span>
+                )}
                 {me && <ReserveBank player={me} selected={actionPayment} paying compact
                   onSelect={toggleActionPayment} reserveOnly={!!paymentRequirement.reserveOnly} />}
                 <span className="ss-op-label">
@@ -888,13 +891,19 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                 ))}
                 {paymentRequirement.earthWild && <small className="ss-op-label">可将所选任意元素视为土支付</small>}
                 {actionStage.kind === 'badge' && actionStage.type === 1 && (
-                  <>
-                    <span className="ss-op-label">获得</span>
+                  <div className="ss-op-split">
+                    <span className="ss-op-split-title">获得</span>
                     <ElementAllocation amount={2} value={Object.fromEntries(ELEMENTS.map((element) =>
                       [element, actionReceived.filter((item) => item === element).length]))}
                       onChange={(alloc) => setActionReceived(ELEMENTS.flatMap((element) =>
                         Array.from({ length: alloc[element] }, () => element)))} />
-                  </>
+                    <div className="ss-op-split-tokens">
+                      {actionReceived.map((element, index) => (
+                        <img key={`got-${index}`} className="ss-op-element" src={elementArt(element)}
+                          alt={ELEMENT_NAME[element]} />
+                      ))}
+                    </div>
+                  </div>
                 )}
                 <button
                   type="button"

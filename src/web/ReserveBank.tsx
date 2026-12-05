@@ -29,8 +29,14 @@ export function ReserveBank({ player, selected, paying, onSelect, reserveOnly = 
   const reserve = sources.filter((source) => source.source === 'reserve');
   const stored = sources.filter((source) => source.source === 'card');
   const names = { water: '水', air: '风', fire: '火', earth: '土' };
+  const cardName = (source: SeasonsElementSource) => source.cardUid
+    ? CARD_COPY[player.played.find((c) => c.u === source.cardUid)?.i ?? -1]?.nameZh ??
+      CARD_BY_ID.get(player.played.find((c) => c.u === source.cardUid)?.i ?? -1)?.nameZh ?? '卡牌'
+    : '';
   const token = (source: SeasonsElementSource) => <button type="button" key={sourceKey(source)}
-    className={`ss-slot${ids.has(sourceKey(source)) ? ' ss-slot-selected' : ''}`} disabled={!paying}
+    className={`ss-slot${ids.has(sourceKey(source)) ? ' ss-slot-selected' : ''}${source.cardUid ? ' ss-slot-from-card' : ''}`}
+    disabled={!paying}
+    title={source.cardUid ? `来自「${cardName(source)}」` : '储备区'}
     aria-pressed={ids.has(sourceKey(source))}
     aria-label={`${source.cardUid ? `${CARD_COPY[player.played.find((c) => c.u === source.cardUid)!.i]?.nameZh}上的` : '储备'}${names[source.element]}元素 ${source.slot! + 1}`}
     onClick={() => onSelect(source)}><img src={elementArt(source.element)} alt="" /></button>;
@@ -41,7 +47,7 @@ export function ReserveBank({ player, selected, paying, onSelect, reserveOnly = 
     </div>
     {paying && !reserveOnly && stored.length > 0 && <div className="ss-card-sources" aria-label="卡上可支付元素">
       {player.played.filter((card) => stored.some((source) => source.cardUid === card.u)).map((card) =>
-        <div className="ss-source-pool" key={card.u}><small>{CARD_COPY[card.i]?.nameZh ?? CARD_BY_ID.get(card.i)?.nameZh}</small>
+        <div className="ss-source-pool" key={card.u}><small>来自「{CARD_COPY[card.i]?.nameZh ?? CARD_BY_ID.get(card.i)?.nameZh}」</small>
           <div className="ss-choice-row">{stored.filter((source) => source.cardUid === card.u).map(token)}</div></div>)}
     </div>}
     {!compact && <div className="ss-identity-stats"><span><img src={starArt()} alt="唤能" />{player.gauge}</span><span>手牌 {player.handCount}</span>
