@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { Element, SeasonsGameView } from '@bgx/seasons/protocol/seasons';
 import { elementArt } from './art';
+import { splitLogMessage } from './log-elements';
 
 const ELEMENT_BY_NAME: Record<string, Element> = { 水: 'water', 风: 'air', 火: 'fire', 土: 'earth' };
 const renderedMessages = new Map<string, ReactNode>();
@@ -14,7 +15,8 @@ function messageWithElements(message: string) {
   const cached = renderedMessages.get(message);
   if (cached !== undefined) return cached;
   // Quoted card names must never be interpreted as resource icons.
-  const parts = message.split(/(「[^」]*」|\{\{(?:water|air|fire|earth)\}\}|[水风火土](?:元素|能量)|[水风火土](?=[×+、→]|$)|(?<=\d(?: 个)?)[水风火土](?!晶)|(?<=[、+→]\s*)[水风火土](?!晶))/u);
+  // Tokenization lives in ./log-elements and avoids lookbehind (Safari < 16.4).
+  const parts = splitLogMessage(message);
   const rendered = parts.map((part, index) => {
       const element = part.startsWith('{{') ? part.slice(2, -2) as Element
         : !part.startsWith('「') ? ELEMENT_BY_NAME[part[0]] : undefined;

@@ -10,11 +10,11 @@
 
 | 项 | 值 |
 |---|---|
-| 当前阶段 | Phase 7：**94 卡正式牌 + 控制台模式已上线**（2026-12-04 22:00 合并 `Angel-develop 702bb3f` 控制台，12-05 04:05 修复 #99 后部署；`bgx.service` active；**1442 tests**）。官方 50 + 魔法王国 20 + 命运之路 20 + Promo 4 = **94 张正式牌**，来自用户已验收的 `bgx_seasons/Angel-develop 7bb2333`（功能提交 `70d92c8`）。用户 11-26 起授权「有改动、验证通过就直接部署」 |
-| 当前任务 | 2026-12-05 04:05 修复 #99（晶化「全选 / 全部晶化」）并部署。下一项：T9.8（#94 多人认输，需先定义计分）、T9.2（#80 背景放大，未复现）、T9.12（#100 天命所归，未排期）、T9.13（#102/#103 激活标记离场重置，规则冲突待裁定）；需框架班的 T8.5/T8.6/T8.7/T8.2/T8.8 |
+| 当前阶段 | Phase 7：**94 卡正式牌 + 控制台模式已上线**（2026-12-04 22:00 合并 `Angel-develop 702bb3f` 控制台，12-05 04:05 修复 #99 后部署；`bgx.service` active；**1449 tests**；12-05 15:10 修复 A4 旧 iPhone Safari 白屏后部署）。官方 50 + 魔法王国 20 + 命运之路 20 + Promo 4 = **94 张正式牌**，来自用户已验收的 `bgx_seasons/Angel-develop 7bb2333`（功能提交 `70d92c8`）。用户 11-26 起授权「有改动、验证通过就直接部署」 |
+| 当前任务 | 2026-12-05 15:10 修复自查 A4（旧 iPhone Safari 打不开 `/bgx`）并部署。下一项：T9.8（#94 多人认输，需先定义计分）、T9.2（#80 背景放大，未复现）、T9.12（#100 天命所归，未排期）、T9.13（#102/#103 激活标记离场重置，规则冲突待裁定）；需框架班的 T8.5/T8.6/T8.7/T8.2/T8.8 |
 | 迷你版目标 | 3 个夜间时段（约 6 次运行）产出「2 人可完整打完一局」 |
 | 完整版目标 | 之后约 1 周：基础 50 卡全量 + ext1/ext2 + 打磨 |
-| 最后更新 | 2026-12-05 04:10 |
+| 最后更新 | 2026-12-05 15:10 |
 
 ## 1. 目标与边界
 
@@ -221,6 +221,7 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - [x] T9.11 反馈 #99（2026-12-05 04:05:56 部署，入口 `index-BAcr0OK1.js`）：晶化弹窗新增「全选」「全部晶化」。边界定为 `ReserveBank` 的 `payableSources()`：储备元素 + 未锁定且无 `sealed_energy` 的 `reserve_slot` 卡储元素；徽章/藏宝袋 +1 仍由引擎 `crystalBonus` 按元素自动计入，封存元素不选；冬季权杖「视为土元素」勾选时整批按土提交。`Panel.tsx` 抽出 `submitBatch()` 供两键与「确认晶化」共用
 - [ ] T9.12 反馈 #100：新模式「天命所归」——跳过轮抽直接 9 张开局，可弃牌一次（引擎 + 房间选项；未获排期）
 - [ ] T9.13 反馈 #102/#103：已激活齿轮牌离场后是否重置激活标记（含元素标记）。**待确认**：#72 依 BGA 规格把激活标记记在卡牌行、只在回合推进清 0；这两条要求离场即清。需核对权威规则并请用户裁定，裁定前不改规则、不按反馈文字扫描卡表
+- [x] T9.14 自查 A4（2026-12-05 15:10 部署，入口 `index-CYQrkF8k.js`）：旧 iPhone Safari（iOS < 16.4）打开 `/bgx` 白屏。根因是 `LogPanel.tsx` 日志分词正则的 lookbehind，Safari 16.4 才支持；新增 `src/web/log-elements.ts` 的 `splitLogMessage()` 顺序匹配替代，`LogPanel.tsx` 改调用，测试 `src/server/log-elements.test.ts` 6 例。
 - [ ] T8.5 **需框架班**：反馈 #77 卡池「官方卡组」应改「基础卡组」；文案在 `apps/web/src/pages/MatchPage.tsx:525`、`apps/server/src/matches.ts:306`，protocol 标签 `packages/protocol/src/games/seasons.ts:42,56` 可同步改（需用户确认命名）
 - [ ] T8.7 **需框架班**：反馈 #104 聊天框增加「半展开」常驻模式（右下角，同时能看最新 log 与最新发言）。现状只有收起/全展开两态，代码在 `apps/web/src/pages/MatchPage.tsx` + `apps/web/src/styles/chat-drawer.css`
 - [ ] T8.6 **需框架班**：反馈 #87 增加「暂离」状态（他人可见「xx 暂时离开」，任意操作解除），或并入聊天快捷用语
@@ -869,3 +870,14 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - **台账**：#99 由「未处理」改「已修复」并写入口/修法；统计改为已修复 36 / 未处理 7（合计 88）。
 - **发现（交框架班）**：`apps/web/scripts/seasons-ui-check.mjs` 的虚拟客户端 import `@bgx/seasons/web/panel`（小写），别名展开为 `panel.tsx`，实际文件是 `Panel.tsx`；自 `b08cfa8` 包重构后该脚本在 Linux 上无法启动（`Failed to resolve import`）。已在 §9 记 T8.8，本班未改宿主脚本。
 - **下次从哪继续**：T9.8（#94 多人认输，先定退出/计分）、T9.12（#100 天命所归）、T9.2（#80 仍缺复现）；#102/#103 需用户裁定与 #72 的冲突。
+
+### 2026-12-05 15:10 · 自查 A4：旧 iPhone Safari 打开 `/bgx` 白屏
+
+- **为什么**：用户转来反馈「苹果手机的 Safari 打不开 thinktwice.top/bgx」。Apache 访问日志定位到 iPhone 12 / iOS 14.5.1 / Safari 14.1（UA `... OS 14_5_1 ... Version/14.1 Mobile/15E148`）：HTML、CSS、入口 JS 均 200，但之后完全没有 `/bgx/api/*` 或 socket.io 请求；同 IP 的 QQ WKWebView 同样只拉到 JS。新版 iOS 18.7 正常，说明不是网络、TLS、CDN 或后端问题。
+- **根因**：`src/web/LogPanel.tsx` 的日志分词正则含 `(?<=\d(?: 个)?)` 与 `(?<=[、+→]\s*)` 两处 lookbehind。Safari 直到 **16.4** 才支持 lookbehind；iOS 14.5.1 在解析入口 bundle 时抛 SyntaxError，整个 ESM 模块不执行，React 未挂载，所以白屏且零 API 请求。只改 Vite `target` 无效——esbuild 无法把 lookbehind 降级。
+- **改动**：新增 `src/web/log-elements.ts` 的 `splitLogMessage()`，把「数字/分隔符前缀 + 元素」改成顺序匹配：前缀只用于命中，切分点仍在元素本身；不再使用 lookbehind。`LogPanel.tsx` 改为 `const parts = splitLogMessage(message)`，删除旧正则；输出 token 与原 `split` 的视觉一致（`获得 2 个水` → 文本「获得 2 个」+ 水图标）。未改宿主框架文件。
+- **测试**：`src/server/log-elements.test.ts` 6 例——引号牌名不拆、`{{water}}元素`、`2 个水`、`3火`、`12 个水`、`、水元素、火`、`2 个水元素`、`土能量+火`、`水×2+火`、`水晶`/`2 个水晶` 不拆，并读源码断言不含 `(?<=`/`(?<!`（防止回归）。放在 server 目录是为复用现有 vitest include，函数本身不依赖 DOM。
+- **验证**：`pnpm --filter @bgx/seasons typecheck` / `build` / `test` → **1449 tests**（原 1443 + 6）全过；`pnpm --filter @bgx/web build` 通过，入口 `index-CYQrkF8k.js`（843.17 kB / gzip 344.51 kB）；构建产物 grep 无 `(?<=`/`(?<!`。SSR 冒烟 1938 次渲染全过，平均 **6.416ms** / p95 18.809ms（仍超默认 6ms，按既有做法 `SSR_BUDGET_MS=8` 放宽并回执实数，非本轮引入）。
+- **部署**：`scripts/deploy-local.sh` 2026-12-05 15:10:17 完成，`/healthz` OK、`/api/games` seasons 首位；`/var/www/bgx/index.html` 已引用 `index-CYQrkF8k.js`，`/bgx/` 与 `/bgx/m/5GS4aT2d` 均 200。
+- **台账**：`docs/games/seasons-feedback-triage.md` 新增自查 A4（已修复，待 iOS < 16.4 真机复核）。本条来自转述，没有 DB 反馈 id，故不占玩家反馈条目，统计仍 88。
+- **下次从哪继续**：T9.8（#94）、T9.12（#100）、T9.13（#102/#103 待裁定）；A4 的最终验收需要一台 iOS < 16.4 真机打开线上 `/bgx`。
