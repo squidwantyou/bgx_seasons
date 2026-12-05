@@ -83,6 +83,13 @@ export function ChoiceModal({ game, mySeat, onSend, paidSources = [], payTokens 
     target: '第 3/3 步 · 选择目标能量',
   };
   const allocTotal = ELEMENTS.reduce((sum, element) => sum + alloc[element], 0);
+  // #108/#109：元素分配时把已选元素实时画在标题右侧，不用等点完才看总数。
+  const branches = Array.isArray(options.branches)
+    ? (options.branches as { id: string; label?: string; enabled?: boolean }[])
+    : [];
+  const elementalBranch = kind === 'branch' && branches.length > 0
+    && branches.every((branch) => ELEMENTS.includes(branch.id as Element));
+  const showsAllocation = kind === 'element_alloc' || elementalBranch;
   const allocValid = allowPartial
     ? allocTotal >= Number(options.minAmount ?? 0) && allocTotal <= amount : allocTotal === amount;
 
@@ -275,11 +282,7 @@ export function ChoiceModal({ game, mySeat, onSend, paidSources = [], payTokens 
       </div>
     );
   } else if (kind === 'branch') {
-    const branches = Array.isArray(options.branches)
-      ? (options.branches as { id: string; label?: string; enabled?: boolean }[])
-      : [];
-    const elemental = branches.length > 0 && branches.every((branch) => ELEMENTS.includes(branch.id as Element));
-    body = elemental ? <div className="ss-alloc">
+    body = elementalBranch ? <div className="ss-alloc">
       <ElementAllocation value={alloc} onChange={setAlloc} amount={1}
         allowed={branches.filter((branch) => branch.enabled !== false).map((branch) => branch.id as Element)} />
       <button type="button" className="ss-button ss-button-primary" disabled={allocTotal !== 1}
@@ -335,7 +338,18 @@ export function ChoiceModal({ game, mySeat, onSend, paidSources = [], payTokens 
 
   return (
     <div className="ss-inline-choice" role="group" aria-label={title}>
-        <h3>{title}</h3>
+        <div className="ss-choice-head">
+          <h3>{title}</h3>
+          {showsAllocation && <div className={`ss-alloc-preview${allocTotal ? '' : ' is-empty'}`}
+            aria-label={`已选 ${allocTotal} 个元素`} aria-live="polite">
+            {allocTotal === 0
+              ? <span className="ss-alloc-preview-empty">已选元素会显示在这里</span>
+              : ELEMENTS.flatMap((element) => Array.from({ length: alloc[element] }, (_, index) =>
+                <img key={`${element}-${index}`} src={elementArt(element)}
+                  alt={`已选${ELEMENT_NAME[element]}元素 ${index + 1}`} title={ELEMENT_NAME[element]} />))}
+            {allocTotal > 0 && <span className="ss-alloc-preview-count">{allocTotal} / {amount}</span>}
+          </div>}
+        </div>
         {peeked && <div className="ss-choice-peek"><TableCard card={peeked} /><small>{nameOf(peeked)}</small></div>}
         {step && <p className="ss-choice-step">{STEP_LABEL[step] ?? step}</p>}
         {body}

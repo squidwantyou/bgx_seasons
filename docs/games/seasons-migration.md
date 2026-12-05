@@ -10,11 +10,11 @@
 
 | 项 | 值 |
 |---|---|
-| 当前阶段 | Phase 7：**94 卡正式牌 + 控制台模式已上线**（2026-12-04 22:00 合并 `Angel-develop 702bb3f` 控制台，12-05 04:05 修复 #99 后部署；`bgx.service` active；**1449 tests**；12-05 15:10 修复 A4 旧 iPhone Safari 白屏后部署；15:22 拆除宿主 submodule/镜像，根 `bgx_seasons` 成为唯一真版本；15:40 修复 #112–#117 并部署）。官方 50 + 魔法王国 20 + 命运之路 20 + Promo 4 = **94 张正式牌**，来自用户已验收的 `bgx_seasons/Angel-develop 7bb2333`（功能提交 `70d92c8`）。用户 11-26 起授权「有改动、验证通过就直接部署」 |
-| 当前任务 | 2026-12-05 15:40 完成反馈批次 #112–#118（`index-Cfu-PDjz.js`）：#113/#115 石碑/圣杯可从水之护符取元素、#117 仙女先于魔骰结算、#114 回合末选卡高亮与直接换选、#112 弹窗文字对比度；#116 已被 #118 撤回、#118 结案。下一项：T9.8（#94 多人认输，需先定义计分）、T9.2（#80 背景放大，未复现）、T9.12（#100 天命所归，未排期）、T9.13（#102/#103 激活标记离场重置，规则冲突待裁定）；需框架班的 T8.5/T8.6/T8.7/T8.2/T8.8；台账 #106–#110 仍未处理 |
+| 当前阶段 | Phase 7：**94 卡正式牌 + 控制台模式已上线**（2026-12-04 22:00 合并 `Angel-develop 702bb3f` 控制台，12-05 04:05 修复 #99 后部署；`bgx.service` active；**1449 tests**；12-05 15:10 修复 A4 旧 iPhone Safari 白屏后部署；15:22 拆除宿主 submodule/镜像，根 `bgx_seasons` 成为唯一真版本；15:40 修复 #112–#117 并部署；15:52 修复 #108/#109 并部署）。官方 50 + 魔法王国 20 + 命运之路 20 + Promo 4 = **94 张正式牌**，来自用户已验收的 `bgx_seasons/Angel-develop 7bb2333`（功能提交 `70d92c8`）。用户 11-26 起授权「有改动、验证通过就直接部署」 |
+| 当前任务 | 2026-12-05 15:52 完成反馈 #108/#109（`index-BQbjcQys.js`）：元素选择器数字可直接输入（聚焦全选、clamp 到单元素上限与本轮剩余）、标题行右侧实时预览已选元素与 `n / amount`。下一项：T9.8（#94 多人认输，需先定义计分）、T9.2（#80 背景放大，未复现）、T9.12（#100 天命所归，未排期）、T9.13（#102/#103 激活标记离场重置，规则冲突待裁定）；#106（卡上元素用掉后虚线消失）、#107（财富之手第二次减费提示）；需框架班的 T8.5/T8.6/T8.7/T8.2/T8.8/T8.9 |
 | 迷你版目标 | 3 个夜间时段（约 6 次运行）产出「2 人可完整打完一局」 |
 | 完整版目标 | 之后约 1 周：基础 50 卡全量 + ext1/ext2 + 打磨 |
-| 最后更新 | 2026-12-05 15:40 |
+| 最后更新 | 2026-12-05 15:52 |
 
 ## 1. 目标与边界
 
@@ -224,6 +224,7 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - [x] T9.14 自查 A4（2026-12-05 15:10 部署，入口 `index-CYQrkF8k.js`）：旧 iPhone Safari（iOS < 16.4）打开 `/bgx` 白屏。根因是 `LogPanel.tsx` 日志分词正则的 lookbehind，Safari 16.4 才支持；新增 `src/web/log-elements.ts` 的 `splitLogMessage()` 顺序匹配替代，`LogPanel.tsx` 改调用，测试 `src/server/log-elements.test.ts` 6 例。
 - [x] T9.15 自查 A5（2026-12-05 15:22 部署）：拆除宿主 `bgx_seasons` submodule/镜像遗留。宿主 `.gitmodules` 只留 `bgx_yatzy`，`git rm --cached bgx_seasons` 并删除工作树/`.git/modules`；`pnpm-workspace.yaml` 改 `../bgx_seasons`，构建/脚本/部署全部指向根仓库；部署把根包 dist/docs 复制到 `/opt/bgx/app/bgx_seasons` 并重建 app 内链接。根 `/home/squid/DSH_workspace/bgx_seasons` 是唯一真版本。
 - [x] T9.16 反馈 #112–#118（2026-12-05 15:40 部署，入口 `index-Cfu-PDjz.js`）：#113/#115 回合末「妖精石碑」「永恒圣杯」可从水之护符等 `reserve_slot` 卡取元素（`event-handlers.ts` 用 `spendableEnergyCount` 判断，`engine.ts` store 分支改走 `payElementSources`，旧客户端无 `paidSources` 时兜底自动选源，且拒绝把元素放回同一张牌）；#117 捣蛋魔骰先去仙女再 +2 水晶（0 水晶只偷 0，保留 #105 语义）；#114 回合末选卡 4px 金色描边 + 外发光，keep=1 时点第二张直接换选；#112 浅色弹窗来源文字改 `var(--ss-ink)`；#116 经 #118 撤回不修、#118 结案。1452 tests（新增 3 条），web build，smoke 1938 次（默认 6ms 下 6.64ms 失败，`SSR_BUDGET_MS=8` 通过，平均 6.385ms/p95 18.814ms），线上截图 `apps/web/shots/202612051540/`
+- [x] T9.17 反馈 #108/#109（2026-12-05 15:52 部署，入口 `index-BQbjcQys.js`）：`ElementAllocation.tsx` 把 `<output>` 换成 `<input class="ss-element-count" type="number" inputMode="numeric">`，聚焦即全选、输入立即 `Math.floor` 并 clamp 到 `min(caps[element] ?? amount, amount - 其他元素已选)`，空串按 0，`+/-` 行为不变；`score-controls.css`/`console.css` 同步样式并隐藏 number spinner（34×23px，控制台 40px）。`ChoiceModal.tsx` 标题与非元素分支拆开：标题行改 `.ss-choice-head` flex 行，`element_alloc` 与「分支选项全是元素」两种情形在标题右侧渲染 `.ss-alloc-preview`（`elementArt` 逐颗渲染已选 token + `n / amount`；空态「已选元素会显示在这里」），非元素分支（正常结算/重掷）不出现。Panel 徽章①与控制台元素行本身已有 token/总数回显，未重复加预览。1452 tests、typecheck、web build 通过；smoke 默认 6ms 下 6.23ms 失败、`SSR_BUDGET_MS=8` 通过（平均 6.715ms/p95 19.942ms，1938 次）；线上 `play` 截图 `apps/web/shots/202612051553/` 无 pageerror。
 - [ ] T8.9 **需框架班**：`apps/web/scripts/seasons-render-smoke.mjs` 的 SSR 6ms 预算连续多轮不达标（12-05 04:05 6.066ms、15:10 6.416ms、15:40 6.64ms；默认预算失败、`SSR_BUDGET_MS=8` 通过，p95 约 18.8ms）。需要框架班在机器空闲时隔离复测，决定是上调默认预算还是优化渲染；本班不擅自改框架脚本。
 - [ ] T8.5 **需框架班**：反馈 #77 卡池「官方卡组」应改「基础卡组」；文案在 `apps/web/src/pages/MatchPage.tsx:525`、`apps/server/src/matches.ts:306`，protocol 标签 `packages/protocol/src/games/seasons.ts:42,56` 可同步改（需用户确认命名）
 - [ ] T8.7 **需框架班**：反馈 #104 聊天框增加「半展开」常驻模式（右下角，同时能看最新 log 与最新发言）。现状只有收起/全展开两态，代码在 `apps/web/src/pages/MatchPage.tsx` + `apps/web/src/styles/chat-drawer.css`
@@ -903,3 +904,12 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - 验证：seasons **1452 tests**、`pnpm --filter @bgx/seasons build`、web build、smoke（`SSR_BUDGET_MS=8`：6.385ms/p95 18.814ms，1938 次渲染）；`deploy-local.sh` 15:40:30 完成，healthz OK，线上入口 `index-Cfu-PDjz.js`；截图 `apps/web/shots/202612051540/` 无 pageerror。
 - 台账：补 #112–#118 七条并回写部署哈希；当前 102 条（完成 39 / 已修复 45 / 部分 6 / 未处理 10 / 待确认 2）。首次部署后 `/api/progress` 仍把这 7 条列在「新收到」——补行时 #110 与 #112 之间留了空行，解析器把 7 行当成新表；删空行并回主表后于 15:43:41 重新同步 docs，线上 inbox 归零。
 - 下次：T9.8/T9.12/T9.13 与 #106–#110；SSR 6ms 预算仍未达标（本轮 6.64ms），需隔离复测后决定是改基线还是加预算。
+
+### 2026-12-05 15:52 · 反馈 #108/#109（元素选择器数字输入 + 标题右侧实时预览）
+
+- **#108 可直接输入**：`ElementAllocation.tsx` 原来的 `<output>` 只读数字，+/- 一次一个，选 7 个能量要点 14 下。改成 `type="number"` 的 `input`：`onFocus` 全选便于覆盖输入；`setTyped` 把空串当 0、负数/非数字 clamp 到 0、超过 `maxFor(element)` 截断。`maxFor` 同时受两个上限约束——`caps[element]`（单元素上限，如「最多 1 水」）与 `amount - 其他元素已选`（本轮总数），所以键入不会绕过规格。`+/-` 的 disabled 条件不变。
+- **#109 预览放标题右侧**：`ChoiceModal.tsx` 把标题从 `.ss-inline-choice` 的直接子元素换成 `.ss-choice-head`（`flex:1 1 100%` + `flex-wrap`），右侧条件渲染 `.ss-alloc-preview`：每颗已选元素一张 `elementArt` 小图，末尾 `n / amount`；一个都没选时显示虚框占位「已选元素会显示在这里」，`aria-live="polite"` 便于读屏。只在 `element_alloc` 与「分支选项恰好全是四种元素」时出现；正常结算/重掷这类非元素分支不占位。
+- 样式：`score-controls.css` 删掉 `.ss-element-stepper output`，新增 `.ss-element-count`（34×23、白底、1px `#819887`、tabular-nums、隐藏 webkit spinner）；`console.css` 同步 `.ss-console-elements` 下宽度 40px；`table.css` 新增 `.ss-choice-head`/`.ss-alloc-preview` 一族（虚线框、22px token、空态 11px 灰字）。
+- 验证：1452 tests、`pnpm --filter @bgx/seasons typecheck`、`build`、web build；SSR 冒烟 1938 次（默认 6ms 预算下 6.23ms 失败，沿用 `SSR_BUDGET_MS=8` 通过：平均 6.715ms / p95 19.942ms）；另用临时 SSR 探针确认三种分支的 DOM（`element_alloc` 出 input+预览、元素分支出预览、普通分支都不出），探针已删。`deploy-local.sh` 15:52:04 完成，healthz `{"ok":true}`，线上入口 `index-BQbjcQys.js`；`--only play` 截图 `apps/web/shots/202612051553/`（peak 544MB，无 pageerror）。
+- 台账：#108、#109 改「已修复」并写部署时间/哈希/改法。
+- 下次：T9.8/T9.12/T9.13 仍待裁定；#106（卡上元素用掉后虚线消失）、#107（财富之手第二次减费提示）是最明确的两条；SSR 6ms 预算连续多轮不达标，仍挂 T8.9。

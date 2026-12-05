@@ -33,7 +33,7 @@
 .ss-console-elements .ss-element-stepper { display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 0; padding: 0; }
 .ss-console-elements .ss-element-stepper img { width: 24px; height: 24px; flex: 0 0 24px; }
 .ss-console-elements .ss-element-stepper button { width: 25px; min-width: 25px; min-height: 30px; padding: 2px; }
-.ss-console-elements .ss-element-stepper output { min-width: 15px; text-align: center; font-variant-numeric: tabular-nums; }
+.ss-console-elements .ss-element-stepper .ss-element-count { width: 40px; min-width: 40px; height: 26px; text-align: center; font-variant-numeric: tabular-nums; }
 .ss-console-hand { width: min(1120px, calc(100dvw - 24px)); height: min(800px, calc(100dvh - 24px)); }
 .ss-console-catalog { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 0; flex: 1; overflow: hidden; }
 .ss-console-selected { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-right: 1px solid #d4dfdc; background: #edf3f0; }

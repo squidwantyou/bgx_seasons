@@ -19,7 +19,13 @@
 .ss-element-stepper img { width: 28px; height: 28px; object-fit: contain; margin-right: 2px; }
 .ss-element-stepper button { display: grid; place-items: center; width: 23px; height: 23px; padding: 0; border: 1px solid #819887; background: #fff; color: #254c36; border-radius: 3px; }
 .ss-element-stepper button:disabled { opacity: .4; }
-.ss-element-stepper output { width: 20px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ss-element-count {
+  width: 34px; height: 23px; padding: 0 2px; text-align: center; font-size: 13px;
+  font-variant-numeric: tabular-nums; color: #254c36; background: #fff;
+  border: 1px solid #819887; border-radius: 3px; appearance: textfield; -moz-appearance: textfield;
+}
+.ss-element-count::-webkit-outer-spin-button, .ss-element-count::-webkit-inner-spin-button { margin: 0; appearance: none; }
+.ss-element-count:focus { outline: 2px solid #4d7a5c; outline-offset: 1px; }
 .ss-log-element { display: inline-block; width: 19px; height: 19px; object-fit: contain; vertical-align: middle; margin: 0 1px; }
 .ss-stored-picker { display: flex; flex-wrap: wrap; gap: 7px; }
 .ss-first-player {

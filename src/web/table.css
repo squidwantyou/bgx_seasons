@@ -103,6 +103,13 @@
 .ss-log li { padding: 6px 0; border-bottom: 1px solid #d5dece; overflow-wrap: anywhere; }
 .ss-inline-choice { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; width: 100%; min-width: 0; }
 .ss-inline-choice h3 { font-size: 12px; margin: 0; flex-basis: 100%; }
+.ss-choice-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; min-width: 0; }
+.ss-choice-head h3 { flex: 0 1 auto; margin: 0; }
+.ss-alloc-preview { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 3px; min-height: 26px; padding: 1px 7px; border: 1px dashed #8fa08a; border-radius: 4px; background: #f3f7ee; }
+.ss-alloc-preview img { width: 22px; height: 22px; object-fit: contain; }
+.ss-alloc-preview.is-empty { border-style: dotted; }
+.ss-alloc-preview-empty { font-size: 11px; line-height: 22px; color: #6a7a66; }
+.ss-alloc-preview-count { margin-left: 3px; font-size: 12px; font-variant-numeric: tabular-nums; color: #35503e; }
 .ss-choice-cards, .ss-choice-row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .ss-choice-cards > .ss-card-wrap, .ss-choice-preview > .ss-card-wrap { width: 75px; }
 .ss-choice-card-group { flex: 1 1 180px; min-width: 0; align-self: stretch; }
