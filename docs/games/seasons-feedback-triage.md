@@ -115,7 +115,6 @@
 | 108 | 2026/12/4 17:31:05 | 建议 | 元素选择器 +/− 中间的数字可直接输入，并在下方实时预览已选元素 | 未处理 | 落点：`src/web/ElementAllocation.tsx`（数字改 input + onChange 校验 0..max），预览用 `elementArt` 渲染已选 token。 |
 | 109 | 2026/12/4 17:33:20 | 建议 | 上述输入的预览应放在提示文字右侧（上方），而不是下方 | 未处理 | 与 #108 同批；`ElementAllocation` 的 layout 改 flex row，预览紧跟标题。 |
 | 110 | 2026/12/4 17:36:02 | 建议 | 同时影响手牌与场上的效果，操作界面要把手牌与场上卡牌分区标注 | 未处理 | 落点：`src/web/ChoiceModal.tsx` 的 `card_pick` 分支按来源分组（`card.zone === 'hand' | 'played'` 或 view 中位置判断），加小标题「手牌」「场上」。 |
-
 | 112 | 2026/12/5 14:26:01 | 建议 | 水之护符选元素时文字白色难读，应改黑 | 已修复 | 2026-12-05 15:40 部署（入口 `index-Cfu-PDjz.js`）：`replay-payment.css` 增加 `.ss-choice-row .ss-source-pool small { color: var(--ss-ink) }`，仅改弹窗内浅色面板，深色回放条仍用白字。 |
 | 113 | 2026/12/5 14:27:24 | 有问题 | 回合末「永恒圣杯」不允许从水之护符取元素 | 已修复 | 2026-12-05 15:40 部署（入口 `index-Cfu-PDjz.js`）：`event-handlers.ts` 的 `chalice_of_eternity` 改用 `spendableEnergyCount` 判断可支付能量；`engine.ts` 的 `chalice_of_eternity_store` 走 `payElementSources`，支持 `source:'card'` 并校验不能放回同一张牌；旧客户端无 `paidSources` 时优先储备、储备没有该元素才自动取第一张可用卡。新增 2 条引擎测试。 |
 | 114 | 2026/12/5 14:29:42 | 建议 | 回合末选中卡牌高亮不明显，改选需先取消 | 已修复 | 2026-12-05 15:40 部署（入口 `index-Cfu-PDjz.js`）：`styles.css` 的 `.ss-card-wrap.ss-card-selected` 改 4px 金色描边 + 外发光 + 轻微放大；`ChoiceModal.tsx` 的 `toggleCard` 在 `keep === 1` 时点第二张直接换选，不再要求先取消。 |
