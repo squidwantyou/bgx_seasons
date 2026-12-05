@@ -924,3 +924,4 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - 部署：`deploy-local.sh` **23:07:30** 完成，healthz `{"ok":true}`，线上入口 **`index-C6Z8Q8fC.js`**；线上 JS 含「当前仍需支付：」且「已减免」0 次；`/api/progress` totals `{"done":105,"partial":9,"todo":8,"rejected":1,"moved":2,"other":2}`。部署前两条 active 局（`T80L8B6o` 最后动作 14:40、`r98DMTmE` 13:47）已闲置 8h+，按陈旧局处理。
 - 台账：#106、#107 改「已修复」并写部署时间/哈希/改法；统计改为 **已修复 47、未处理 8**（102 条不变）。
 - 下次：T9.8/T9.12/T9.13 仍需裁定；剩余未处理里 #110（手牌/场上分区）、#6/#8/#9/#10/#11、#37/#45/#77/#80/#87/#94、#100/#102 各按台账；SSR 6ms 预算仍挂 T8.9。
+- 23:10:50 二次 `deploy-local.sh`（仅同步 docs）：首次 23:07:30 部署时 #106/#107 的台账回写还没发生，`/api/progress` 仍把两条列为「未处理」（done 105 / todo 8）；补跑后线上 #106/#107 = 已修复，totals done 107 / partial 9 / todo 6，inbox 0，入口仍 `index-C6Z8Q8fC.js`。教训同 15:40：台账回写必须在部署前完成，否则要补一次 docs 同步。
