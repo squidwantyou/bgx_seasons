@@ -576,8 +576,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
       const flex = game.pendingChoice.options.flexible as { maxPerType: number } | undefined;
       return { amount, maxAmount: Number(game.pendingChoice.options.maxAmount ?? amount),
         maxPerType: flex?.maxPerType ?? amount,
-        reserveOnly: game.pendingChoice.options.reserveOnly === true ||
-          ['fairy_monolith_store', 'chalice_of_eternity_store'].includes(game.pendingChoice.key),
+        reserveOnly: game.pendingChoice.options.reserveOnly === true,
         perType: game.pendingChoice.options.maxPerElement as Partial<Record<Element, number>> | undefined,
         earthWild: winterStaff && game.pendingChoice.key === 'raven_payment',
         kind: game.pendingChoice.kind === 'element_pick' && !(winterStaff &&
@@ -662,7 +661,6 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
     if (
       actionPayment.length < paymentRequirement.maxAmount &&
       (paymentRequirement.kind !== 'same' || !actionPayment.length || source.element === actionPayment[0]!.element) &&
-      (!['fairy_monolith_store', 'chalice_of_eternity_store'].includes(game.pendingChoice?.key ?? '') || source.source === 'reserve') &&
       (game.pendingChoice?.kind === 'energy_swap' ||
         sourceCount(me, source.element, actionPayment, source.cardUid ?? 0) > 0) &&
       (paymentRequirement.earthWild && paymentRequirement.perType
@@ -1293,8 +1291,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                   payment={player.seat === mySeat ? actionPayment : []}
                    paying={player.seat === mySeat && !!paymentRequirement}
                   onSource={toggleActionPayment}
-                  reserveOnly={!!paymentRequirement?.reserveOnly ||
-                    ['fairy_monolith_store', 'chalice_of_eternity_store'].includes(game.pendingChoice?.key ?? '')}
+                  reserveOnly={!!paymentRequirement?.reserveOnly}
                 />
                 <div className="ss-player-field">
                    {player.seat === mySeat ? actionBar : null}

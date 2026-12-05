@@ -89,7 +89,8 @@ export function ChoiceModal({ game, mySeat, onSend, paidSources = [], payTokens 
   const toggleCard = (uid: number) => {
     setSelectedCards((current) => {
       if (current.includes(uid)) return current.filter((item) => item !== uid);
-      if (current.length >= keep) return current;
+      // #114：单选时再点另一张直接换选，不必先取消。
+      if (current.length >= keep) return keep === 1 ? [uid] : current;
       return [...current, uid];
     });
   };

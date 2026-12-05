@@ -6,6 +6,8 @@
 .ss-summon-options .ss-slot[aria-pressed="true"] { outline: 2px solid #f1ce63; }
 .ss-source-pool { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 8px; border-left: 1px solid #ffffff38; }
 .ss-source-pool small { color: #fff; font-size: 12px; }
+/* #112：弹窗选元素时卡上来源标签在浅色面板上要可读。 */
+.ss-choice-row .ss-source-pool small { color: var(--ss-ink); }
 .ss-replay-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; max-width: 100%; }
 .ss-replay-bar .ss-op-action { display: inline-flex; align-items: center; gap: 5px; }
 .ss-replay-bar select { max-width: 100%; min-width: 0; height: 30px; color: #fff; background: #222b24; border: 1px solid #a2afa5; border-radius: 4px; padding: 0 5px; font-size: 12px; }

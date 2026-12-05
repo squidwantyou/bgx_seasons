@@ -438,9 +438,12 @@ body.bgx-fullbleed .match-page {
 }
 
 .ss-card-wrap.ss-card-selected {
-  outline: 3px solid #efbf39;
-  outline-offset: 2px;
-  transform: translateY(-2px);
+  outline: 4px solid #ffb300;
+  outline-offset: 3px;
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 0 0 2px #fff4c2, 0 0 16px 6px rgba(255, 179, 0, 0.75);
+  position: relative;
+  z-index: 2;
 }
 
 .ss-card-used,

@@ -1456,6 +1456,29 @@ describe('extension continuations and source boundaries', () => {
     expect(state.players[0]!.energies.earth).toBe(earth + 1);
     expect(state.players[0]!.played.find((c) => c.i === 51)?.stored).toEqual({});
   });
+  it('Monolith and Chalice can store a token taken from the Water Amulet (#113/#115)', () => {
+    for (const [storeCard, key] of [[53, 'fairy_monolith_store'], [77, 'chalice_of_eternity_store']] as const) {
+      let state = ready([ref(storeCard), { ...ref(4), stored: { water: 1 } }]);
+      state.players[0]!.energies = { water: 0, air: 0, fire: 0, earth: 0 };
+      state = endRound(state);
+      if (state.pendingChoice?.key === 'round_end_order') state = choose(state, { uid: ref(storeCard).u });
+      expect(state.pendingChoice?.key).toBe(key);
+      state = choose(state, { element: 'water',
+        paidSources: [{ source: 'card', cardUid: ref(4).u, element: 'water', slot: 0 }] });
+      expect(state.players[0]!.played.find((card) => card.i === 4)?.stored?.water ?? 0).toBe(0);
+      expect(state.players[0]!.played.find((card) => card.i === storeCard)?.stored).toEqual({ water: 1 });
+    }
+  });
+  it('Monolith still accepts a legacy choice without paidSources from the Water Amulet', () => {
+    let state = ready([ref(53), { ...ref(4), stored: { fire: 1 } }]);
+    state.players[0]!.energies = { water: 0, air: 0, fire: 0, earth: 0 };
+    state = endRound(state);
+    if (state.pendingChoice?.key === 'round_end_order') state = choose(state, { uid: ref(53).u });
+    expect(state.pendingChoice?.key).toBe('fairy_monolith_store');
+    state = choose(state, { element: 'fire' });
+    expect(state.players[0]!.played.find((card) => card.i === 4)?.stored?.fire ?? 0).toBe(0);
+    expect(state.players[0]!.played.find((card) => card.i === 53)?.stored).toEqual({ fire: 1 });
+  });
   it('Monolith stores reserve only, returns a selected subset, rejects phantom tokens', () => {
     let state = ready([ref(53)]);
     state = endRound(state);

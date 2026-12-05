@@ -1,7 +1,6 @@
 import type { SeasonsCardDef } from '@bgx/seasons/protocol/seasons';
 import type { CardInstance, SeasonsPlayerState, SeasonsState } from '../engine.js';
 import { cardById } from './registry.js';
-import { energySum } from '../rules/play.js';
 import { printedCardType, spendableEnergyCount } from '../rules/state.js';
 import { ELEMENTS } from '@bgx/seasons/protocol/seasons';
 
@@ -168,9 +167,9 @@ export const TURN_END_HANDLERS: Readonly<Record<string, TurnEndHandler>> = {
       ? { crystals: 3, log: '没有手牌' }
       : {},
 
-  /** 53 仙女巨石：回合末可选把储备区 1 个能量放到牌上。 */
+  /** 53 仙女巨石：回合末可选把 1 个可支付能量放到牌上（储备或水之护符等卡上能量，#115）。 */
   fairy_monolith: (context, card) => {
-    if (energySum(context.me.energies) === 0) return {};
+    if (ELEMENTS.every((element) => spendableEnergyCount(context.me, element) === 0)) return {};
     return {
       pending: {
         kind: 'element_pick',
@@ -186,9 +185,9 @@ export const TURN_END_HANDLERS: Readonly<Record<string, TurnEndHandler>> = {
     };
   },
 
-  /** 77 永恒圣杯：回合末可选把 1 个储备能量存到杯上。 */
+  /** 77 永恒圣杯：回合末可选把 1 个可支付能量存到杯上（储备或水之护符等卡上能量，#113）。 */
   chalice_of_eternity: (context, card) => {
-    if (energySum(context.me.energies) === 0) return {};
+    if (ELEMENTS.every((element) => spendableEnergyCount(context.me, element) === 0)) return {};
     return {
       pending: {
         kind: 'element_pick',

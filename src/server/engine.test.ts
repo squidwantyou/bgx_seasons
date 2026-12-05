@@ -4819,6 +4819,19 @@ describe('seasons die of malice', () => {
     expect(stopped.players[0]!.crystals).toBe(before);
   });
 
+  it('盗窃妖精先于魔骰 +2 结算：水晶为 0 时只能偷 0（#117）', () => {
+    const fairy = BASE_CARDS.find((card) => card.nameZh === '盗窃妖精')!;
+    const base = withMalice();
+    const state = { ...base, players: base.players.map((player, seat) =>
+      seat === 0 ? { ...player, crystals: 0 }
+        : { ...player, played: [{ i: fairy.id, u: 9300 }] }) };
+    const fairyBefore = state.players[1]!.crystals;
+    const picked = apply(state, 0, { type: 'draft-dice', dieIndex: 0 });
+    const allPicked = apply(picked, 1, { type: 'draft-dice', dieIndex: 1 });
+    const resolved = apply(allPicked, 0, { type: 'resolve-choice', choice: { id: 'alternative' } });
+    expect(resolved.players[1]!.crystals).toBe(fairyBefore + 1);
+    expect(resolved.log.some((entry) => entry.msg.includes('盗窃妖精') && entry.msg.includes('支付 0 水晶'))).toBe(true);
+  });
   it('选重掷：水晶 +2 且按新骰面结算奖励', () => {
     const state = withMalice();
     const picked = apply(state, 0, { type: 'draft-dice', dieIndex: 0 });

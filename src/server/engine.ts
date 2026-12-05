@@ -66,7 +66,7 @@ import {
   resolveCost,
 } from './rules/play.js';
 import { randIntAt, shuffleWithSeed } from './rules/random.js';
-import { activeShields, actualReserveCount, actualReserveTotal, crystalBonus, crystalGainText, crystalsAfterGain, drawOne, drawToHand, energyLogText, gainCrystals, logCardDiscard, logCardsKept, patchPlayer, logPlayerChanges, logMissingPlayerChanges, logPublicMarks, playerLogName, printedCardType, pushLog, removeRuntimeTwists, resolveLog, seatName, winterStaffActive } from './rules/state.js';
+import { activeShields, actualReserveCount, actualReserveTotal, crystalBonus, crystalGainText, crystalsAfterGain, drawOne, drawToHand, energyLogText, gainCrystals, logCardDiscard, logCardsKept, patchPlayer, logPlayerChanges, logMissingPlayerChanges, logPublicMarks, playerLogName, printedCardType, pushLog, removeRuntimeTwists, resolveLog, seatName, storedEnergyIsUsable, winterStaffActive } from './rules/state.js';
 import { parseCardList, parseElementAlloc } from './rules/choice.js';
 import { DICE_BY_ELEMENT } from './rules/dice.js';
 import { canUndo, reduceWithUndo } from './rules/undo.js';
@@ -3419,19 +3419,32 @@ function resolveExtensionChoice(
   if (pending.key === 'fairy_monolith_store' || pending.key === 'chalice_of_eternity_store') {
     if ((choice === null || id === 'skip') && options.optional === true) return done(clear());
     const element = (typeof choice === 'string' ? choice : record.element) as Element;
-    if (!ELEMENTS.includes(element) || me.energies[element] < 1) return fail('energy_low', '请选择储备中的能量');
+    if (!ELEMENTS.includes(element)) return fail('invalid_choice', '请选择能量');
+    // #113/#115：储备或水之护符等卡上能量都可作为来源；旧客户端未带 paidSources 时优先储备，
+    // 储备没有该元素但卡上有，则自动取第一张可用卡。
+    let sources: SeasonsElementSource[];
     if (Array.isArray(record.paidSources)) {
-      const sources = record.paidSources as SeasonsElementSource[];
-      if (sources.length !== 1 || sources[0]?.source !== 'reserve' || sources[0]?.element !== element) {
-        return fail('invalid_source', '只能选择实际储备区中的一个元素');
+      sources = record.paidSources as SeasonsElementSource[];
+      if (sources.length !== 1 || sources[0]?.element !== element) {
+        return fail('invalid_source', '请选择 1 个实际存在的能量');
       }
-      const payment = payElementSources(me, { water: 0, air: 0, earth: 0, fire: 0, crystal: 0, [element]: 1 },
-        sources, undefined, false);
-      if (!payment.ok) return fail(payment.code, payment.message);
+    } else if (me.energies[element] > 0) {
+      sources = [{ element, source: 'reserve' }];
+    } else {
+      const card = me.played.find((item) => (item.stored?.[element] ?? 0) > 0 &&
+        item.u !== sourceUid && storedEnergyIsUsable(me, item));
+      if (!card) return fail('energy_low', '请选择实际存在的能量');
+      sources = [{ element, source: 'card', cardUid: card.u }];
     }
-    let next = patchPlayer(clear(), seat, (player) => ({
-      energies: { ...player.energies, [element]: player.energies[element] - 1 },
-      played: player.played.map((card) => card.u === sourceUid
+    if (sources[0]?.source === 'card' && sources[0].cardUid === sourceUid) {
+      return fail('invalid_source', '不能把牌上的能量放回同一张牌');
+    }
+    const payment = payElementSources(me, { water: 0, air: 0, earth: 0, fire: 0, crystal: 0, [element]: 1 },
+      sources, undefined, false);
+    if (!payment.ok) return fail(payment.code, payment.message);
+    const next = patchPlayer(clear(), seat, () => ({
+      ...payment.player,
+      played: payment.player.played.map((card) => card.u === sourceUid
         ? { ...card, stored: { ...card.stored, [element]: (card.stored?.[element] ?? 0) + 1 } } : card),
     }));
     return done(next);
@@ -4253,7 +4266,6 @@ function resolveBranch(
       season: { ...season, dice },
       pendingChoice: null,
     };
-    next = gainCrystals(next, seat, crystals, '捣蛋魔骰');
     next = {
       ...next,
       log: pushLog(
@@ -4262,8 +4274,10 @@ function resolveBranch(
         `${seatName(seat)} 使用「捣蛋魔骰」：重掷骰子（${face.pip} 点）`,
       ),
     };
+    // #117：仙女（盗窃妖精）的偷取先于魔骰的 +水晶结算；此时水晶为 0 就只能偷 0。
     // 齿轮效果同样算「对手行动」，盗窃妖精要能偷取（#105）。
     next = applyThievingFairies(next, seat, '使用「捣蛋魔骰」');
+    next = gainCrystals(next, seat, crystals, '捣蛋魔骰');
     if (remaining > 0 && reroll) {
       const choice = maliceChoice(reroll, remaining);
       return { ok: true, state: { ...next, pendingChoice: choice ? { ...choice, choosingSeat: seat } : null }, events: [] };
