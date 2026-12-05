@@ -16,7 +16,7 @@
 
 ## 怎么跑
 
-在 BGX 主仓（`boardgamex`）里本仓库挂载为 submodule `bgx_seasons/`，并由 `pnpm-workspace.yaml` 列为 workspace 成员，所以：
+本仓库就是四季物语的唯一真版本，与 BGX 主仓 `boardgamex` 并列存放（`DSH_workspace/bgx_seasons`）。宿主通过 `pnpm-workspace.yaml` 的 `../bgx_seasons` 把它作为外部 workspace 包消费；不再有 submodule、镜像或宿主内副本。所以：
 
 ```bash
 # 在 boardgamex 根目录

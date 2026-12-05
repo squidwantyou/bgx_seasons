@@ -10,11 +10,11 @@
 
 | 项 | 值 |
 |---|---|
-| 当前阶段 | Phase 7：**94 卡正式牌 + 控制台模式已上线**（2026-12-04 22:00 合并 `Angel-develop 702bb3f` 控制台，12-05 04:05 修复 #99 后部署；`bgx.service` active；**1449 tests**；12-05 15:10 修复 A4 旧 iPhone Safari 白屏后部署）。官方 50 + 魔法王国 20 + 命运之路 20 + Promo 4 = **94 张正式牌**，来自用户已验收的 `bgx_seasons/Angel-develop 7bb2333`（功能提交 `70d92c8`）。用户 11-26 起授权「有改动、验证通过就直接部署」 |
-| 当前任务 | 2026-12-05 15:10 修复自查 A4（旧 iPhone Safari 打不开 `/bgx`）并部署。下一项：T9.8（#94 多人认输，需先定义计分）、T9.2（#80 背景放大，未复现）、T9.12（#100 天命所归，未排期）、T9.13（#102/#103 激活标记离场重置，规则冲突待裁定）；需框架班的 T8.5/T8.6/T8.7/T8.2/T8.8 |
+| 当前阶段 | Phase 7：**94 卡正式牌 + 控制台模式已上线**（2026-12-04 22:00 合并 `Angel-develop 702bb3f` 控制台，12-05 04:05 修复 #99 后部署；`bgx.service` active；**1449 tests**；12-05 15:10 修复 A4 旧 iPhone Safari 白屏后部署；15:22 拆除宿主 submodule/镜像，根 `bgx_seasons` 成为唯一真版本）。官方 50 + 魔法王国 20 + 命运之路 20 + Promo 4 = **94 张正式牌**，来自用户已验收的 `bgx_seasons/Angel-develop 7bb2333`（功能提交 `70d92c8`）。用户 11-26 起授权「有改动、验证通过就直接部署」 |
+| 当前任务 | 2026-12-05 15:22 完成 A5：宿主不再有 `bgx_seasons` submodule/镜像，workspace 用 `../bgx_seasons`，部署改为复制根包 dist/docs 并重建 app 内链接。下一项：T9.8（#94 多人认输，需先定义计分）、T9.2（#80 背景放大，未复现）、T9.12（#100 天命所归，未排期）、T9.13（#102/#103 激活标记离场重置，规则冲突待裁定）；需框架班的 T8.5/T8.6/T8.7/T8.2/T8.8 |
 | 迷你版目标 | 3 个夜间时段（约 6 次运行）产出「2 人可完整打完一局」 |
 | 完整版目标 | 之后约 1 周：基础 50 卡全量 + ext1/ext2 + 打磨 |
-| 最后更新 | 2026-12-05 15:10 |
+| 最后更新 | 2026-12-05 15:22 |
 
 ## 1. 目标与边界
 
@@ -222,6 +222,7 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - [ ] T9.12 反馈 #100：新模式「天命所归」——跳过轮抽直接 9 张开局，可弃牌一次（引擎 + 房间选项；未获排期）
 - [ ] T9.13 反馈 #102/#103：已激活齿轮牌离场后是否重置激活标记（含元素标记）。**待确认**：#72 依 BGA 规格把激活标记记在卡牌行、只在回合推进清 0；这两条要求离场即清。需核对权威规则并请用户裁定，裁定前不改规则、不按反馈文字扫描卡表
 - [x] T9.14 自查 A4（2026-12-05 15:10 部署，入口 `index-CYQrkF8k.js`）：旧 iPhone Safari（iOS < 16.4）打开 `/bgx` 白屏。根因是 `LogPanel.tsx` 日志分词正则的 lookbehind，Safari 16.4 才支持；新增 `src/web/log-elements.ts` 的 `splitLogMessage()` 顺序匹配替代，`LogPanel.tsx` 改调用，测试 `src/server/log-elements.test.ts` 6 例。
+- [x] T9.15 自查 A5（2026-12-05 15:22 部署）：拆除宿主 `bgx_seasons` submodule/镜像遗留。宿主 `.gitmodules` 只留 `bgx_yatzy`，`git rm --cached bgx_seasons` 并删除工作树/`.git/modules`；`pnpm-workspace.yaml` 改 `../bgx_seasons`，构建/脚本/部署全部指向根仓库；部署把根包 dist/docs 复制到 `/opt/bgx/app/bgx_seasons` 并重建 app 内链接。根 `/home/squid/DSH_workspace/bgx_seasons` 是唯一真版本。
 - [ ] T8.5 **需框架班**：反馈 #77 卡池「官方卡组」应改「基础卡组」；文案在 `apps/web/src/pages/MatchPage.tsx:525`、`apps/server/src/matches.ts:306`，protocol 标签 `packages/protocol/src/games/seasons.ts:42,56` 可同步改（需用户确认命名）
 - [ ] T8.7 **需框架班**：反馈 #104 聊天框增加「半展开」常驻模式（右下角，同时能看最新 log 与最新发言）。现状只有收起/全展开两态，代码在 `apps/web/src/pages/MatchPage.tsx` + `apps/web/src/styles/chat-drawer.css`
 - [ ] T8.6 **需框架班**：反馈 #87 增加「暂离」状态（他人可见「xx 暂时离开」，任意操作解除），或并入聊天快捷用语
@@ -881,3 +882,12 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - **部署**：`scripts/deploy-local.sh` 2026-12-05 15:10:17 完成，`/healthz` OK、`/api/games` seasons 首位；`/var/www/bgx/index.html` 已引用 `index-CYQrkF8k.js`，`/bgx/` 与 `/bgx/m/5GS4aT2d` 均 200。
 - **台账**：`docs/games/seasons-feedback-triage.md` 新增自查 A4（已修复，待 iOS < 16.4 真机复核）。本条来自转述，没有 DB 反馈 id，故不占玩家反馈条目，统计仍 88。
 - **下次从哪继续**：T9.8（#94）、T9.12（#100）、T9.13（#102/#103 待裁定）；A4 的最终验收需要一台 iOS < 16.4 真机打开线上 `/bgx`。
+
+### 2026-12-05 15:22 · 自查 A5：拆除宿主 submodule/镜像，根 `bgx_seasons` 成为唯一真版本
+
+- **为什么**：用户 m00422 再次强调「`bgx_seasons` 就是维护中的真版本，不是镜像；之前当镜像是历史原因，把这个历史遗毒去掉」。宿主仍保留 submodule gitlink、`.gitmodules` 条目、`boardgamex/bgx_seasons` 工作树，构建也实际读它，导致每次改插件都要前滚指针，和用户认知相反。
+- **改动**：宿主 `git rm --cached bgx_seasons`，删除 `boardgamex/bgx_seasons` 与 `.git/modules/bgx_seasons`；`.gitmodules` 只保留 `bgx_yatzy`；`pnpm-workspace.yaml` 改 `../bgx_seasons`。`apps/web/vite.config.ts` 改读 `../../../bgx_seasons/src` 并把 `server.fs.allow` 放宽到 `../../..`；`apps/server/src/progress.ts` 优先读部署目录 `bgx_seasons/`，源码目录回退 `../bgx_seasons/`；`scripts/feedback-paths.mjs` 默认 `../bgx_seasons`；各 `apps/{server,web}/scripts/*`、根 `scripts/*` 的相对路径加一层；删除已无引用的 `scripts/feedback-mirror.test.mjs`；`scripts/deploy-local.sh` 把根包 `dist`/`docs`/`package.json` 复制到 `/opt/bgx/app/bgx_seasons`，并重建 app 内 `@bgx/game-kit`、`@bgx/protocol`、`zod`、`apps/*/@bgx/seasons` 链接。
+- **验证**：`pnpm install` 正常生成外部 workspace 链接（`apps/web/node_modules/@bgx/seasons -> /home/squid/DSH_workspace/bgx_seasons`）；`pnpm --filter @bgx/seasons typecheck/test/build` 通过（**1449 tests**）；`@bgx/protocol`/`game-kit`/`server` build 通过，server **94 tests**；`@bgx/web build` 通过，入口仍 `index-CYQrkF8k.js`；SSR 冒烟 1938 次全过，平均 **6.594ms** / p95 19.192ms（仍超默认 6ms，按既有做法 `SSR_BUDGET_MS=8` 放宽并回执实数）。部署 15:22:30，`/healthz` OK、`/api/games` seasons 首位；`/api/progress` 正常；以 `bgx` 用户从 `/opt/bgx/app/apps/server` 导入 `@bgx/seasons/server` 解析到 `/opt/bgx/app/bgx_seasons/dist/server/index.js`，服务进程 active。
+- **部署/运维**：cron 的 `SEASONS_REPO` 改 `/home/squid/DSH_workspace/bgx_seasons`；`/opt/bgx/app/bgx_seasons/src` 已不存在，运行时只依赖 app 内 dist/docs 与重建链接，不依赖 `/home/squid`（`ProtectHome=true` 不受影响）。
+- **台账**：新增自查 A5（完成）；头部改为 A1–A5。
+- **下次从哪继续**：A5 已上线；A4 仍待 iOS < 16.4 真机复核；其余 T9.8/T9.12/T9.13 不变。
