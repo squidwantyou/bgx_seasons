@@ -231,11 +231,11 @@ describe('seasons setup', () => {
     expect(diceOf(4)).toBe(5);
   });
 
-  it('3 人局不能认输，终局名次按分数并列', () => {
+  it('3 人局轮抽阶段不能认输，终局名次按分数并列', () => {
     const state = seasons.setup(3, seasonsDefaultOptions, createRng('three-end'));
     const resign = seasons.reduce(state, 0, { type: 'resign' }, ctx);
     expect(resign.ok).toBe(false);
-    if (!resign.ok) expect(resign.code).toBe('resign_not_allowed');
+    if (!resign.ok) expect(resign.code).toBe('resign_not_now');
     expect(seasons.resignable(state, 0)).toBe(false);
 
     const ended: SeasonsState = {
@@ -536,19 +536,109 @@ describe('seasons resign', () => {
     if (!after.ok) expect(after.code).toBe('game_over');
   });
 
-  it('3 人局不能认输', () => {
-    const state = setup();
-    const three: SeasonsState = {
-      ...state,
-      players: [
-        ...state.players,
-        { ...state.players[1]!, seat: 2 },
-      ],
+  /** 3 人局进入行动阶段（首位玩家骰面奖励已结算完毕）。 */
+  function resignPlay(seed = 'three-resign'): SeasonsState {
+    let next = actionPhaseForSeats(3, seed);
+    next = finishDiceDraw(next);
+    for (let guard = 0; guard < 20 && next.pendingChoice; guard += 1) {
+      const pending = next.pendingChoice;
+      const options = pending.options as Record<string, unknown>;
+      const choice =
+        pending.kind === 'branch'
+          ? (options.branches as { id: string }[])[0]?.id
+          : pending.kind === 'card_pick' || pending.kind === 'card_list'
+            ? (next.pendingCards?.[0]?.u !== undefined ? [next.pendingCards[0]!.u] : [])
+            : pending.kind === 'element'
+              ? 'water'
+              : 'normal';
+      next = apply(next, pending.choosingSeat, { type: 'resolve-choice', choice });
+    }
+    return next;
+  }
+
+  it('3 人局非当前回合玩家可认输，其余玩家继续对局', () => {
+    const state = resignPlay();
+    expect(state.phase).toBe('play');
+    expect(state.turnOwner).toBe(0);
+    expect(seasons.resignable(state, 1)).toBe(true);
+
+    const result = seasons.reduce(state, 1, { type: 'resign' }, ctx);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const next = result.state;
+    expect(next.phase).toBe('play');
+    expect(next.turnOwner).toBe(0);
+    expect(next.resignedSeats).toEqual([1]);
+    expect(next.players[1]?.played).toEqual([]);
+    expect(next.players[1]?.hand).toEqual([]);
+    expect(next.players[1]?.crystals).toBe(0);
+    expect(next.pickedThisSeason).toContain(1);
+    expect(seasons.resignable(next, 1)).toBe(false);
+    expect(seasons.view(next, 1, true).players[1]?.resigned).toBe(true);
+    expect(seasons.view(next, 1, true).myTurn).toBe(false);
+
+    // 认输者不能再操作，其他人不受影响。
+    const blocked = seasons.reduce(next, 1, { type: 'end-turn' }, ctx);
+    expect(blocked.ok).toBe(false);
+    if (!blocked.ok) expect(blocked.code).toBe('resigned');
+    const stillPlaying = seasons.view(next, 0, true);
+    expect(stillPlaying.myTurn).toBe(true);
+    expect(stillPlaying.playerCount).toBe(3);
+    expect(stillPlaying.resignedSeats).toEqual([1]);
+  });
+
+  it('3 人局当前回合玩家认输，回合跳到下一位未认输玩家', () => {
+    const state = resignPlay();
+    expect(state.turnOwner).toBe(0);
+    const result = seasons.reduce(state, 0, { type: 'resign' }, ctx);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.state.phase).toBe('play');
+    // 座位 1 未认输时仍应轮到 1；本局除 0 外无人认输。
+    expect(result.state.turnOwner).toBe(1);
+  });
+
+  it('3 人局连续认输至只剩一人时终局，最后存活者获胜', () => {
+    const state = resignPlay();
+    const oneOut = seasons.reduce(state, 1, { type: 'resign' }, ctx);
+    expect(oneOut.ok).toBe(true);
+    if (!oneOut.ok) return;
+    const second = seasons.reduce(oneOut.state, 2, { type: 'resign' }, ctx);
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+    const ended = second.state;
+    expect(ended.phase).toBe('ended');
+    expect(seasons.winner(ended)).toBe(0);
+    expect(seasons.finished(ended)).toBe(true);
+    // 最后认输的座位 2 排第 2，先认输的座位 1 排第 3。
+    expect(seasons.rankings(ended).map((entry) => entry.rank)).toEqual([1, 3, 2]);
+    // 终局后认输者也不能再认输。
+    const again = seasons.reduce(ended, 1, { type: 'resign' }, ctx);
+    expect(again.ok).toBe(false);
+  });
+
+  it('正常三年终局时认输者名次垫底，胜者只从继续对局的玩家中产生', () => {
+    const state = resignPlay();
+    const oneOut = seasons.reduce(state, 1, { type: 'resign' }, ctx);
+    expect(oneOut.ok).toBe(true);
+    if (!oneOut.ok) return;
+    const ended: SeasonsState = {
+      ...oneOut.state,
+      phase: 'ended',
+      result: {
+        winner: 2,
+        draw: false,
+        players: [
+          // 故意把认输者按分数排在前面，名次仍必须垫底。
+          { seat: 1, score: 99, cardsInPlay: 5, resigned: true } as never,
+          { seat: 0, score: 10, cardsInPlay: 2 } as never,
+          { seat: 2, score: 20, cardsInPlay: 3 } as never,
+        ],
+      },
     };
-    expect(seasons.resignable(three, 0)).toBe(false);
-    const result = seasons.reduce(three, 0, { type: 'resign' }, ctx);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.code).toBe('resign_not_allowed');
+    expect(seasons.rankings(ended).map((entry) => entry.rank)).toEqual([2, 3, 1]);
+    expect(seasons.view(ended, 0, true).players[1]?.resigned).toBe(true);
+    expect(seasons.view(ended, 0, true).players[0]?.resigned).toBe(false);
   });
 });
 

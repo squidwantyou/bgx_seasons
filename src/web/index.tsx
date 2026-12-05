@@ -58,6 +58,7 @@ export const plugin: GameUiPlugin<SeasonsGameView> = {
   playerBadge(view, seat) {
     const game = view.game;
     if (view.status !== 'active') return null;
+    if (game.players.find((player) => player.seat === seat)?.resigned) return '已认输';
     if (game.turnOwner === seat) return '行动中';
     if (isDicePicking(game) && game.currentPicker === seat) return '选骰中';
     if (game.pendingChoice?.choosingSeat === seat) return '选择中';

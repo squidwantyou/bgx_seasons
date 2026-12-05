@@ -222,6 +222,8 @@ export interface SeasonsState {
   pendingCards: CardRef[] | null;
   result: SeasonsResultView | null;
   resignedSeat: number | null;
+  /** 多人局中依次认输的座位（顺序即认输先后），供名次与回合跳过使用。 */
+  resignedSeats?: number[];
   log: SeasonsLogEntry[];
   /** Per-player number of months moved by effects during the current round. */
   monthStepsThisRound?: number[];
@@ -768,6 +770,7 @@ function playerView(
   return {
     seat: player.seat,
     isYou: self,
+    resigned: isSeatResigned(state, player.seat),
     handCount: player.hand.length,
     hand: self ? player.hand.map((card) => cardView(card, state.phase === 'play' && state.turnOwner === player.seat &&
       !state.pendingChoice ? { summonError: summonFundingError(state, player.seat, card)?.message } : undefined)) : null,
@@ -1005,6 +1008,7 @@ function setup(
     pendingCards: null,
     result: null,
     resignedSeat: null,
+    resignedSeats: [],
     log: [{ t: 'draft', msg: '轮抽开始：每人 9 张牌', seq: 1 }],
   };
 }
@@ -1103,7 +1107,7 @@ function startMonth(state: SeasonsState): SeasonsState {
   if (!def) throw new Error(`非法月份：${state.month}`);
 
   const pool = [...DICE_BY_ELEMENT[def.element]];
-  const count = Math.min(state.players.length + 1, pool.length);
+  const count = Math.min(activeSeatsOf(state).length + 1, pool.length);
   let cursor = shuffleWithSeed(pool, state.rngSeed, state.rngCursor);
 
   const dice: SeasonsDieState[] = [];
@@ -1130,7 +1134,7 @@ function startMonth(state: SeasonsState): SeasonsState {
     year,
     seasonIdx,
     season: { index: seasonIdx, dice },
-    currentPicker: state.startPlayer,
+    currentPicker: firstActiveSeat(state, state.startPlayer),
     turnOwner: null,
     pickedThisSeason: [],
     dicePicked: [],
@@ -1402,6 +1406,7 @@ function draftDice(
   dieIndex: number,
 ): ReduceResult<SeasonsState> {
   if (state.phase !== 'play') return fail('bad_phase', '现在不是对局阶段');
+  if (isSeatResigned(state, seat)) return fail('resigned', '已认输，不能继续操作');
   if (state.pendingChoice) return fail('pending_choice', '请先完成当前选择');
   if (state.turnOwner !== null) return fail('action_phase', '还有玩家在行动中');
   if (state.currentPicker !== seat) return fail('not_your_turn', '还没轮到你选骰子');
@@ -1431,7 +1436,7 @@ function draftDice(
     ),
   };
 
-  if (dicePicked.length >= state.players.length) {
+  if (dicePicked.length >= activeSeatsOf(next).length) {
     const first = dicePicked[0] ?? state.startPlayer;
     next = { ...next, currentPicker: first, turnOwner: first, pickedThisSeason: [] };
     events.push({ type: 'action_phase', seat: first });
@@ -1440,7 +1445,7 @@ function draftDice(
     if (!begun.ok) return begun;
     next = begun.state;
   } else {
-    next = { ...next, currentPicker: (seat + 1) % state.players.length };
+    next = { ...next, currentPicker: nextActiveSeat(next, seat) ?? seat };
   }
 
   return { ok: true, state: next, events };
@@ -4862,15 +4867,18 @@ function finishGame(state: SeasonsState): SeasonsState {
       cardsInPlay: player.played.length,
       energyLeft: energySum(player.energies),
       score: player.crystals + cardPoints + effectPoints - handPenalty - badgePenalty,
+      ...(isSeatResigned(state, player.seat) ? { resigned: true } : {}),
     };
   });
   for (const player of players) log = pushLog(log, 'score',
     `${seatName(player.seat)}结算：水晶分 ${player.crystals + player.effectPoints}，牌面分 ${player.cardPoints}，手牌扣 ${player.handPenalty}，徽章扣 ${player.badgePenalty}，总分 ${player.score}`);
-  // Preserve the accepted tie-break: more cards in play wins an equal score.
-  players.sort((a, b) => b.score - a.score || b.cardsInPlay - a.cardsInPlay);
+  // 认输者一律排在最后；其余保持「同分先比场上牌数」的官方平局规则。
+  players.sort((a, b) => Number(!!a.resigned) - Number(!!b.resigned) ||
+    b.score - a.score || b.cardsInPlay - a.cardsInPlay);
   const best = players[0];
   const second = players[1];
-  const draw = !!best && !!second && best.score === second.score && best.cardsInPlay === second.cardsInPlay;
+  const draw = !!best && !best.resigned && !!second && !second.resigned &&
+    best.score === second.score && best.cardsInPlay === second.cardsInPlay;
   const winner = draw ? null : (best?.seat ?? null);
   const tieBreak = !draw && !!best && !!second && best.score === second.score;
   return {
@@ -5015,6 +5023,7 @@ function queueRoundEndEffects(state: SeasonsState, lastSeat: number): SeasonsSta
   const steps: SeasonsPendingChoiceState[] = [];
   for (let offset = 0; offset < state.players.length; offset++) {
     const seat = (state.startPlayer + offset) % state.players.length;
+    if (isSeatResigned(state, seat)) continue;
     steps.push({
       kind: 'round_end_player', key: 'round_end_player', choosingSeat: seat, options: {},
     });
@@ -5036,6 +5045,7 @@ function applySeasonChangeEffects(state: SeasonsState): SeasonsState {
   const steps: SeasonsPendingChoiceState[] = [];
   for (let offset = 0; offset < state.players.length; offset++) {
     const seat = (state.startPlayer + offset) % state.players.length;
+    if (isSeatResigned(state, seat)) continue;
     steps.push({
       kind: 'season_change_seat', key: 'season_change_seat', choosingSeat: seat, options: {},
     });
@@ -5328,7 +5338,7 @@ function finishEndTurn(state: SeasonsState, seat: number): ReduceResult<SeasonsS
   const pickedThisSeason = state.pickedThisSeason.includes(seat)
     ? state.pickedThisSeason
     : [...state.pickedThisSeason, seat];
-  const nextSeat = state.dicePicked.find((item) => !pickedThisSeason.includes(item));
+  const nextSeat = state.dicePicked.find((item) => !pickedThisSeason.includes(item) && !isSeatResigned(state, item));
 
   if (nextSeat !== undefined) {
     let next: SeasonsState = {
@@ -5353,7 +5363,10 @@ function finishRound(state: SeasonsState, seat: number): SeasonsState {
       [uid, { ...mark, heartChargedThisTurn: false }])),
   })) };
   // 全员行动完毕：起始玩家顺时针轮转，按剩余骰子的点数推进月份。
-  const nextStart = (completedRound.startPlayer + 1) % completedRound.players.length;
+  let nextStart = (completedRound.startPlayer + 1) % completedRound.players.length;
+  while (isSeatResigned(completedRound, nextStart)) {
+    nextStart = (nextStart + 1) % completedRound.players.length;
+  }
   const leftover = completedRound.season?.dice.find((die) => die.pickedBy === null);
   const steps = leftover?.pip ?? 1;
   const advancedMonth = advanceMonth(
@@ -5369,28 +5382,121 @@ function finishRound(state: SeasonsState, seat: number): SeasonsState {
 /* 认输                                                                */
 /* ------------------------------------------------------------------ */
 
+function isSeatResigned(state: SeasonsState, seat: number): boolean {
+  return (state.resignedSeats ?? []).includes(seat);
+}
+
+function activeSeatsOf(state: SeasonsState): number[] {
+  return state.players.map((player) => player.seat).filter((seat) => !isSeatResigned(state, seat));
+}
+
+/** 顺时针找下一个未认输的座位；全部认输时返回 null。 */
+function nextActiveSeat(state: SeasonsState, from: number): number | null {
+  for (let offset = 1; offset <= state.players.length; offset++) {
+    const seat = (from + offset) % state.players.length;
+    if (!isSeatResigned(state, seat)) return seat;
+  }
+  return null;
+}
+
+/** 起始座位若已认输，顺延到下一个仍在局中的座位。 */
+function firstActiveSeat(state: SeasonsState, from: number): number {
+  return isSeatResigned(state, from) ? nextActiveSeat(state, from) ?? from : from;
+}
+
 function resign(state: SeasonsState, seat: number): ReduceResult<SeasonsState> {
   if (state.phase === 'ended') return fail('game_over', '这局已经结束了');
-  if (state.players.length !== 2) return fail('resign_not_allowed', '多人局不能认输');
-  const winner = seat === 0 ? 1 : 0;
-  const log = pushLog(state.log, 'score', `${seatName(seat)} 认输`);
-  return {
-    ok: true,
-    state: {
-      ...state,
-      phase: 'ended',
-      resignedSeat: seat,
-      otusPool: [],
-      discard: [...state.discard, ...(state.otusPool ?? [])],
-      // 分数明细由 T2.5 的计分器补齐；认输时只需要胜者。
-      result: { players: [], winner, draw: false },
-      log,
-    },
-    events: [
-      { type: 'resign', seat },
-      { type: 'game_over', winner },
-    ],
+  if (!state.players[seat]) return fail('bad_seat', '座位不存在');
+  if (isSeatResigned(state, seat)) return fail('already_resigned', '你已经认输了');
+
+  // 2 人局保持旧行为：认输即终局。
+  if (state.players.length === 2) {
+    const winner = seat === 0 ? 1 : 0;
+    const log = pushLog(state.log, 'score', `${seatName(seat)} 认输`);
+    return {
+      ok: true,
+      state: {
+        ...state,
+        phase: 'ended',
+        resignedSeat: seat,
+        otusPool: [],
+        discard: [...state.discard, ...(state.otusPool ?? [])],
+        // 分数明细由 T2.5 的计分器补齐；认输时只需要胜者。
+        result: { players: [], winner, draw: false },
+        log,
+      },
+      events: [
+        { type: 'resign', seat },
+        { type: 'game_over', winner },
+      ],
+    };
+  }
+
+  // 3–4 人局：只在行动阶段、且没有待处理选择时允许认输，避免拆开选择队列。
+  if (state.phase !== 'play' || state.turnOwner === null) {
+    return fail('resign_not_now', '只能在行动阶段认输');
+  }
+  const me = state.players[seat]!;
+  if (state.pendingChoice || state.pendingQueue.length > 0 || me.badgeDraw) {
+    return fail('pending_choice', '请先完成当前选择');
+  }
+
+  const resignedSeats = [...(state.resignedSeats ?? []), seat];
+  let next = patchPlayer(state, seat, () => ({
+    hand: [],
+    played: [],
+    energies: { water: 0, air: 0, fire: 0, earth: 0 },
+    crystals: 0,
+    canTransmute: false,
+    badgeDraw: null,
+    badgeDrawDieId: null,
+    transmuteBonus: 0,
+    transmutedThisTurn: false,
+    activatedThisTurn: [],
+    cardMarks: {},
+    sacrificeCount: 0,
+    jewels: 0,
+  }));
+  next = {
+    ...next,
+    resignedSeats,
+    discard: [...next.discard, ...me.played, ...me.hand],
+    pickedThisSeason: next.pickedThisSeason.includes(seat)
+      ? next.pickedThisSeason
+      : [...next.pickedThisSeason, seat],
+    log: pushLog(next.log, 'score', `${seatName(seat)} 认输`),
   };
+
+  const remaining = activeSeatsOf(next);
+  if (remaining.length <= 1) {
+    const winner = remaining[0] ?? null;
+    const events: GameEvent[] = [{ type: 'resign', seat }];
+    if (winner !== null) events.push({ type: 'game_over', winner });
+    return {
+      ok: true,
+      state: {
+        ...next,
+        phase: 'ended',
+        pendingChoice: null,
+        pendingQueue: [],
+        pendingCards: null,
+        otusPool: [],
+        discard: [...next.discard, ...(next.otusPool ?? [])],
+        result: { players: [], winner, draw: false },
+        log: pushLog(next.log, 'score',
+          winner === null ? '终局：平局' : `终局：${seatName(winner)} 获胜（其余玩家认输）`),
+      },
+      events,
+    };
+  }
+
+  // 认输者正持有回合：直接跳过其回合末效果推进到下一位；否则只做标记。
+  if (next.turnOwner === seat) {
+    const ended = finishEndTurn(next, seat);
+    if (!ended.ok) return ended;
+    return { ...ended, events: [{ type: 'resign', seat }, ...ended.events] };
+  }
+  return { ok: true, state: next, events: [{ type: 'resign', seat }] };
 }
 
 /* ------------------------------------------------------------------ */
@@ -6787,6 +6893,9 @@ function reduceAction(state: SeasonsState, seat: number, action: SeasonsAction,
   _ctx: Parameters<GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, SeasonsOptions>['reduce']>[3]): ReduceResult<SeasonsState> {
     if (state.phase === 'ended') return fail('game_over', '这局已经结束了');
     if (!state.players[seat]) return fail('bad_seat', '座位不存在');
+    if (isSeatResigned(state, seat) && action.type !== 'resign') {
+      return fail('resigned', '该座位已认输，不能继续操作');
+    }
     state = removeRuntimeTwists(clearStaleDiscard(state));
     if (
       state.pendingChoice &&
@@ -6966,11 +7075,16 @@ export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, S
   },
 
   resignable(state, seat) {
+    if (state.phase === 'ended' || seat < 0 || seat >= state.players.length) return false;
+    if (isSeatResigned(state, seat)) return false;
+    // 2 人局沿用旧规则；多人局只在行动阶段、没有待处理选择时允许认输。
+    if (state.players.length === 2) return true;
     return (
-      state.phase !== 'ended' &&
-      state.players.length === 2 &&
-      seat >= 0 &&
-      seat < state.players.length
+      state.phase === 'play' &&
+      state.turnOwner !== null &&
+      !state.pendingChoice &&
+      state.pendingQueue.length === 0 &&
+      !state.players[seat]!.badgeDraw
     );
   },
 
@@ -6979,7 +7093,7 @@ export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, S
     const me = viewerSeat === null ? null : state.players[viewerSeat] ?? null;
 
     let myTurn = false;
-    if (me && state.phase !== 'ended') {
+    if (me && state.phase !== 'ended' && !isSeatResigned(state, me.seat)) {
       if (state.pendingChoice) {
         myTurn = state.pendingChoice.choosingSeat === me.seat;
       } else if (state.phase === 'draft') {
@@ -7012,6 +7126,7 @@ export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, S
       pickedThisSeason: [...state.pickedThisSeason],
       dice: dieViews(state, season),
       playerCount: state.players.length,
+      resignedSeats: [...(state.resignedSeats ?? [])],
       players: state.players.map((player) => playerView(state, player, viewerSeat)),
       deckCount: state.deck.length,
       discardCount: state.discard.length,
@@ -7090,19 +7205,26 @@ export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, S
     // 有完整计分表时按总分降序，同分先比场上能力卡数量（官方平局规则），仍相同才并列。
     if (ranked.length > 0) {
       const bySeat = new Map(ranked.map((score) => [score.seat, score]));
-      const ahead = (mine: SeasonsPlayerScore, other: SeasonsPlayerScore) =>
-        other.score > mine.score || (other.score === mine.score && other.cardsInPlay > mine.cardsInPlay);
+      const ahead = (mine: SeasonsPlayerScore, other: SeasonsPlayerScore) => {
+        // 认输者一律排在继续对局的玩家之后；认输者之间再比分数。
+        if (!!mine.resigned !== !!other.resigned) return !!mine.resigned;
+        return other.score > mine.score || (other.score === mine.score && other.cardsInPlay > mine.cardsInPlay);
+      };
       return state.players.map((player) => {
         const score = bySeat.get(player.seat);
         const rank = score ? ranked.filter((other) => ahead(score, other)).length + 1 : 2;
         return { seat: player.seat, rank, score: score?.score };
       });
     }
-    // 认输没有完整计分表，只按 winner 给出 1/2 名。
-    return state.players.map((player) => ({
-      seat: player.seat,
-      rank: winner === null || player.seat === winner ? 1 : 2,
-    }));
+    // 认输没有完整计分表：胜者第 1，其余按认输先后倒序（最后认输的排最前）。
+    const resigned = [...(state.resignedSeats ?? [])].reverse();
+    return state.players.map((player) => {
+      const index = resigned.indexOf(player.seat);
+      return {
+        seat: player.seat,
+        rank: winner === null || player.seat === winner ? 1 : 2 + Math.max(0, index),
+      };
+    });
   },
 };
 

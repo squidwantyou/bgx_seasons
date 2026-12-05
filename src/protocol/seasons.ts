@@ -428,6 +428,8 @@ export interface SeasonsCardView extends CardRef {
 export interface SeasonsPlayerView {
   seat: number;
   isYou: boolean;
+  /** 该玩家已认输（多人局中退出对局）。 */
+  resigned?: boolean;
   handCount: number;
   /** 仅本人可见 */
   hand: SeasonsCardView[] | null;
@@ -571,6 +573,8 @@ export interface SeasonsPlayerScore {
   cardsInPlay: number;
   energyLeft: number;
   score: number;
+  /** 该玩家已认输，名次排在所有继续对局的玩家之后。 */
+  resigned?: boolean;
 }
 
 export interface SeasonsResultView {
@@ -608,6 +612,8 @@ export interface SeasonsGameView {
   pickedThisSeason: number[];
   dice: SeasonsDieView[];
   playerCount: number;
+  /** 已认输的座位（按认输先后）。 */
+  resignedSeats?: number[];
   players: SeasonsPlayerView[];
   deckCount: number;
   discardCount: number;

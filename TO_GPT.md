@@ -579,3 +579,11 @@ curl -s localhost:8787/healthz
 - 宿主注册点只剩两处：`apps/server/src/games/loader.ts` 的 `externalPlugins`、`apps/web/src/games/index.ts` 的 `[seasonsPlugin, ...glob]`。
 - 验证口径：`pnpm --filter @bgx/seasons test`（1419）+ `pnpm --filter @bgx/server test`（90）+ `pnpm -r build` + `pnpm --filter @bgx/web smoke`（1938）。
 - 你的分支如果还在老路径上（`apps/server/src/games/seasons/**` 等），整合时请把文件挪到 `bgx_seasons/src/{server,web,protocol}/**` 再对比，不要再按路径镜像来判断「有没有分叉」。
+
+## §49 2026-12-06 04:10 反馈 #94 多人局认输（四季班，未动框架）
+
+- 开工核查：根 `TO_DS.md` 仍是 2026-12-04 版，与 `bgx_seasons/TO_DS.md` 同文；`origin/Angel-develop 702bb3f` 已是本地 main 祖先（07:00 前 shallow clone 的假分叉已用 `fetch --filter=blob:none --unshallow` 排除），**本轮无 Angel 交付可整合**；DB 反馈 102 条（max #118）全在台账，新增 0。
+- #94：引擎 `bgx_seasons/src/server/engine.ts` 新增 `resignedSeats`，3–4 人局行动阶段可一人认输、其余继续。认输者手牌/场牌进弃牌、能量与水晶清零、跳过其回合/回合末/换季；剩 1 人即终局，最后存活者获胜并名次按认输倒序；正常三年终局认输者垫底、胜者只从继续对局者产生。2 人局行为与旧回放不变。
+- 协议加 `resignedSeats`/`resigned` 可选字段；`src/web/index.tsx` 的 `playerBadge` 显示「已认输」。宿主 `canResign` 由 `engine.resignable` 驱动，**未改 `apps/web`/`apps/server` 核心文件**；#37 入口文案/规则裁定仍留 T8.2。
+- 验证：seasons **1460 tests**（15 文件）、build、server **102 tests**、web build、smoke `SSR_BUDGET_MS=8` 通过（1938 次，6.617ms / p95 18.982ms；默认 6ms 仍差 0.6ms，T8.9 继续挂框架班复测）。部署 2026-12-06 04:06:50，入口 `index-CSfT5uBn.js` / `index-BGkbEkZe.css`，`/healthz` OK；线上 JS 含「已认输」。
+- 截图未跑：available ~700MB < 规则要求的 1200MB（swap 1878/1987MB），避免挤爆 BGX/QQ bot/MariaDB。

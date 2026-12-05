@@ -10,11 +10,11 @@
 
 | 项 | 值 |
 |---|---|
-| 当前阶段 | Phase 7：**94 卡正式牌 + 控制台模式已上线**（2026-12-04 22:00 合并 `Angel-develop 702bb3f` 控制台，12-05 04:05 修复 #99 后部署；`bgx.service` active；**1457 tests**；12-05 15:10 修复 A4 旧 iPhone Safari 白屏后部署；15:22 拆除宿主 submodule/镜像，根 `bgx_seasons` 成为唯一真版本；15:40 修复 #112–#117 并部署；15:52 修复 #108/#109 并部署；23:07 修复 #106/#107 并部署）。官方 50 + 魔法王国 20 + 命运之路 20 + Promo 4 = **94 张正式牌**，来自用户已验收的 `bgx_seasons/Angel-develop 7bb2333`（功能提交 `70d92c8`）。用户 11-26 起授权「有改动、验证通过就直接部署」 |
-| 当前任务 | 2026-12-05 23:07 完成反馈 #106/#107（`index-C6Z8Q8fC.js`）：#106 卡上 stored 元素用尽后 `TableCard`/`CardMini` 不再渲染放置区底板（全 0 的 `card.stored` 对象不再触发）；#107 财富之手连续减费第二步把「已减免」换成「当前仍需支付」，用 `remainingCost()` 显示剩余元素。1457 tests。下一项：T9.8（#94 多人认输，需先定义计分）、T9.2（#80 背景放大，未复现）、T9.12（#100 天命所归，未排期）、T9.13（#102/#103 激活标记离场重置，规则冲突待裁定）；需框架班的 T8.5/T8.6/T8.7/T8.2/T8.8/T8.9 |
+| 当前阶段 | Phase 7：**94 卡正式牌 + 控制台模式已上线**（2026-12-04 22:00 合并 `Angel-develop 702bb3f` 控制台；`bgx.service` active；**1460 tests**；12-05 15:10 修复 A4 旧 iPhone Safari 白屏后部署；15:22 拆除宿主 submodule/镜像，根 `bgx_seasons` 成为唯一真版本；15:40 修复 #112–#117 并部署；15:52 修复 #108/#109 并部署；23:07 修复 #106/#107 并部署；12-06 04:06 修复 #94 多人认输并部署）。官方 50 + 魔法王国 20 + 命运之路 20 + Promo 4 = **94 张正式牌**，来自用户已验收的 `bgx_seasons/Angel-develop 7bb2333`（功能提交 `70d92c8`）。用户 11-26 起授权「有改动、验证通过就直接部署」 |
+| 当前任务 | 2026-12-06 04:06 完成反馈 #94 / T9.8（`index-CSfT5uBn.js`）：3–4 人局行动阶段允许一人认输，认输者退出（手牌/场牌进弃牌、资源清零、跳过其回合与换季/回合末），其余玩家继续；只剩一人时终局、最后存活者获胜；正常三年终局时认输者名次垫底。1460 tests。下一项：T9.2（#80 背景放大，未复现）、T9.12（#100 天命所归，未排期）、T9.13（#102/#103 激活标记离场重置，规则冲突待裁定）；需框架班的 T8.5/T8.6/T8.7/T8.2/T8.8/T8.9 |
 | 迷你版目标 | 3 个夜间时段（约 6 次运行）产出「2 人可完整打完一局」 |
 | 完整版目标 | 之后约 1 周：基础 50 卡全量 + ext1/ext2 + 打磨 |
-| 最后更新 | 2026-12-05 23:10 |
+| 最后更新 | 2026-12-06 04:10 |
 
 ## 1. 目标与边界
 
@@ -215,7 +215,7 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - [x] T9.5 反馈 #84/#85（2026-12-03 23:43 部署）：`index.tsx` 加 `isDicePicking()`，headline 输出两句，statusLine 输出「座位 N 选骰」，playerBadge 输出「选骰中」；因四季是 fullBleed（框架 headline 不渲染），`Panel.tsx` 的 `.ss-table-status` 横幅同步显示，本人高亮。冒烟加断言
 - [x] T9.6 反馈 #86（2026-12-03 23:31 部署）：引擎 `resolveMonthAdvance` 本就接受 `steps 1–3` 与两个方向，问题在 `ChoiceModal.tsx` 的 `month_advance` 分支——一组「1/2/3 格」选择器 + 一个「后退 {steps}」按钮，玩家只看到「后退 1」。改为两行六键（后退 1/2/3、前进 1/2/3，各带 `aria-label`），删掉不再需要的 `steps` state；`styles.css` 加 `.ss-month-move*`。新增引擎测试（月 6 → 后退 2 = 4 → 前进 3 = 7）与渲染冒烟断言（六个 aria-label 必须在）
 - [x] T9.7 反馈 #93/#95（并 #36）（2026-12-03 23:43 部署）：`PlayerIdentity` 新增 `seat`，头像右下角 `.ss-seat-no` 圆章（`aria-label="座位 N"`），名字 `title` 带座位号；冒烟断言每位玩家必须含 `ss-seat-no`
-- [ ] T9.8 反馈 #94：多人局允许一人认输、其余继续（引擎 + 入口；与 #37 相关）
+- [x] T9.8 反馈 #94（2026-12-06 04:06:50 部署，入口 `index-CSfT5uBn.js`）：3–4 人局行动阶段允许一人认输、其余继续。状态新增 `resignedSeats`（保留旧 `resignedSeat` 供 2 人局/旧回放）；认输者手牌与场上牌进弃牌、能量/水晶清零、本回合计入 `pickedThisSeason`；`finishEndTurn` 的下一位、`draftDice` 的活跃人数与下一位、`finishRound` 的起始轮转、`startMonth` 的起始玩家与骰子数、`applySeasonChangeEffects` 队列均跳过认输座位；认输者所有动作返回 `resigned`。只剩 1 名未认输者时直接终局（最后存活者获胜，名次按认输先后倒序 2..N）；正常三年终局 `finishGame` 把认输者排最后并标 `resigned`，胜者只从继续对局者产生。协议加 `SeasonsGameView.resignedSeats`、`SeasonsPlayerView.resigned`、`SeasonsPlayerScore.resigned`；`playerBadge` 显示「已认输」。入口沿用宿主的 `canResign`，未改框架文件。新增 4 条引擎测试（非当前回合认输、当前回合认输、连续认输至终局、正常终局垫底），1460 tests
 - [x] T9.9 反馈 #71/#96（2026-12-04 04:02 部署，后端修复）：`engine.ts` 的 `scroll_of_ishtar` / `familiar_catcher` 首轮结果分支原为 keep + discard + stop 三项；按玩家裁定只留「保留」/「弃掉并继续寻找」两项，不再下发 stop。引擎仍接受旧 `stop` 动作，保证已完成的旧对局可逐步回放；新增「首轮分支恰为两项」与「旧 stop 动作仍可回放」两测试，1337 tests。入口 `index-CQSYw5kv.js` 不变（纯服务端）
 - [x] T9.10 反馈 #98（2026-12-04 23:06:32 部署，入口 `index-DO5-WWIm.js`）：宽屏场牌左侧空出约一个牌位。根因是 H03 的「战场限宽 1240px」同时带了 `margin: 0 auto`，视口 ≳1450px 时 `.ss-summon-slots` 被居中，1920 宽实测网格左边距 126.5px，第一张场牌距身份栏 127px（≈一个 117.7px 牌位）。改为 `margin: 0`（保留 `max-width:1240px`），线上 1920×1080 实测首格 x=215（场地 x=206 + 9px padding），1280 宽不变
 - [x] T9.11 反馈 #99（2026-12-05 04:05:56 部署，入口 `index-BAcr0OK1.js`）：晶化弹窗新增「全选」「全部晶化」。边界定为 `ReserveBank` 的 `payableSources()`：储备元素 + 未锁定且无 `sealed_energy` 的 `reserve_slot` 卡储元素；徽章/藏宝袋 +1 仍由引擎 `crystalBonus` 按元素自动计入，封存元素不选；冬季权杖「视为土元素」勾选时整批按土提交。`Panel.tsx` 抽出 `submitBatch()` 供两键与「确认晶化」共用
@@ -925,3 +925,14 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - 台账：#106、#107 改「已修复」并写部署时间/哈希/改法；统计改为 **已修复 47、未处理 8**（102 条不变）。
 - 下次：T9.8/T9.12/T9.13 仍需裁定；剩余未处理里 #110（手牌/场上分区）、#6/#8/#9/#10/#11、#37/#45/#77/#80/#87/#94、#100/#102 各按台账；SSR 6ms 预算仍挂 T8.9。
 - 23:10:50 二次 `deploy-local.sh`（仅同步 docs）：首次 23:07:30 部署时 #106/#107 的台账回写还没发生，`/api/progress` 仍把两条列为「未处理」（done 105 / todo 8）；补跑后线上 #106/#107 = 已修复，totals done 107 / partial 9 / todo 6，inbox 0，入口仍 `index-C6Z8Q8fC.js`。教训同 15:40：台账回写必须在部署前完成，否则要补一次 docs 同步。
+
+### 2026-12-06 04:10 · T9.8 反馈 #94：多人局认输
+
+- **为什么**：#94 要求「多人局允许一人认输，其余玩家正常游戏」。旧引擎 `resign()` 直接 `if (state.players.length !== 2) return fail('resign_not_allowed', '多人局不能认输')`，入口 `resignable` 同样锁死 2 人；3–4 人局连按钮都不出现。
+- **规则边界**：认输只在**行动阶段**（`turnOwner !== null`）且没有待处理选择（`pendingChoice`/`pendingQueue`/`badgeDraw` 全空）时允许——选骰与轮抽/组牌阶段不开放，避免中途拆开选择队列。认输者视为退出：手牌与场上牌全部进弃牌、能量/水晶/徽章待选/激活记录清零、本回合计入已行动；不再触发其回合末、回合末卡牌、换季与终局计分效果。剩余玩家数 ≤1 时直接终局，最后存活者获胜，名次按认输先后倒序（最后认输的第 2）；正常打满三年则照常计分，但认输者统一排在所有继续对局者之后，胜者只从非认输者中产生。
+- **改法**：`SeasonsState` 新增 `resignedSeats?: number[]`（保留旧 `resignedSeat` 兼容 2 人局与旧回放）；新增 `isSeatResigned`/`activeSeatsOf`/`nextActiveSeat`/`firstActiveSeat` 四个小助手。跳过点：`finishEndTurn` 找下一位时排除认输座位；`draftDice` 用活跃人数判断选骰结束、下一位用 `nextActiveSeat`；`finishRound` 起始玩家轮转跳过认输者；`startMonth` 的骰子数改为「活跃人数 + 1」、`currentPicker` 用 `firstActiveSeat`；`applySeasonChangeEffects` 与既有的 `queueRoundEndEffects` 都跳过认输座位；`reduceAction` 对认输座位除 `resign` 外的动作统一返回 `resigned`。`resignable` 对多人局按上述边界放行；2 人局行为完全不变。
+- **协议与 UI**：`src/protocol/seasons.ts` 加 `SeasonsGameView.resignedSeats`、`SeasonsPlayerView.resigned`、`SeasonsPlayerScore.resigned`；`src/web/index.tsx` 的 `playerBadge` 优先返回「已认输」。宿主 `MatchPage` 的认输按钮由后端 `canResign` 驱动（`matches.ts` 只调 `engine.resignable`），**未改任何框架文件**；#37 的入口文案/规则裁定仍未动。
+- **验证**：`pnpm --filter @bgx/seasons build`；`pnpm --filter @bgx/seasons test` → **15 文件 / 1460 tests 全过**（原 1457 + 新增 3 条多人认输用例，另把旧「3 人局不能认输」改为「轮抽阶段不能认输」）；`pnpm --filter @bgx/server test` → **14 文件 / 102 tests 全过**；`NODE_OPTIONS=--max-old-space-size=512 pnpm --filter @bgx/web build` 通过（入口 `index-CSfT5uBn.js` / `index-BGkbEkZe.css`）；SSR 冒烟 1938 次渲染全过，默认 6ms 下 6.617ms 失败、`SSR_BUDGET_MS=8` 通过（平均 6.617ms / p95 18.982ms，1938 次），与既有 T8.9 预算问题一致，非本轮回归。
+- **部署**：`scripts/deploy-local.sh` 2026-12-06 04:06:50 完成，`/healthz` OK、`/api/games` seasons 首位；线上入口 `index-CSfT5uBn.js` / `index-BGkbEkZe.css`，线上 JS 含「已认输」标记。
+- **截图**：`free -m` available 约 700–800MB，低于规则要求的 1200MB（swap 1878/1987MB），未启动 chromium；本改动以引擎测试 + SSR 冒烟 + 线上 bundle 字符串校验替代。
+- **下次从哪继续**：T9.2（#80 仍缺复现）、T9.12（#100 天命所归）、T9.13（#102/#103 待裁定）；#37 认输入口文案/规则仍与 T9.8 相关但未做；T8.9 SSR 6ms 预算仍挂框架班。
