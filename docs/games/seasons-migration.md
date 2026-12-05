@@ -901,5 +901,5 @@ function randInt(state: S, n: number): [number, S]   // 返回新 state（cursor
 - **#114 选中态与换选**：`.ss-card-wrap.ss-card-selected` 加粗到 4px、加外发光/放大；`toggleCard` 在 keep=1 时点第二张直接替换。
 - **#112 白字**：`.ss-choice-row .ss-source-pool small` 改深色（只影响浅色弹窗，回放条仍白字）。
 - 验证：seasons **1452 tests**、`pnpm --filter @bgx/seasons build`、web build、smoke（`SSR_BUDGET_MS=8`：6.385ms/p95 18.814ms，1938 次渲染）；`deploy-local.sh` 15:40:30 完成，healthz OK，线上入口 `index-Cfu-PDjz.js`；截图 `apps/web/shots/202612051540/` 无 pageerror。
-- 台账：补 #112–#118 七条并回写部署哈希；当前 102 条（完成 39 / 已修复 45 / 部分 6 / 未处理 10 / 待确认 2）。
+- 台账：补 #112–#118 七条并回写部署哈希；当前 102 条（完成 39 / 已修复 45 / 部分 6 / 未处理 10 / 待确认 2）。首次部署后 `/api/progress` 仍把这 7 条列在「新收到」——补行时 #110 与 #112 之间留了空行，解析器把 7 行当成新表；删空行并回主表后于 15:43:41 重新同步 docs，线上 inbox 归零。
 - 下次：T9.8/T9.12/T9.13 与 #106–#110；SSR 6ms 预算仍未达标（本轮 6.64ms），需隔离复测后决定是改基线还是加预算。
