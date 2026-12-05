@@ -66,6 +66,13 @@ export const plugin: GameUiPlugin<SeasonsGameView> = {
   spectatorNote() {
     return '你正在观战，牌桌会实时同步。';
   },
+  recentLog(view, limit) {
+    const entries = view.game.log ?? [];
+    return entries.slice(-Math.max(0, limit)).map((entry, index) => ({
+      id: `${entry.seq ?? index}`,
+      text: entry.msg,
+    }));
+  },
   eventMessage(event) {
     if (event.type === 'match_started') return { text: '对局开始，进入轮抽', tone: 'success' };
     if (event.type === 'summon') return { text: '有玩家召唤了卡牌' };

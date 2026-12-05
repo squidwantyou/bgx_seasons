@@ -175,21 +175,23 @@ describe('audit: Elemental Amulet and activation limits', () => {
     state = choose(state, ref(16).u);
     expect(state.players[0]!.activatedThisTurn).not.toContain(String(ref(16).u));
   });
-  it('a card returned to hand and summoned again stays used for the turn', () => {
+  // 反馈 #102/#103：卡牌离场即清空全部标记与状态，重新入场后可以再次激活。
+  it('a card returned to hand and summoned again can be activated again', () => {
     let state = ready();
     state.players[0]!.played = [ref(54), ref(32, 9032)];
     state.players[0]!.activatedThisTurn = [String(ref(32, 9032).u)];
     state = pending(state, 'selenias_codex', [], { cardUid: ref(54).u });
     state = choose(state, ref(32, 9032).u);
     expect(state.players[0]!.hand.map((card) => card.u)).toContain(9032);
+    // 回手的瞬间就不再是「本回合已激活」。
+    expect(state.players[0]!.activatedThisTurn).not.toContain(String(ref(32, 9032).u));
     state = act(state, { type: 'summon', cardUid: 9032 });
     expect(state.players[0]!.played.map((card) => card.u)).toContain(9032);
+    expect(state.players[0]!.activatedThisTurn).not.toContain(String(ref(32, 9032).u));
     const again = seasons.reduce(state, 0, {
       type: 'activate', cardUid: 9032, abilityKey: 'crystal_to_energy',
     }, ctx);
-    expect(again.ok).toBe(false);
-    if (!again.ok) expect(again.code).toBe('already_activated');
-    expect(state.players[0]!.activatedThisTurn).toContain(String(ref(32, 9032).u));
+    expect(again.ok).toBe(true);
   });
 });
 

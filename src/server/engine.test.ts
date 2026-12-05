@@ -2921,7 +2921,8 @@ describe('seasons activate (batch 2)', () => {
     if (!done.ok) return;
     expect(done.state.players[0]?.energies.water).toBe(8);
     expect(done.state.players[0]?.energies.air).toBe(7);
-    expect(done.state.players[0]?.activatedThisTurn.some((k) => k.startsWith('7000'))).toBe(true);
+    // #103：卡牌已进弃牌区，离场即清空激活记录。
+    expect(done.state.players[0]?.activatedThisTurn.some((k) => k.startsWith('7000'))).toBe(false);
   });
 
   it('噬魂匕首：弃手牌随从后获得 4 个任意能量', () => {
@@ -3784,6 +3785,50 @@ describe('seasons beggars horn', () => {
     }
     expect(finished.pendingChoice).toBeNull();
     expect(finished.turnOwner).not.toBe(owner);
+  });
+});
+
+describe('seasons round end rescan (#6)', () => {
+  it('每结算一张牌后重扫候选：圣杯存 1 个能量后犄角才生效', () => {
+    const base = summonReady();
+    const horn = BASE_CARDS.find((card) => card.nameZh === '乞灵犄角')!;
+    const chalice = SEASONS_CARDS.find((card) => card.nameZh === '永恒圣杯')!;
+    const owner = base.turnOwner!;
+    const other = base.dicePicked.find((seat) => seat !== owner)!;
+    const state: SeasonsState = {
+      ...base,
+      pickedThisSeason: [other],
+      players: base.players.map((player) => player.seat === owner
+        ? {
+            ...player,
+            energies: { water: 1, air: 1, fire: 0, earth: 0 },
+            played: [...player.played, { i: chalice.id, u: 9600 }, { i: horn.id, u: 9700 }],
+          }
+        : player),
+    };
+    const first = seasons.reduce(state, owner, { type: 'end-turn' }, ctx);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    // 第一步必须只涉及圣杯（2 个能量时犄角还没生效）。
+    const pendingKey = first.state.pendingChoice?.key;
+    expect(['chalice_of_eternity_store', 'card_pick', 'turn_end_order']).toContain(pendingKey);
+    expect(first.state.pendingChoice?.key).not.toBe('beggars_horn');
+    // 圣杯存 1 个水能量 -> 储备剩 1 -> 犄角生效。
+    let next = seasons.reduce(first.state, owner, {
+      type: 'resolve-choice', choice: { element: 'water' },
+    }, ctx);
+    expect(next.ok).toBe(true);
+    if (!next.ok) return;
+    let guard = 0;
+    while (next.state.pendingChoice && next.state.pendingChoice.key !== 'beggars_horn' && guard < 6) {
+      const pending = next.state.pendingChoice;
+      next = seasons.reduce(next.state, pending.choosingSeat, {
+        type: 'resolve-choice', choice: { element: 'water' },
+      }, ctx);
+      if (!next.ok) break;
+      guard += 1;
+    }
+    if (next.ok) expect(next.state.pendingChoice?.key).toBe('beggars_horn');
   });
 });
 
@@ -4693,15 +4738,14 @@ describe('seasons passive summon/season energy', () => {
     expect(afterSecond.month).toBeGreaterThanOrEqual(3);
     const pending = afterSecond.pendingChoice;
     expect(pending?.key).toBe('on_season_change_energy');
-    expect(pending?.choosingSeat).toBe(0);
-    // 视图中所有人都能看到「后面还排着 1 个选择」
-    expect(seasons.view(afterSecond, 0).pendingQueueCount).toBe(1);
-    expect(seasons.view(afterSecond, 1).pendingQueueCount).toBe(1);
+    // #111：换季按回合顺序逐位结算 —— 第一位是起始玩家，不是座位 0。
+    const first = afterSecond.startPlayer;
+    const second = (first + 1) % afterSecond.players.length;
+    expect(pending?.choosingSeat).toBe(first);
 
-    const seat0 = apply(afterSecond, 0, { type: 'resolve-choice', choice: { water: 1 } });
-    expect(seat0.pendingChoice?.choosingSeat).toBe(1);
-    expect(seasons.view(seat0, 0).pendingQueueCount).toBe(0);
-    const seat1 = apply(seat0, 1, { type: 'resolve-choice', choice: { fire: 1 } });
+    const seat0 = apply(afterSecond, first, { type: 'resolve-choice', choice: { water: 1 } });
+    expect(seat0.pendingChoice?.choosingSeat).toBe(second);
+    const seat1 = apply(seat0, second, { type: 'resolve-choice', choice: { fire: 1 } });
     expect(seat1.pendingChoice).toBeNull();
     expect(seat1.pendingQueue).toHaveLength(0);
   });

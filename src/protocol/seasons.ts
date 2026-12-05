@@ -36,10 +36,10 @@ export const seasonsCatalog: GameCatalog = {
       label: '卡池',
       type: 'select',
       description:
-        '选官方卡组、五福季节（5 种护符 × 20 张）或骰子季节（100 张恶意之骰）。',
+        '选基础卡组、五福季节（5 种护符 × 20 张）或骰子季节（100 张恶意之骰）。',
       default: 'standard',
       choices: [
-        { value: 'standard', label: '官方卡组' },
+        { value: 'standard', label: '基础卡组' },
         { value: 'five_fortunes', label: '五福季节（5 种 × 20 张）' },
         { value: 'dice_season', label: '骰子季节（100 张恶意之骰）' },
       ],
@@ -48,12 +48,12 @@ export const seasonsCatalog: GameCatalog = {
       id: 'extensions',
       label: '扩展包',
       type: 'multi',
-      description: '官方卡组必选；两个扩展各追加 20 种卡牌，可叠加选用。',
+      description: '基础卡组必选；两个扩展各追加 20 种卡牌，可叠加选用。',
       default: ['base'],
       choices: [
         {
           value: 'base',
-          label: '官方卡组',
+          label: '基础卡组',
           description: '必选。关闭后无法开局。',
         },
         {

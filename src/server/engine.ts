@@ -280,6 +280,9 @@ function promoteQueued(state: SeasonsState): SeasonsState {
       const base = stepMonth({ ...state, pendingQueue: [] }, Number(next.options.direction));
       return promoteQueued({ ...base, pendingQueue: [...base.pendingQueue, ...rest] });
     }
+    if (next.kind === 'season_change_seat') {
+      return promoteQueued(applySeasonChangeSeat({ ...state, pendingQueue: rest }, next.choosingSeat));
+    }
     if (next.kind === 'complete_month_move') {
       const base = { ...state, pendingQueue: rest };
       if (!next.options.reroll) return promoteQueued(base);
@@ -684,10 +687,73 @@ function cardView(ref: CardRef, extra?: Partial<SeasonsCardView>): SeasonsCardVi
   return view;
 }
 
+/**
+ * 规则：卡牌离开场上就失去所有标记与状态（反馈 #102/#103）。
+ * 只在「上一状态在场、本状态已不在场」时清理，这样回手、牺牲、弃置、
+ * 被挖坟取回等所有离场路径都得到一致结果，而不会误伤从未入场的卡。
+ */
+function forgetLeftPlayMarks(prev: SeasonsState, next: SeasonsState): SeasonsState {
+  let changed = false;
+  const players = next.players.map((player) => {
+    const before = prev.players[player.seat];
+    if (!before) return player;
+    const stillPlayed = new Set(player.played.map((card) => card.u));
+    const left = before.played.filter((card) => !stillPlayed.has(card.u)).map((card) => card.u);
+    // 已经进弃牌区的牌同样视为离场（有的效果先弃牌、后补记激活）。
+    const discarded = next.discard
+      .filter((card) => !stillPlayed.has(card.u))
+      .map((card) => card.u);
+    if (left.length === 0 && discarded.length === 0) return player;
+    const gone = new Set([...left, ...discarded]);
+    const activatedThisTurn = player.activatedThisTurn.filter((key) => {
+      const uid = Number(key.split(':')[0]);
+      return Number.isNaN(uid) || !gone.has(uid);
+    });
+    let cardMarks = player.cardMarks;
+    if (cardMarks) {
+      const kept = Object.entries(cardMarks).filter(([key]) => !gone.has(Number(key)));
+      if (kept.length !== Object.keys(cardMarks).length) {
+        cardMarks = kept.length
+          ? (Object.fromEntries(kept) as Record<number, SeasonsCardMarks>)
+          : undefined;
+      }
+    }
+    if (activatedThisTurn.length === player.activatedThisTurn.length &&
+      cardMarks === player.cardMarks) return player;
+    changed = true;
+    const nextPlayer: SeasonsPlayerState = { ...player, activatedThisTurn };
+    if (cardMarks) nextPlayer.cardMarks = cardMarks;
+    else delete nextPlayer.cardMarks;
+    return nextPlayer;
+  });
+  return changed ? { ...next, players } : next;
+}
+
 function usedKeys(player: SeasonsPlayerState, uid: number): string[] {
   return player.activatedThisTurn.filter(
     (key) => key === String(uid) || key.startsWith(`${uid}:`),
   );
+}
+
+/**
+ * 离场即清空：规则上卡牌一离开场上，就失去所有标记与状态（#102/#103）。
+ * 在「入场」这一侧统一重置，可以覆盖牺牲、回手、弃置、挖坟等所有离场路径。
+ */
+function clearedEntryState(
+  player: SeasonsPlayerState,
+  uid: number,
+): Pick<SeasonsPlayerState, 'activatedThisTurn' | 'cardMarks'> {
+  const marks = player.cardMarks;
+  const cardMarks = marks && Object.prototype.hasOwnProperty.call(marks, uid)
+    ? (Object.fromEntries(Object.entries(marks).filter(([key]) => Number(key) !== uid)) as
+        Record<number, SeasonsCardMarks>)
+    : marks;
+  return {
+    activatedThisTurn: player.activatedThisTurn.filter(
+      (key) => key !== String(uid) && !key.startsWith(`${uid}:`),
+    ),
+    cardMarks,
+  };
 }
 
 
@@ -1888,6 +1954,7 @@ function summon(
           hand: fromOtus
             ? payer.hand
             : payer.hand.filter((item) => item.u !== card.u),
+          ...clearedEntryState(payer, card.u),
           played: [...payer.played, playedCard],
           maxEnergy,
         }
@@ -4195,6 +4262,8 @@ function resolveBranch(
         `${seatName(seat)} 使用「捣蛋魔骰」：重掷骰子（${face.pip} 点）`,
       ),
     };
+    // 齿轮效果同样算「对手行动」，盗窃妖精要能偷取（#105）。
+    next = applyThievingFairies(next, seat, '使用「捣蛋魔骰」');
     if (remaining > 0 && reroll) {
       const choice = maliceChoice(reroll, remaining);
       return { ok: true, state: { ...next, pendingChoice: choice ? { ...choice, choosingSeat: seat } : null }, events: [] };
@@ -4942,76 +5011,83 @@ function queueRoundEndEffects(state: SeasonsState, lastSeat: number): SeasonsSta
   });
 }
 
-/** 换季效果：贪婪的菲格里姆 / 魔法法师（对手税）、命运小径（抽牌）、时光沙漏（得能量）。 */
+/**
+ * 换季效果：贪婪的菲格里姆 / 魔法法师（对手税）、命运小径（抽牌）、时光沙漏（得能量）。
+ *
+ * 反馈 #111：换季必须「按回合顺序，一位玩家选完并立即结算，再轮到下一位」，
+ * 不能把所有玩家的选择先收集起来再统一结算。因此这里只排好每个座位的步骤，
+ * 真正的结算在 promoteQueued 处理 `season_change_seat` 时逐座位进行。
+ */
 function applySeasonChangeEffects(state: SeasonsState): SeasonsState {
-  let next = state;
-  for (const player of state.players) {
-    for (const card of player.played) {
-      if (lockedOut(player, card)) continue;
-      const def = cardById(card.i);
-      if (!def?.effect) continue;
-      const isSeason = def.effect.triggers.includes('season_change');
-      if (!isSeason) continue;
-      const handler = SEASON_CHANGE_HANDLERS[handlerKey(def)];
-      if (!handler) continue;
-      const before = next;
-      const me = next.players[player.seat]!;
-      const result = handler({ state: next, seat: player.seat, me, reserveTotal: actualReserveTotal }, card);
-      if (result.opponentCrystals) {
-        for (const other of next.players) {
-          if (other.seat === player.seat) continue;
-          const paid = Math.min(other.crystals, result.opponentCrystals);
-          next = patchPlayer(next, other.seat, () => ({ crystals: other.crystals - paid }));
-          next = { ...next, log: pushLog(next.log, 'effect',
-            `${seatName(other.seat)}向${seatName(player.seat)}「${def.nameZh}」支付 ${paid} 水晶`) };
-        }
-      }
-      if (result.selfCrystals !== undefined) next = patchPlayer(next, player.seat, (owner) =>
-        ({ crystals: owner.crystals + result.selfCrystals! }));
-      if (result.log) next = { ...next, log: pushLog(next.log, 'effect',
-        `换季效果：${result.log}；${crystalGainText(me, result.selfCrystals ?? 0)}`) };
-      if (result.pending) next = queueChoice(next, { ...result.pending, choosingSeat: player.seat,
-        options: { ...result.pending.options, sourceCard: def.nameZh, cardUid: card.u } });
-      next = resolveLog(before, next, { seat: player.seat, cardId: card.i, cardUid: card.u,
-        label: def.nameZh }, 'season', result.pending ? '换季效果：等待选择' : undefined);
-    }
+  const steps: SeasonsPendingChoiceState[] = [];
+  for (let offset = 0; offset < state.players.length; offset++) {
+    const seat = (state.startPlayer + offset) % state.players.length;
+    steps.push({
+      kind: 'season_change_seat', key: 'season_change_seat', choosingSeat: seat, options: {},
+    });
   }
-  // 「命运小径」：换季时抽 N 张牌（按座位顺序）。
-  for (const player of state.players) {
-    for (const card of player.played) {
-      if (lockedOut(player, card)) continue;
-      const def = cardById(card.i);
-      if (def?.effect?.type !== 'season_draw') continue;
-      const drawCount = typeof def.effect.amount === 'number' ? def.effect.amount : 1;
-      if (drawCount > 0) next = resolveLog(next, drawToHand(next, player.seat, drawCount, def.nameZh),
-        { seat: player.seat, cardId: card.i, cardUid: card.u, label: def.nameZh }, 'season');
-    }
-  }
-  // 「时光沙漏」：换季时获得 1 个任意能量（每位持有者各自选择，按座位顺序排队）。
-  for (const player of state.players) {
-    for (const card of player.played) {
-      if (lockedOut(player, card)) continue;
-      const def = cardById(card.i);
-      if (!def?.effect) continue;
-      if (def.effect.type !== 'on_season_change_energy') continue;
-      const amount = def.effect.amount ?? 0;
-      if (amount > 0) {
-      next = queueChoice(next, {
-        kind: 'element_alloc',
-        key: 'on_season_change_energy',
-        choosingSeat: player.seat,
-        options: {
-          title: `「时光沙漏」：选择获得 ${amount} 个能量`,
-          sourceCard: def.nameZh, cardUid: card.u,
-          amount,
-          target: 'reserve',
-          label: '获得',
-        },
-      });
+  return { ...state, pendingQueue: [...steps, ...state.pendingQueue] };
+}
+
+/** 单个座位的换季结算：立即生效的部分当场做完，需要选择的部分插到队首。 */
+function applySeasonChangeSeat(state: SeasonsState, seat: number): SeasonsState {
+  const rest = state.pendingQueue;
+  const choices: SeasonsPendingChoiceState[] = [];
+  let next: SeasonsState = { ...state, pendingQueue: [] };
+  const player = next.players[seat];
+  if (!player) return { ...next, pendingQueue: rest };
+  for (const card of player.played) {
+    if (lockedOut(player, card)) continue;
+    const def = cardById(card.i);
+    if (!def?.effect) continue;
+    if (!def.effect.triggers.includes('season_change')) continue;
+    const handler = SEASON_CHANGE_HANDLERS[handlerKey(def)];
+    if (!handler) continue;
+    const before = next;
+    const me = next.players[seat]!;
+    const result = handler({ state: next, seat, me, reserveTotal: actualReserveTotal }, card);
+    if (result.opponentCrystals) {
+      for (const other of next.players) {
+        if (other.seat === seat) continue;
+        const paid = Math.min(other.crystals, result.opponentCrystals);
+        next = patchPlayer(next, other.seat, () => ({ crystals: other.crystals - paid }));
+        next = { ...next, log: pushLog(next.log, 'effect',
+          `${seatName(other.seat)}向${seatName(seat)}「${def.nameZh}」支付 ${paid} 水晶`) };
       }
     }
+    if (result.selfCrystals !== undefined) next = patchPlayer(next, seat, (owner) =>
+      ({ crystals: owner.crystals + result.selfCrystals! }));
+    if (result.log) next = { ...next, log: pushLog(next.log, 'effect',
+      `换季效果：${result.log}；${crystalGainText(me, result.selfCrystals ?? 0)}`) };
+    if (result.pending) choices.push({ ...result.pending, choosingSeat: seat,
+      options: { ...result.pending.options, sourceCard: def.nameZh, cardUid: card.u } });
+    next = resolveLog(before, next, { seat, cardId: card.i, cardUid: card.u,
+      label: def.nameZh }, 'season', result.pending ? '换季效果：等待选择' : undefined);
   }
-  return next;
+  // 「命运小径」：换季时抽 N 张牌。
+  for (const card of player.played) {
+    if (lockedOut(player, card)) continue;
+    const def = cardById(card.i);
+    if (def?.effect?.type !== 'season_draw') continue;
+    const drawCount = typeof def.effect.amount === 'number' ? def.effect.amount : 1;
+    if (drawCount > 0) next = resolveLog(next, drawToHand(next, seat, drawCount, def.nameZh),
+      { seat, cardId: card.i, cardUid: card.u, label: def.nameZh }, 'season');
+  }
+  // 「时光沙漏」：换季时获得 1 个任意能量。
+  for (const card of player.played) {
+    if (lockedOut(player, card)) continue;
+    const def = cardById(card.i);
+    if (!def?.effect || def.effect.type !== 'on_season_change_energy') continue;
+    const amount = def.effect.amount ?? 0;
+    if (amount > 0) choices.push({
+      kind: 'element_alloc', key: 'on_season_change_energy', choosingSeat: seat,
+      options: {
+        title: `「时光沙漏」：选择获得 ${amount} 个能量`,
+        sourceCard: def.nameZh, cardUid: card.u, amount, target: 'reserve', label: '获得',
+      },
+    });
+  }
+  return { ...next, pendingQueue: [...choices, ...rest] };
 }
 
 function advanceMonth(state: SeasonsState, months: number, reroll = true): SeasonsState {
@@ -5732,7 +5808,11 @@ function markActivated(
 }
 
 /** 扩展包「对手激活时」奖励（小仙灵 / 命运守望者）：给持有者水晶或抽牌。 */
-function applyOpponentActivateEffects(state: SeasonsState, seat: number): SeasonsState {
+/**
+ * 「盗窃妖精」：对手做出可被偷取的行动时，支付 1 水晶（不足则支付现有），自己获得 2 水晶。
+ * 不同来源（激活卡牌、骰子重掷等）共用这段结算，避免各分支各写一遍。
+ */
+function applyThievingFairies(state: SeasonsState, seat: number, reason: string): SeasonsState {
   let next = state;
   for (const player of state.players) {
     if (player.seat === seat) continue;
@@ -5741,19 +5821,31 @@ function applyOpponentActivateEffects(state: SeasonsState, seat: number): Season
       const def = cardById(card.i);
       const effect = def?.effect;
       if (!effect) continue;
+      if ((effect.typeKey ?? effect.type) !== 'thieving_fairies') continue;
+      const before = next;
+      const keeper = next.players[player.seat]!;
+      const paid = Math.min(1, next.players[seat]!.crystals);
+      if (paid) next = patchPlayer(next, seat, (owner) => ({ crystals: owner.crystals - paid }));
+      next = gainCrystals(next, player.seat, paid + 1, def!.nameZh);
+      next = resolveLog(before, next, { seat: player.seat, cardId: card.i, cardUid: card.u,
+        label: def!.nameZh }, 'activation',
+      `${seatName(seat)}${reason}，支付 ${paid} 水晶，额外收益 1 水晶；${
+        crystalGainText(keeper, paid + 1)} → ${next.players[player.seat]!.crystals}`, true);
+    }
+  }
+  return next;
+}
+
+function applyOpponentActivateEffects(state: SeasonsState, seat: number): SeasonsState {
+  let next = applyThievingFairies(state, seat, '激活');
+  for (const player of state.players) {
+    if (player.seat === seat) continue;
+    for (const card of player.played) {
+      if (lockedOut(player, card)) continue;
+      const def = cardById(card.i);
+      const effect = def?.effect;
+      if (!effect) continue;
       const key = effect.typeKey ?? effect.type;
-      if (key === 'thieving_fairies') {
-        const before = next;
-        const keeper = next.players[player.seat]!;
-        const paid = Math.min(1, next.players[seat]!.crystals);
-        if (paid) next = patchPlayer(next, seat, (owner) => ({ crystals: owner.crystals - paid }));
-        next = gainCrystals(next, player.seat, paid + 1, def!.nameZh);
-        next = resolveLog(before, next, { seat: player.seat, cardId: card.i, cardUid: card.u,
-          label: def!.nameZh }, 'activation',
-        `${seatName(seat)}激活，支付 ${paid} 水晶，额外收益 1 水晶；${
-          crystalGainText(keeper, paid + 1)} → ${next.players[player.seat]!.crystals}`, true);
-        continue;
-      }
       if (key !== 'opponent_action_reward') continue;
       if (effect.triggerKind && effect.triggerKind !== 'opponent_activate') continue;
       const source = `${def!.nameZh}：${seatName(seat)}激活`;
@@ -6852,7 +6944,7 @@ export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, S
     return reduceWithUndo(state, seat, action, () => {
       let result = reduceAction(state, seat, action, ctx);
       if (!result.ok) return result;
-      result = { ...result, state: logPublicMarks(state, result.state) };
+      result = { ...result, state: forgetLeftPlayMarks(state, logPublicMarks(state, result.state)) };
       return { ...result, state: { ...result.state, log: result.state.log.map((entry, index) =>
         index < state.log.length ? entry : { ...entry, resolution: { v: 1, ...entry.resolution,
           action: result.state.actionSeq, actor: seat } }) } };
