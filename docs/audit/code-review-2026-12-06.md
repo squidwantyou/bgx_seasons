@@ -52,7 +52,7 @@
 - `npx tsc -p tsconfig.web.json --noUnusedLocals --noUnusedParameters`：通过。
 - `pnpm test`：16 个文件 / **1466 个测试**通过（5.2s）。
 - `pnpm build`：通过。
-- 部署后 `curl -fsS http://127.0.0.1:8787/healthz` 与站点冒烟。
+- 部署后：`healthz` 返回 `{"ok":true}`；`https://thinktwice.top/bgx/` 200，加载新 bundle `index-BGm4GmDE.js`（849,714 bytes）；`/bgx/api/games` 正常返回四季条目。
 
 ## 5. 仍然存在的结构债（本次不冒险改）
 

@@ -35,3 +35,5 @@
   结果：待提交与部署冒烟。
 - 15:06 · 提交 `5e403ea`（refactor: audit cleanup, log pipeline, docs consolidation）：
   24 文件、+752/−2707；下一步部署与冒烟。
+- 15:06 · 部署 `5e403ea` 到 `/var/www/bgx` + `/opt/bgx/app`：bundle `index-BGm4GmDE.js`，
+  `healthz` ok，站点 200；`/bgx/api/games` 正常。为什么：重构必须经过真实构建与线上冒烟才算完成。
