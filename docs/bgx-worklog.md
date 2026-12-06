@@ -33,3 +33,5 @@
   rework 里指向已删文档的链接。为什么：让下一次接手的人先看结论，而不是翻流水。
 - 15:05 · 验证：`pnpm test` 16 文件 / 1466 测试通过；`pnpm build`、`pnpm typecheck` 通过。
   结果：待提交与部署冒烟。
+- 15:06 · 提交 `5e403ea`（refactor: audit cleanup, log pipeline, docs consolidation）：
+  24 文件、+752/−2707；下一步部署与冒烟。
