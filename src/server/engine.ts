@@ -1129,7 +1129,7 @@ function startMonth(state: SeasonsState): SeasonsState {
     log: pushLog(
       state.log,
       'month',
-      `第 ${year} 年 · ${def.nameZh}季 · 第 ${monthOfSeason} 月 · 起始玩家：${seatName(state.startPlayer)}`,
+      `第 ${year} 年 · ${def.nameZh} · 第 ${monthOfSeason} 月 · 起始玩家：${seatName(state.startPlayer)}`,
     ),
   };
 }
@@ -5168,7 +5168,7 @@ function stepMonth(state: SeasonsState, direction: number): SeasonsState {
       log: pushLog(
         next.log,
         'season',
-        `换季：${SEASONS[oldSeasonIdx]!.nameZh}季 → ${SEASONS[newSeasonIdx]!.nameZh}季`,
+        `换季：${SEASONS[oldSeasonIdx]!.nameZh} → ${SEASONS[newSeasonIdx]!.nameZh}`,
       ),
     };
     next = applySeasonChangeEffects(next);

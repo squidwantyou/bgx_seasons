@@ -318,7 +318,7 @@ export function logPlayerChanges(before: SeasonsState, after: SeasonsState, sour
     if (player.maxEnergy !== old.maxEnergy) parts.push(`储存上限 ${old.maxEnergy} → ${player.maxEnergy}`);
     if (player.maxEnergy !== old.maxEnergy) record('capacity', player.maxEnergy - old.maxEnergy, player.maxEnergy);
     if (player.canTransmute !== old.canTransmute) {
-      parts.push(player.canTransmute ? '获得晶化权' : '晶化权结束');
+      if (player.canTransmute) parts.push('获得晶化权');
       record('transmute', player.canTransmute ? 1 : -1, player.canTransmute ? 1 : 0);
     }
     if (player.badgesUsed !== old.badgesUsed) {

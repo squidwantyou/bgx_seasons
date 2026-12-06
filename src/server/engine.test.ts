@@ -166,6 +166,14 @@ describe('seasons setup', () => {
     expect(Math.max(...uids)).toBe(100);
   });
 
+  it('#124 月份日志只写一次「季」', () => {
+    const state = toPlay(draftAll(setup()));
+    const msg = state.log.find((entry) => entry.msg.startsWith('第 1 年'))?.msg;
+    expect(msg).toBeDefined();
+    expect(msg).toContain('冬季');
+    expect(msg).not.toContain('冬季季');
+  });
+
   it('同一 seed 得到同一副牌，不同 seed 不同', () => {
     const a = setup('seed-a');
     const b = setup('seed-a');
