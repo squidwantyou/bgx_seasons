@@ -588,6 +588,10 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
     top: `${((yearMarker.y - yearMarker.size / 2) / 400) * 100}%`,
     width: `${(yearMarker.size / 400) * 100}%`,
   };
+  // 反馈 #130：他人摸牌骰时，抽牌候选条只属于正在选择的人。此前按公开
+  // pendingChoice 渲染，会在自己手牌区插入一个空的 .ss-draw-candidates
+  // （grid-column: span 2），把手牌整体挤偏，看起来像自己也在摸牌。
+  const myDrawChoice = isMyPendingChoice && game.pendingChoice?.key === 'die_draw';
   const handDiscount = actionStage?.kind === 'summon' && me
     ? me.played.reduce((sum, card) => sum + (card.lockedBy ? 0 : CARD_BY_ID.get(card.i)?.effect?.abilities
       ?.filter((ability) => ability.kind === 'cost_reduction').reduce((n, ability) => n + (ability.amount ?? 0), 0) ?? 0), 0) : 0;
@@ -941,7 +945,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                 <header>
                   <b>{game.phase === 'draft' ? '轮抽手牌' : game.phase === 'organize' ? '组牌' : '你的手牌'}</b>
                   <small>
-                    {game.pendingChoice?.key === 'die_draw'
+                    {myDrawChoice
                       ? `抽牌候选 ${drawDecision?.cards.length ?? 0} 张`
                       : `手牌 ${handCards.length}`}
                   </small>
@@ -953,7 +957,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                   </select>}
                 </header>
                 <div className="ss-hand-track" style={handStyle}>
-                   {game.pendingChoice?.key === 'die_draw' && <div className="ss-draw-candidates">
+                   {myDrawChoice && <div className="ss-draw-candidates">
                      {(drawDecision?.cards ?? []).map((card) => (
                       <CardFace
                         key={`draw-${card.u}`}
