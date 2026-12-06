@@ -9,10 +9,10 @@ import {
   type SeasonsElementSource,
   type SeasonsPlayerView,
 } from '@bgx/seasons/protocol/seasons';
-import { cardArt, elementArt } from './art';
+import { elementArt } from './art';
 import { ReserveBank } from './ReserveBank';
 import { ElementAllocation } from './ElementAllocation';
-import { ElementPips, ElementRow } from './energy/ElementStack';
+import { ElementPips } from './energy/ElementStack';
 import { TableCard } from './cards/TableCard';
 import './styles.css';
 

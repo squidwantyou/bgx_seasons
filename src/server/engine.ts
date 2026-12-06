@@ -19,7 +19,7 @@ import {
   type SeasonsSeasonView,
 } from '@bgx/seasons/protocol/seasons';
 import type { GameEngine, ReduceResult } from '@bgx/game-kit/server';
-import { BASE_CARDS, CARD_BY_ID, SEASONS_CARDS } from './cards/base.js';
+import { SEASONS_CARDS } from './cards/base.js';
 import { validateCardPool } from './cards/support.js';
 import { cardById } from './cards/registry.js';
 import {
@@ -60,13 +60,12 @@ import {
   abilitiesOf,
   abilityAmount,
   addEnergyCapped,
-  affordable,
   ELEMENT_NAME_ZH,
   energySum,
   resolveCost,
 } from './rules/play.js';
 import { randIntAt, shuffleWithSeed } from './rules/random.js';
-import { activeShields, actualReserveCount, actualReserveTotal, crystalBonus, crystalGainText, crystalsAfterGain, drawOne, drawToHand, energyLogText, gainCrystals, logCardDiscard, logCardsKept, patchPlayer, logPlayerChanges, logMissingPlayerChanges, logPublicMarks, playerLogName, printedCardType, pushLog, removeRuntimeTwists, resolveLog, seatName, storedEnergyIsUsable, winterStaffActive } from './rules/state.js';
+import { activeShields, actualReserveCount, actualReserveTotal, crystalBonus, crystalGainText, crystalsAfterGain, drawOne, drawToHand, energyLogText, gainCrystals, logCardDiscard, logCardsKept, patchPlayer, logPlayerChanges, logMissingPlayerChanges, logPublicMarks, printedCardType, pushLog, removeRuntimeTwists, resolveLog, seatName, storedEnergyIsUsable, winterStaffActive } from './rules/state.js';
 import { parseCardList, parseElementAlloc } from './rules/choice.js';
 import { DICE_BY_ELEMENT } from './rules/dice.js';
 import { canUndo, reduceWithUndo } from './rules/undo.js';
@@ -326,7 +325,7 @@ function promoteQueued(state: SeasonsState): SeasonsState {
       ));
     }
     if (next.kind === 'finish_round') {
-      return promoteQueued(finishRound({ ...state, pendingQueue: rest }, next.choosingSeat));
+      return promoteQueued(finishRound({ ...state, pendingQueue: rest }));
     }
     if (next.kind === 'energy_swap') {
       const player = state.players[next.choosingSeat];
@@ -523,21 +522,6 @@ function queueChoice(
        'summon_entry', 'month_step', 'complete_month_move', 'steadfast_next'].includes(pending.kind));
   return { ...state, pendingQueue: boundary < 0 ? [...state.pendingQueue, choice]
     : [...state.pendingQueue.slice(0, boundary), choice, ...state.pendingQueue.slice(boundary)] };
-}
-
-function continueAfterChoice(
-  state: SeasonsState,
-  next: SeasonsState,
-): SeasonsState {
-  const pendingCards = next.pendingCards ?? state.pendingCards ?? null;
-  return promoteQueued({
-    ...next,
-    pendingChoice: null,
-    pendingCards,
-    pendingQueue: [...state.pendingQueue, ...next.pendingQueue].map((queued) =>
-      queued.cards || !pendingCards ? queued : { ...queued, cards: pendingCards },
-    ),
-  });
 }
 
 /** 超出容量的新元素暂存于选择中，玩家只需弃置超出的部分。 */
@@ -4590,7 +4574,7 @@ function resolveEnergySwap(
       .map((element) => `${alloc[element]}${ELEMENT_NAME_ZH[element]}`)
       .join(' ') || '无';
   const swapped: SeasonsState = {
-    ...patchPlayer(state, seat, (player) => ({ energies: { ...alloc } })),
+    ...patchPlayer(state, seat, () => ({ energies: { ...alloc } })),
     pendingChoice: null,
     log: pushLog(state.log, 'effect', `${seatName(seat)}${pending.options.sourceCard ? `「${pending.options.sourceCard}」` : ''} 储备区溢出，弃置 ${droppedText}；储存区剩余 ${afterText}`),
   };
@@ -5331,7 +5315,7 @@ function endTurn(state: SeasonsState, seat: number): ReduceResult<SeasonsState> 
 
 /** 结束回合的后半段：轮到下一位，或推进月份。 */
 function finishEndTurn(state: SeasonsState, seat: number): ReduceResult<SeasonsState> {
-  state = patchPlayer(state, seat, (player) => ({
+  state = patchPlayer(state, seat, () => ({
     canTransmute: false, badgeDrawDieId: null, transmuteBonus: 0,
     activatedThisTurn: [],
   }));
@@ -5356,7 +5340,7 @@ function finishEndTurn(state: SeasonsState, seat: number): ReduceResult<SeasonsS
     log: pushLog(state.log, 'effect', `${seatName(seat)} 结束回合`) }, seat), events: [] };
 }
 
-function finishRound(state: SeasonsState, seat: number): SeasonsState {
+function finishRound(state: SeasonsState): SeasonsState {
   let completedRound: SeasonsState = { ...state, roundEndResolved: undefined, players: state.players.map((player) => ({
     ...player, transmutedThisTurn: false, crystalDieResolved: false, transmutersUsed: [],
     cardMarks: Object.fromEntries(Object.entries(player.cardMarks ?? {}).map(([uid, mark]) =>
@@ -5513,10 +5497,6 @@ function activationKeyOf(def: SeasonsCardDef): string {
   return activationKeyOfCard(def);
 }
 
-function countPlayedType(player: SeasonsPlayerState, type: string): number {
-  return player.played.filter((card) => printedCardType(player, card) === type).length;
-}
-
 /** Multiple Grimoires share one +3; Lantern/Statue penalties still stack. */
 function reserveCapacityBonus(player: SeasonsPlayerState): number {
   let grimoire = false;
@@ -5639,11 +5619,6 @@ function takeElementEnergy(
   if (left > 0) return null;
   return { ...player, energies, played };
 }
-
-type PaymentSource = SeasonsElementSource & {
-  kind: 'reserve' | 'card';
-  uid?: number;
-};
 
 type PaymentResolution =
   | { ok: true; player: SeasonsPlayerState; paid: Element[] }
@@ -5992,7 +5967,7 @@ function canCompleteSacrifices(state: SeasonsState, seat: number, count: number)
 
 /** Runs before any payment, sacrifice, private reveal, or non-cancellable choice. */
 function activationPreflight(
-  state: SeasonsState, seat: number, card: CardInstance, abilityKey?: string, sacrificeUid?: number,
+  state: SeasonsState, seat: number, card: CardInstance, abilityKey?: string,
 ): { code: string; message: string } | null {
   const meBeforeTrigger = state.players[seat]!;
   const triggerCost = state.activationTriggerPaid ? 0 : state.players.flatMap((owner) => owner.seat === seat ? []
@@ -6092,7 +6067,7 @@ function activate(
   if (lockedOut(me, card)) return fail('card_locked', '这张神仆被锁结封印');
   const def = cardById(card.i);
   if (!def || !isActivatable(def)) return fail('not_activatable', '这张牌不可激活');
-  const preflight = activationPreflight(state, seat, card, abilityKey, sacrificeUid);
+  const preflight = activationPreflight(state, seat, card, abilityKey);
   if (preflight) return fail(preflight.code, preflight.message);
   if (activationKeyOf(def!) === 'potion_dreams') {
     const possible = dreamHasCandidate(state, seat, cardUid, sacrificeUid);
@@ -7035,13 +7010,24 @@ function reduceAction(state: SeasonsState, seat: number, action: SeasonsAction,
     const { prepaidSacrificeTaxes: _prepaid, activationTriggerPaid: _triggerPaid, ...persisted } = next;
     const actionSeq = state.actionSeq + 1;
     next = { ...next, log: next.log.map((entry, index) => index < state.log.length ? entry : {
-      ...entry, resolution: { v: 1, ...entry.resolution, action: actionSeq, actor: seat,
+      ...entry, resolution: { v: 1 as const, ...entry.resolution, action: actionSeq, actor: seat,
         timing: entry.resolution?.timing ?? (state.pendingChoice ? 'choice' : 'action') },
     }) };
     return {
       ...result,
       state: { ...persisted, log: next.log, actionSeq },
     };
+}
+
+/** Public log is viewer-independent; cache it per immutable log array (4 views per action). */
+const publicLogCache = new WeakMap<readonly SeasonsLogEntry[], SeasonsLogEntry[]>();
+function publicLog(log: SeasonsLogEntry[]): SeasonsLogEntry[] {
+  const cached = publicLogCache.get(log);
+  if (cached) return cached;
+  const filtered = log.filter((entry) => !entry.seats);
+  const result = filtered.length === log.length ? log : filtered;
+  publicLogCache.set(log, result);
+  return result;
 }
 
 export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, SeasonsOptions> = {
@@ -7067,10 +7053,15 @@ export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, S
     return reduceWithUndo(state, seat, action, () => {
       let result = reduceAction(state, seat, action, ctx);
       if (!result.ok) return result;
-      result = { ...result, state: forgetLeftPlayMarks(state, logPublicMarks(state, result.state)) };
-      return { ...result, state: { ...result.state, log: result.state.log.map((entry, index) =>
-        index < state.log.length ? entry : { ...entry, resolution: { v: 1, ...entry.resolution,
-          action: result.state.actionSeq, actor: seat } }) } };
+      const marked = forgetLeftPlayMarks(state, logPublicMarks(state, result.state));
+      // reduceAction already stamps its own entries; only marks appended afterwards still
+      // need the action/actor. Keep the prefix untouched instead of remapping history.
+      const appended = marked.log.slice(state.log.length).map((entry) =>
+        entry.resolution?.action !== undefined ? entry : {
+          ...entry, resolution: { v: 1 as const, ...entry.resolution,
+            action: marked.actionSeq, actor: seat },
+        });
+      return { ...result, state: { ...marked, log: [...marked.log.slice(0, state.log.length), ...appended] } };
     });
   },
 
@@ -7178,8 +7169,7 @@ export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, S
           'summon_entry', 'steadfast_next', 'month_step', 'complete_month_move'].includes(pending.kind)).length,
       myTurn,
       result: state.result,
-      log: state.log
-        .filter((entry) => !entry.seats),
+      log: publicLog(state.log),
       otusPool: state.otusPool ?? [],
       otusUsedThisRound: state.otusUsedThisRound ?? state.players.map(() => 0),
     };

@@ -64,15 +64,6 @@ function countType(player: SeasonsPlayerState, type: string): number {
   return player.played.filter((card) => printedCardType(player, card) === type).length;
 }
 
-function hasMoreType(
-  player: SeasonsPlayerState,
-  rivals: readonly SeasonsPlayerState[],
-  type: string,
-): boolean {
-  const own = countType(player, type);
-  return own > 0 && rivals.some((rival) => own > countType(rival, type));
-}
-
 export const TURN_END_HANDLERS: Readonly<Record<string, TurnEndHandler>> = {
   cursed_relic: (context) => {
     const lost = Math.min(3, context.me.crystals);
@@ -343,7 +334,7 @@ export const SCORE_HANDLERS: Readonly<Record<string, ScoreHandler>> = {
   sealed_chest: (context) =>
     context.player.played.some((card) => printedCardType(context.player, card) === 'familiar') ? 0 : 20,
 
-  jewel_of_the_ancients: (context, def, card) => {
+  jewel_of_the_ancients: (context, _def, card) => {
     const mark = context.player.cardMarks?.[card.u];
     const jewels = mark?.jewels ?? 0;
     return jewels >= 3 ? 35 : -10;

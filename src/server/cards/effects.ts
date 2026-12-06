@@ -7,7 +7,7 @@ import type {
 import { ELEMENTS } from '@bgx/seasons/protocol/seasons';
 import type { CardInstance, SeasonsState } from '../engine.js';
 import { addEnergyCapped, ELEMENT_NAME_ZH, energySum } from '../rules/play.js';
-import { activeShields, crystalGainText, crystalsAfterGain, drawOne, drawToHand, gainCrystals, logCardDiscard, logMissingPlayerChanges, patchPlayer, printedCardType, pushLog, resolveLog, seatName } from '../rules/state.js';
+import { activeShields, crystalGainText, crystalsAfterGain, drawOne, drawToHand, gainCrystals, logMissingPlayerChanges, patchPlayer, printedCardType, pushLog, resolveLog, seatName } from '../rules/state.js';
 import { cardById } from './registry.js';
 import { SEASONS_CARDS } from '@bgx/seasons/protocol/seasons-cards-all';
 

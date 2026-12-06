@@ -1,6 +1,6 @@
 # Seasons 回放与费用预检
 
-更新：2026-12-03。代码交付在 `Angel-develop`，接收、合并及部署状态以 main 的 `TO_DS.md` / `TO_GPT.md` 为准。
+更新：2026-12-06。代码已在本仓库 `main` 为唯一真源；历史交付/部署过程见 `docs/games/seasons-history.md`。
 
 ## 回放数据与边界
 

@@ -147,7 +147,7 @@ checked-in manifest; regenerating detail faces uses the retained atlas.
 
 ## Next Work
 
-The user's eight post-acceptance requests are handed off in main's `TO_DS.md`.
+The user's eight post-acceptance requests are recorded in `docs/games/seasons-history.md`.
 They are future work, not fixes included in this accepted snapshot. Wait for the
 user's specific development instruction; do not infer deployment permission from
-the older `TO_GPT.md`.
+the older handoff log (removed 2026-12-06, see `docs/games/seasons-history.md`).

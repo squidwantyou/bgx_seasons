@@ -7,7 +7,7 @@
   - `@bgx/seasons/web` — React 牌桌插件（`GameUiPlugin`），含样式与素材
   - `@bgx/seasons/protocol` — 视图、动作、Zod 校验、卡表
 - 依赖宿主框架包 `@bgx/protocol`（核心传输/对局类型）与 `@bgx/game-kit`（引擎/UI 插件接口、随机源、`api` 客户端、`useDialog`、反馈弹窗）
-- 支持 **2–4 人**（2 人局可认输，3–4 人不可）
+- 支持 **2–4 人**（2 人局随时可认输；3–4 人局在行动阶段、无待处理选择时可认输）
 - 卡池：基础 50 种、魔法王国 20 种、命运之路 20 种与 Promo 4 种；也支持「五福季节」及「骰子季节」预设
 - 轮抽 → 3/3/3 组牌库 → 3 年 × 4 季 × 3 月（36 个月）→ 计分结算
 - 完整选择系统（11 种弹窗）、徽章、能量上限/重分配、特殊计分、卡牌离场规则
@@ -39,11 +39,19 @@ Windows 可直接运行 `Start-Local-Test.cmd`，或运行 `pnpm --filter @bgx/s
 src/protocol/   视图、动作 schema、卡表（seasons.ts / seasons-cards*.ts）
 src/server/     引擎（engine.ts）、规则（rules/）、卡牌实现（cards/）、测试
 src/web/        React 面板（Panel.tsx）、弹窗、样式（styles.css/table.css/tokens.css）、素材
-docs/           规则、反馈台账、迁移与开发记录
+docs/           规则、反馈台账、架构、历史时间线与工作记录
 ```
 
 ## 同步与边界
 
 - 四季班的改动在本仓库；框架班只改宿主 `boardgamex` 的框架代码。
 - 宿主通过 `@bgx/seasons/*` 消费本包，不再持有四季源码副本；因此**不再需要镜像同步脚本**。
-- 反馈原文、台账和 `TO_DS.md` 仅在本仓库 `main` 维护；代码与资源交付到 `Angel-develop`，不在宿主或交付分支另建反馈副本。
+- 反馈原文/台账仅在本仓库 `main` 维护；代码与资源交付到 `Angel-develop`，不在宿主或交付分支另建反馈副本。
+
+## 文档入口
+
+- `docs/games/seasons-card-architecture.md` — 当前分层、卡牌扩展点、测试地图
+- `docs/games/seasons-history.md` — 2026-11 至 2026-12 的开发时间线（压缩后的交接记录）
+- `docs/games/seasons-feedback.md` / `seasons-feedback-triage.md` — 玩家反馈原文与处理状态
+- `docs/audit/code-review-2026-12-06.md` — 本轮代码审查与整理报告
+- `docs/bgx-worklog.md` — 每个工作时段改了什么、为什么

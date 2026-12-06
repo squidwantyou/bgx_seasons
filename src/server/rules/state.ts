@@ -9,9 +9,7 @@ export function pushLog(
   log: SeasonsLogEntry[],
   t: SeasonsLogEntry['t'],
   msg: string,
-  seats?: number[],
 ): SeasonsLogEntry[] {
-  if (seats) return log;
   return [...log, { t, msg: elementLogText(msg), seq: (log.at(-1)?.seq ?? log.length) + 1 }];
 }
 

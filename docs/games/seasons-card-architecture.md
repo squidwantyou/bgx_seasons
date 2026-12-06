@@ -1,91 +1,133 @@
-# 卡牌执行结构与 DIY 扩展入口
+# 四季物语：卡牌执行结构与扩展入口
 
-核对日期：2026-12-02。说明当前真实代码，不代表已有面向玩家的 DIY 编辑器。
+更新时间：2026-12-06。本文只描述**当前代码**的边界与扩展点；历史方案见
+`docs/games/seasons-history.md`。
 
-## 1. 当前结构
+## 1. 三层边界
 
-这是“共享卡牌数据 + 按效果 key 分发的处理器 + 中央规则状态机”，不是每张牌一个独立类，也不是完整通用效果解释器。
+| 层 | 路径 | 职责 |
+|---|---|---|
+| 协议 | `src/protocol/` | 视图/动作/Zod schema、卡表、开局选项；浏览器与服务端共用，不依赖 Node |
+| 服务端 | `src/server/` | 纯函数状态机 `engine.ts`、规则工具 `rules/`、卡牌处理器 `cards/`、插件导出 `index.ts` |
+| 前端 | `src/web/` | React 牌桌、选择弹窗、日志、回放；只通过协议视图与动作通信 |
 
-| 层 | 文件 | 实际职责 |
-| --- | --- | --- |
-| 数据 | `packages/protocol/src/games/seasons-workbook.ts`、`seasons-cards*.ts` | 新卡表数据、费用、分数、效果参数、触发标签及静态能力；94 张正式牌含四张 Promo。 |
-| 查表 | `apps/server/src/games/seasons/cards/registry.ts` | `cardById` 查运行时注册表，再回退官方卡表；已有 `registerCards/unregisterCards`。 |
-| 支持检查 | `cards/support.ts` | `validateCardPool` 检查数值、已登记效果、触发和静态能力，开局拒绝不支持的卡池。 |
-| 进场 | `cards/effects.ts` | `SUMMON_EFFECTS` 执行自动效果；`summonChoiceFor` 构造需要玩家回答的请求。 |
-| 主动激活 | `cards/activation-handlers.ts` | `ACTIVATION_HANDLERS`，按 `request/resolve`、费用、牺牲、可用性等字段分工。 |
-| 事件与计分 | `cards/event-handlers.ts` | `TURN_END_HANDLERS`、`ROUND_END_HANDLERS`、`SEASON_CHANGE_HANDLERS`、`SCORE_HANDLERS`。 |
-| 通用规则 | `rules/play.ts`、`rules/state.ts`、`rules/choice.ts`、`rules/random.ts` | 费用、能力、不可变状态更新、实际水晶收入、摸牌、日志、回答解析、可复现随机。 |
-| 调度 | `engine.ts` | 行动权、支付来源、牺牲税、被动、牢笼中断、选择队列、复杂卡牌续接、月份与终局。 |
-| 撤回 | `rules/undo.ts` | 私有动作快照、未知信息屏障、跨玩家/跨回合限制，前端只收 `canUndo`。 |
-| 显示 | `apps/web/src/games/seasons/ChoiceModal.tsx`、`Panel.tsx`、`art.ts` | 通用元素/选牌/分支交互，静态卡表名称与素材映射。规则裁定仍在服务端。 |
+宿主只从 `@bgx/seasons/server`、`@bgx/seasons/protocol`、`@bgx/seasons/web` 三个入口取用。
+`src/server/index.ts` 把引擎包装成 `GamePlugin`（`meta`、`actionSchema`、`optionSchema`、
+`defaultOptions`），BGX 框架不感知四季规则。
 
-卡牌实例用 `u` 表示本局实例 UID，`i` 表示定义 ID；复制/锁定/珠宝/陷阱等动态状态在实例和 `cardMarks[u]`，不能把同名两张牌合成一个状态。
+## 2. 状态机
 
-## 2. 本次修正后的时机
+`src/server/engine.ts` 导出 `seasons: GameEngine<...>` 与纯函数 `reduceAction`。
 
-普通手牌召唤与用户指定的 Otus 付费召唤：
+- 阶段：`draft`（轮抽）→ `organize`（整理 3/3/3）→ `play`（3 年 × 4 季 × 3 月）→ `ended`。
+- 动作：`draft-pick`、`draft-dice`、`organize`、`summon`、`summon-otus`、`activate`、
+  `transmute`、`transmute-batch`、`use-badge`、`end-turn`、`resolve-choice`、`undo`、`resign`、
+  `console-*`。动作类型与校验在 `src/protocol/seasons.ts`。
+- 所有随机性走 `state.rngSeed` + `rngCursor`（`rules/random.ts`），回放可复现。
+- 需要玩家决策时写入 `state.pendingChoice`；连续/多人决策进入 `pendingQueue`，
+  由 `promoteQueued` 逐个弹出。`resolve-choice` 是唯一应答入口。
+- `reduce` 外层叠加撤销快照（`rules/undo.ts`）与公开标记日志；`reduceAction` 本身不依赖 React、
+  IO 或全局变量。
 
-1. 校验行动权、召唤等级、费用替代/减费与实际支付来源。
-2. 校验卡牌费用与所有水蛭前置费用均可支付；付款后才进入后续阶段。不能借尚未触发的春意权杖收入来付水蛭。
-3. 处理牢笼。弃掉新牌则停止，不触发普通召唤奖励，也不触发其自身进场；已付费用不退。
-4. 若以牺牲其他合法牌通过牢笼，继续成功召唤；春意权杖、对手召唤奖励、熔岩之心、花瓶先结算，花瓶和溢出选择必须答完。
-5. 内部 `summon_entry` 续接卡牌自身进场效果和选择。新进场的春意权杖/花瓶不奖励它们自己的这次召唤。
+## 3. 卡表与支持性校验
 
-特殊召唤跳过普通召唤费用/被动，但仍检查召唤位置、不能免费入场的限制、牢笼及自身进场效果。水蛭是普通召唤的前置付款，不是成功进场后的奖励。
+卡表唯一来源是 `src/protocol/seasons-cards*.ts`：
 
-内部续接不会显示为玩家必须点击的“触发被动”操作。真正需要选择元素/目标时才显示通用选择界面。子选择结束后再处理父流程；内部阶段也不计入可见待决数量。
+- `seasons-cards.ts`：基础 50 张（`BASE_CARDS`）。
+- `seasons-cards-ext.ts`：扩展一/二各 20 张（`EXT1_CARDS` / `EXT2_CARDS`）。
+- `seasons-cards-promo.ts`：由工作簿数据生成 91–94 号促销卡。
+- `seasons-cards-all.ts`：合并为 `SEASONS_CARDS` / `CARD_BY_ID`，并含 222 号 Replica。
+- `seasons-workbook.ts`：94 行原始工作簿数据，仅用于生成与 `card-workbook.test.ts` 的交叉校验。
 
-回合末按玩家顺位处理，各玩家可决定自己多个效果的顺序；每步重新检查条件。月份按 `month_step` 逐格推进，跨季子选择完成才继续；跨过第三年十二月锁存终局要求，整轮与末骰效果全部结束后才计分。
+`src/server/cards/base.ts` 只是把协议卡表重新导出，规则层与测试统一从 `cards/base.js` 取。
 
-## 3. 已有可直接复用的入口
+`src/server/cards/support.ts` 用**真实分发表**推导“这张卡是否可完整执行”，不再维护第二份手写
+键清单：
 
-已有运行时卡牌注册入口，不需要为“换个费用/分数/数量”的 DIY 卡再写引擎分支。例如，受信任的服务端代码可以注册：
+- `effectKeyOf(def)`：`effect.typeKey ?? effect.type`。
+- `declaredTriggersOf(def)`：主触发 + `triggers`。
+- `cardSupportIssues(def)`：检查召唤、触发、激活、静态能力是否有处理器。
+- `validateCardPool(cards)`：卡池级校验（重复 id、名称、分数/费用、未实现扩展卡等），
+  由 `cards:verify` 与测试使用。
 
-```ts
-registerCards([{
-  id: 9001,
-  nameZh: 'DIY 测试卡',
-  nameEn: 'DIY test card',
-  type: 'magic_item',
-  cost: { water: 0, air: 0, fire: 0, earth: 0, crystal: 0 },
-  points: 2,
-  desc: '进场时获得 6 水晶。',
-  effect: {
-    trigger: 'on_summon',
-    triggers: ['on_summon'],
-    type: 'gain_crystals',
-    amount: 6,
-  },
-}]);
-```
+新增卡牌时，先加数据，再让 `cardSupportIssues` 归零；不要为了让校验通过而往清单里塞名字。
 
-`customDeck` 可把已注册 ID 加入测试卡池；至少仍须满足人数乘九张的发牌量。普通官方开房卡池不会因为注册了 ID 就自动混入 DIY。
+## 4. 处理器分层
 
-本次新增 `diy-extension.test.ts` 验证注册、既有处理器复用、入池、普通召唤被动先执行、撤回及未知效果拒绝。这个例子是服务端扩展契约测试，不是已开放给用户上传的功能。
+| 文件 | 表/入口 | 用途 |
+|---|---|---|
+| `cards/effects.ts` | `SUMMON_EFFECTS`、`summonChoiceFor`、`runSummonEffect` | 进场效果与进场选择 |
+| `cards/activation-handlers.ts` | `ACTIVATION_HANDLERS`、`activationNeedsChoice` | 齿轮/激活效果 |
+| `cards/event-handlers.ts` | `TURN_END_HANDLERS`、`ROUND_END_HANDLERS`、`SEASON_CHANGE_HANDLERS`、`SCORE_HANDLERS` | 时点触发与终局计分 |
+| `cards/registry.ts` | `registerCards` / `cardById` | 受信任的自定义卡注册（进程级，不是玩家上传代码的入口） |
 
-可复用的基础操作：
+`cards/support.ts` 还声明了两类“引擎自有”入口：
 
-- `patchPlayer`：不可变更新、召唤等级上限、正向水晶收入抑制及实际资源变化日志。
-- `crystalsAfterGain`：考虑爪牙的实际水晶收入；日志必须按每次收入计算，不能把“支付后又收入”的净差当收益。
-- `drawOne/drawToHand`：摸牌及随机游标，关联撤回未知信息屏障；普通牌名只给有权查看的人。
-- `resolveCost`、支付来源工具：复用人数费用、真实储备/卡上来源及特殊费用，不直接减一个总元素数。
-- 通用选择请求：元素分配、实际来源支付、选牌、分支、多人选择；复杂回答当前仍需在引擎登记续接。
-- `validateCardPool`：开局前验证，不因某张卡“能入场”就宣称所有声明能力均实现。
+- `ENGINE_ACTIVATION_KEYS`：需要读写牌桌整体状态的激活（如 `crystal_orb`、`mirror_of_seasons`、
+  `tree_of_light`），实现仍在 `engine.ts`。
+- `ENGINE_TRIGGER_KEYS`：由引擎在特定时点接续的触发（如 `speedwall`、`chrono_ring`）。
 
-## 4. 现在仍不适合直接开放 DIY 的地方
+这两组是**已知的结构缝**：卡牌逻辑并不全在 `cards/` 下。新增此类效果时，优先放进处理器表；
+确实需要全局状态时，再登记到这两组并补测试。
 
-1. `registerCards` 是进程级 Map，并可覆盖已有 ID；没有按对局/卡包隔离、命名空间、版本冻结或完整输入校验。现在只能由受信任的开发代码使用。
-2. 前端名称、描述与卡图仍多处查静态 `CARD_BY_ID`；仅服务端注册新 ID，不会自动带来完整卡面和说明。
-3. 部分复杂效果仍按固定卡 ID 或 key 在 `engine.ts` 处理；换 key/改参数不等于可以随意组合。例如复制、牢笼、多段牺牲、未知信息及目标所有权均需明确调度。
-4. 选择请求的 key 分发仍有旧分支和扩展分支重叠。重生王座日志被前置分发绕过就是已发现的例子，不应把现有结构称为彻底插件化。
-5. 现有 `extension` 类型仅 base/ext1/ext2/promo，`customDeck` 是测试入口；没有 DIY 开房卡包目录或上传界面。
+## 5. 结算与日志
 
-## 5. 建议下一步，不在本次做大规模改写
+- `rules/state.ts:resolveLog(before, after, source, timing, summary?)` 把一次卡牌效果产生的
+  多条日志合并为一条带 `resolution` 的公开记录；`resolution` 只含公开数据，不含动作载荷或隐藏牌 id。
+- `pushLog(log, t, msg)` 只追加公开日志；旧回放里的 `seats` 私有标记仍会在视图层过滤。
+- `reduceAction` 给本动作新增的日志盖上 `action` / `actor`；`reduce` 只给之后追加的公开标记
+  （`logPublicMarks`）补章，不再重扫整段历史。
+- 视图层 `publicLog()` 按不可变 log 数组缓存过滤结果；同一状态给多名玩家/回放取视图时只过滤一次。
 
-优先做一个受控的 `CardPack` 注册协议：`packId/version/cardDefs/art/effectKeys`，禁止覆盖官方 ID；开局把卡包版本固化到对局，而非读取随进程变化的全局定义。
+## 6. 隐藏信息
 
-随后按“注册事件 + 条件 + 允许的操作”逐步抽出效果组件：获得/支付元素、获得/支付水晶、摸牌、选目标、弃手牌、牺牲场牌、月份推进、卡上标记。所有组件复用统一调度、日志、收益抑制、牺牲税、未知信息和撤回规则。先把已有复杂牌迁入并保持回归通过，再开放组合式 DIY。
+- `playerView(state, player, viewerSeat)` 中 `self = viewerSeat === player.seat`；手牌、两年牌库、
+  徽章抽牌、整理候选只对本人返回，其他人的对应字段为 `null`。
+- 对手的 `pendingChoice.options` 只保留标题/数量等公开信息；`energy_swap` 的储备与
+  `vampiric_crown` 的分支另行裁剪。
+- 回放 `replay.project` 用 `logCount` 截断日志，并强制 `canUndo/canUseConsole/myTurn = false`。
+- `privacy.test.ts` 专门验证隐藏信息不会从视图泄漏。
 
-建议事件名明确区分 `before_summon_payment`、`summon_accepted`、`entry_effect`、`activation`、`round_end`、`season_crossed`、`score`，不要继续把“进场效果”和“别人召唤时的被动”都笼统称为 on_summon。
+## 7. 撤销
 
-玩家上传应限经校验的 JSON 描述或受控编辑器，不运行用户提供的 JavaScript、文件路径或网络请求。新效果先通过开发者登记，不把文本描述自动当作可执行规则。
+`rules/undo.ts:reduceWithUndo` 在动作前用 `structuredClone` 保存快照；`undo` 恢复快照并递增
+`actionSeq`。以下边界会关闭撤销窗口：换回合/阶段/月份、揭示隐藏牌、`end-turn`、摸牌数变化、
+日志出现“展示手牌”、以及存在不属于当前行动者的待选。`canUndo` 只对进行中的对局为真。
+
+## 8. 前端结构
+
+- `web/Panel.tsx`：牌桌容器与动作编排（`SeasonsTable` 仍是最大的单组件）。
+- `web/PlayerIdentity.tsx`：玩家身份条（水晶/牌面分/徽章/季节骰/年份牌库）。
+- `web/summon-plan.ts`：纯函数召唤计划（是否有选择、起始步骤、剩余费用、是否必须用卡上元素），
+  由 `summon-plan.test.ts` 覆盖；`Panel` 不再内联三份费用推导。
+- `web/ChoiceModal.tsx`：待选应答；`web/LogPanel.tsx`：日志渲染与缓存；
+  `web/ReplayControls.tsx`、`web/ResultScreen.tsx`：回放与终局。
+- `web/log-elements.ts` 是浏览器端日志分词器，刻意不用 lookbehind（兼容旧 Safari）；
+  服务端 `rules/state.ts:elementLogText` 是另一份实现。两者规则需同步修改。
+
+## 9. 测试地图
+
+| 文件 | 覆盖 |
+|---|---|
+| `server/engine.test.ts` | 基础规则、动作校验、视图 |
+| `server/rework.test.ts` | 2/3/4 人完整对局（559 例） |
+| `server/resolution-v2.test.ts` | 结算日志 v2 的结构与时机 |
+| `server/feedback-log.test.ts` | 玩家反馈对应的日志回归 |
+| `server/payment-preflight.test.ts` | 支付可行性预检 |
+| `server/undo.test.ts` / `privacy.test.ts` | 撤销边界 / 隐藏信息 |
+| `server/card-workbook.test.ts` | 94 张卡与工作簿逐项一致 |
+| `server/rules-audit.test.ts` | 规则审计探针 |
+| `server/diy-extension.test.ts` | 自定义卡池注册 |
+| `web/summon-plan.test.ts` | 召唤费用纯函数 |
+| `web/summon-discount.test.ts` | 减费交互 |
+| `web/cards/TableCard.test.tsx` | 卡牌渲染 |
+
+## 10. 已知结构债（不在本次大改）
+
+1. `engine.ts` 仍是中心状态机（约 7.2k 行）；`resolveBranch`、`activate`、
+   `resolveExtensionChoice` 是三条 500+ 行的选择链，彼此有重复分派。拆分会牵扯几十个私有
+   辅助函数，风险高于收益，暂以注释和测试固定行为。
+2. 少数效果在 `activate` 里按卡 id 特判（如 53/63/66/71/77/92），与处理器表重叠；
+   新效果不应继续复制这种写法。
+3. `Panel.tsx` 的 `SeasonsTable` 仍承担较多编排；已抽出的纯函数/身份条是后续继续拆分的样板。
+4. 服务端与浏览器各有一份元素日志分词器，修改时必须成对验证。

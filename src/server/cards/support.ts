@@ -16,7 +16,7 @@ import {
  * the authority again.
  */
 export const STATIC_ABILITY_HANDLERS = {
-    activation_ability: true,
+  activation_ability: true,
   activation_cost: true,
   cost_reduction: true,
   dice_reroll: true,
@@ -26,8 +26,8 @@ export const STATIC_ABILITY_HANDLERS = {
   no_free_summon: true,
   on_summon_crystal: true,
   on_summon_energy: true,
-    reserve_slot: true,
-    sealed_energy: true,
+  reserve_slot: true,
+  sealed_energy: true,
   transmute_bonus: true,
   iguramel: true,
   crystal_titan: true,
@@ -71,8 +71,8 @@ const DISPATCH_HANDLERS: Readonly<Record<string, Readonly<Record<string, unknown
   activation: ACTIVATION_HANDLERS,
 };
 
-  /**
-   * `permanent` is a card family marker, not an event. These keys are read
+/**
+ * `permanent` is a card family marker, not an event. These keys are read
    * directly by static rules or by engine-owned timing paths. Keep this list
    * explicit so a new passive is not accepted merely because it has a name.
    */
@@ -108,32 +108,32 @@ export function declaredTriggersOf(def: SeasonsCardDef): string[] {
   return [...new Set([effect.trigger, ...(effect.triggers ?? [])])];
 }
 
-  function hasDispatch(def: SeasonsCardDef, trigger: string, key: string): boolean {
-    if (trigger === 'permanent') {
-      const abilityKinds = (def.effect?.abilities ?? []).map((ability) => ability.kind);
-      if (
-        abilityKinds.length > 0 &&
-        abilityKinds.every((kind) => kind in STATIC_ABILITY_HANDLERS)
-      ) {
-        return true;
-      }
-      return PERMANENT_HANDLER_KEYS.has(key) || key === 'steadfast_die';
+function hasDispatch(def: SeasonsCardDef, trigger: string, key: string): boolean {
+  if (trigger === 'permanent') {
+    const abilityKinds = (def.effect?.abilities ?? []).map((ability) => ability.kind);
+    if (
+      abilityKinds.length > 0 &&
+      abilityKinds.every((kind) => kind in STATIC_ABILITY_HANDLERS)
+    ) {
+      return true;
     }
-    if (trigger === 'score') {
-      // Every score card contributes its printed points; special score
-      // handlers add their crystal bonus separately in SCORE_HANDLERS.
-      return (
-        (key !== '' && SCORE_HANDLERS[key] !== undefined) ||
-        key === '' ||
-        key === 'points'
-      );
-    }
-    if (trigger === 'on_sacrifice') {
-      return key === 'cursed_treatise';
-    }
-    if (trigger === 'dice_change') {
-      return key === 'die_of_malice';
-    }
+    return PERMANENT_HANDLER_KEYS.has(key) || key === 'steadfast_die';
+  }
+  if (trigger === 'score') {
+    // Every score card contributes its printed points; special score
+    // handlers add their crystal bonus separately in SCORE_HANDLERS.
+    return (
+      (key !== '' && SCORE_HANDLERS[key] !== undefined) ||
+      key === '' ||
+      key === 'points'
+    );
+  }
+  if (trigger === 'on_sacrifice') {
+    return key === 'cursed_treatise';
+  }
+  if (trigger === 'dice_change') {
+    return key === 'die_of_malice';
+  }
   return (
     DISPATCH_HANDLERS[trigger]?.[key] !== undefined ||
     ENGINE_TRIGGER_KEYS[trigger]?.has(key) === true
@@ -165,9 +165,9 @@ export function cardSupportIssues(def: SeasonsCardDef): CardSupportIssue[] {
   const summonIssue = summonSupportIssue(def);
   if (summonIssue) issues.push(summonIssue);
 
-    for (const trigger of declaredTriggersOf(def)) {
+  for (const trigger of declaredTriggersOf(def)) {
     if (trigger === 'on_summon') continue;
-      if (hasDispatch(def, trigger, key)) continue;
+    if (hasDispatch(def, trigger, key)) continue;
     if (trigger === 'activation') {
       issues.push({
         code: 'activation_handler_missing',
