@@ -130,7 +130,7 @@
 | 130 | 2026/12/6 22:24:27 | 建议 | 其他玩家掷摸牌骰时，自己的手牌区抖动、位置变动 | 已修复 | 2026/12/7 04:03 部署，入口 `index-qxE6ZlvW.js`。根因：`.ss-hand-track` 中的 `.ss-draw-candidates` 占 `grid-column: span 2`，但此前只按公开 `pendingChoice.key === 'die_draw'` 渲染，别人摸牌时给自己插进一个空条，把手牌整体挤偏；改为 `myDrawChoice = isMyPendingChoice && key === 'die_draw'` 同时门控标题与候选条。新增 `src/web/panel-hand.test.tsx` 两例（已反证旧代码会失败），1469 tests、1938 次 SSR 渲染通过。 |
 | 131 | 2026/12/6 22:25:26 | 建议 | 多选卡牌时加大间距/强化区分，避免高亮边框互相影响 | 未处理 | 与 #114 同区；落点 `src/web/ChoiceModal.tsx` 的多卡选择区与 `styles.css` 选中态。 |
 | 133 | 2026/12/6 22:34:32 | 有问题 | #112 实际未修复：水之护符选元素的文字仍为白色 | 已修复 | 2026/12/6 23:04 部署，入口 `index-BXI1wxhd.js`。选择器改为 `.ss-inline-choice .ss-source-pool small`，与 `ReserveBank` 实际 DOM 嵌套一致；构建产物已核对。 |
-| 134 | 2026/12/6 22:45:23 | 有问题 | 进入「小触手」房间直接开局，只能 1v1、不能选四人局 | 未处理 | 负责人：框架班。等待房是否自动开局及人数选择在 `apps/web/src/pages/MatchPage.tsx` + `apps/server/src/matches.ts`；已转 §9 T8.11。 |
+| 134 | 2026/12/6 22:45:23 | 有问题 | 进入「小触手」房间直接开局，只能 1v1、不能选四人局 | 已修复 | 2026/12/7 06:05 框架班部署 `index-C7VDw0mv.js`：`matches` 新增 `expected_players`（旧行回落 minPlayers），房主等待页可选 2/3/4 人，`startMatch` 要求入座 ≥ 本局人数（`expected_not_reached`），默认仍 2 人。服务端 110 tests、SSR 1938 次；详见框架 `bgx-framework-plan.md` B18。 |
 
 ## 自查条目
 
