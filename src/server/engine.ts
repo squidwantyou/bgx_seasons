@@ -3544,11 +3544,15 @@ function resolveExtensionChoice(
     });
     const me = state.players[seat]!;
     if (me.gauge <= me.played.length) return fail('invalid_choice', '没有多余的召唤等级可以降低');
-    const next = patchPlayer(
-      { ...clearState, deck: clearState.deck.slice(0, -1) },
-      seat,
-      (player) => ({ hand: [...player.hand, top], gauge: player.gauge - 1 }),
-    );
+    // 加入手牌等同「摸取仅 1 张牌」，须登记到 singleDraws，否则斯毕德威等摸牌触发收不到（#140）。
+    const next = {
+      ...patchPlayer(
+        { ...clearState, deck: clearState.deck.slice(0, -1) },
+        seat,
+        (player) => ({ hand: [...player.hand, top], gauge: player.gauge - 1 }),
+      ),
+      singleDraws: [...(clearState.singleDraws ?? []), { seat, card: top }],
+    };
     const kept = logCardsKept(next, seat, [top], '食肉铁青树');
     return done({ ...kept, log: pushLog(kept.log, 'effect', `${seatName(seat)}「食肉铁青树」：召唤等级 -1`) });
   }

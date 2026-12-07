@@ -380,6 +380,23 @@ describe('approved workbook and Promo rules', () => {
     expect(state.players[0]!.hand.some((card) => card.u === 9994)).toBe(steal);
     expect(state.players[0]!.hand.some((card) => card.u === ref(1).u)).toBe(true);
   });
+  it('Speedwall can steal the card Carnivora Strombosea keeps at turn end (#140)', () => {
+    let state = ready([ref(84)], [ref(9, 9009)]);
+    state.players[0]!.energies = { water: 0, air: 0, fire: 0, earth: 0 };
+    state.players[1]!.played = [ref(94, 9094)];
+    state.deck = [...state.deck, ref(7, 9007)];
+    state = endRound(state);
+    expect(state.pendingChoice?.key).toBe('carnivora_strombosea');
+    const gauge = state.players[0]!.gauge;
+    state = choose(state, 'hand');
+    expect(state.players[0]!.gauge).toBe(gauge - 1);
+    expect(state.pendingChoice?.key).toBe('speedwall');
+    expect(state.pendingChoice?.options.drawerSeat).toBe(0);
+    state = choose(state, 'steal');
+    expect(state.players[1]!.hand.some((card) => card.u === 9007)).toBe(true);
+    expect(state.players[0]!.hand.some((card) => card.u === 9007)).toBe(false);
+    expect(state.players[0]!.hand.some((card) => card.u === 9094)).toBe(true);
+  });
   it('Speedwall does not trigger for drawing four then keeping one', () => {
     let state = ready([], [ref(2)]);
     state.players[1]!.played = [ref(94)];
