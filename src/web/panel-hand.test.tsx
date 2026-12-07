@@ -68,6 +68,7 @@ function renderSeat(choosingSeat: number): string {
     hostId: 'p0',
     minPlayers: 2,
     maxPlayers: 4,
+    expectedPlayers: 2,
     solo: false,
     options: {},
     you: { userId: 'p0', seat: 0, spectator: false },
