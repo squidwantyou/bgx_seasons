@@ -59,3 +59,7 @@
   为什么：让房主按局限制徽章 2 叠加，不改基础规则。结果：`a1e4919`；1471 tests、typecheck、build 全绿。
 - 13:45 · 修 `panel-hand.test.tsx` 缺 `expectedPlayers`（host MatchView 新字段），否则 typecheck 基线就红；
   `ae71cb8`。为什么：不修无法用 typecheck 验证本次改动。结果：typecheck 恢复通过。
+- 13:44 · 部署 `a1e4919` 到 thinktwice.top/bgx：`deploy-local.sh` 13:44:38 完成，healthz OK，
+  入口 `index-t9y0wZ_q.js`（旧 `index-C7VDw0mv.js`）；线上已验证 `/api/games` seasons 正常、
+  测试房 option 往返（DB `consoleMode:["noCrystalBadgeStack"]`）、部署产物 setup/view 透出开关、
+  第二次徽章 2 返回 `crystal_badge_once`。测试房均为 private 且已 abort。
