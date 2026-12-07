@@ -37,3 +37,25 @@
   24 文件、+752/−2707；下一步部署与冒烟。
 - 15:06 · 部署 `5e403ea` 到 `/var/www/bgx` + `/opt/bgx/app`：bundle `index-BGm4GmDE.js`，
   `healthz` ok，站点 200；`/bgx/api/games` 正常。为什么：重构必须经过真实构建与线上冒烟才算完成。
+
+## 2026-12-07
+
+- 13:11 · 评估“替换不同版本规则集”的难易度（用户提问，未改代码）：按卡池/卡牌数据/基础数值/
+  基础流程/同部署并存五档，核对 `engine.ts` 卡池装配、`rules/const.ts`、效果分发表、`cards/registry.ts`
+  与 web 静态卡表、宿主 loader 与 matches 表。为什么：决定做“平衡版/第二版”时走哪条路。
+  结果：换卡池约半天；同 id 改数值数小时~1 天（会改变在途局与旧回放）；新卡复用 handler 1-3 天；
+  新机制 0.5-2 天/个；改数值规则数小时但全局；改流程数天~2 周；同部署并存多套规则集 1-2 周起
+  （state/options/web/host 均无 variant 抽象）。建议：基础 id 1-94 冻结，变体卡用新 id 并入 protocol
+  union 表，state 加 variant，数值规则收敛 descriptor；仅整体替换则改数据+常量、bump rulesVersion、
+  排空在途局后部署。测试基线：17 文件 / 1469 测试全绿。
+- 13:36 · 追问评估：以“禁多次晶化特权（徽章 2 每回合限一次）”为例核对 option 级改动路径：
+  catalog+schema（照 consoleMode 模板）、setup 把开关落进 state、`useBadge` 徽章 2 分支加守卫、
+  view 透出 + Panel/PlayerIdentity 置灰、补 1-2 个引擎测试。结论约半天，不动卡表/流程/回放格式。
+  另记：若语义是“+1 只对每回合第一次晶化生效”，需在 5 处 `crystalBonus()` 调用点做消费状态，
+  约 1-2 天。
+- 13:45 · 实现“对局设置”开关「禁用晶化特权叠加」（语义 A）：复用 `consoleMode`（label 改为「对局设置」），
+  schema 允许 `enabled`/`noCrystalBadgeStack` 且去重；setup 写入 `state.noCrystalBadgeStack`；
+  `useBadge` 徽章 2 第二次使用返回 `crystal_badge_once`；view 透出，Panel/PlayerIdentity 置灰按钮并提示。
+  为什么：让房主按局限制徽章 2 叠加，不改基础规则。结果：`a1e4919`；1471 tests、typecheck、build 全绿。
+- 13:45 · 修 `panel-hand.test.tsx` 缺 `expectedPlayers`（host MatchView 新字段），否则 typecheck 基线就红；
+  `ae71cb8`。为什么：不修无法用 typecheck 验证本次改动。结果：typecheck 恢复通过。
