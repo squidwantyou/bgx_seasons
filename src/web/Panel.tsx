@@ -1118,7 +1118,9 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
       {scores && <ScoreBoard game={game} mySeat={mySeat} nameOf={(seat) => playerName(view, seat)} onClose={() => setScores(false)} />}
       {glossary && <Glossary onClose={() => setGlossary(false)} />}
       {referenceDie && <DiceReference die={referenceDie} onClose={() => setReferenceDie(null)} />}
-      {feedback && <FeedbackDialog onClose={() => setFeedback(false)} />}
+      {feedback && (
+        <FeedbackDialog gameId="seasons" gameName="四季物语" onClose={() => setFeedback(false)} />
+      )}
       {consoleOpen && consoleReady && me && (
         <ConsoleDialog player={me} onAction={send} onClose={closeConsole} />
       )}
