@@ -14,6 +14,7 @@ export function PlayerIdentity({
   drawUpgrade,
   selectedDice,
   onBadge,
+  crystalBadgeLocked = false,
   finalScore,
   isFirst,
   seat,
@@ -25,6 +26,8 @@ export function PlayerIdentity({
   drawUpgrade: boolean;
   selectedDice: SeasonsDieView[];
   onBadge: (type: BadgeType) => void;
+  /** 本局「禁用晶化特权叠加」且本人本行动轮已用过徽章 2。 */
+  crystalBadgeLocked?: boolean;
   finalScore?: SeasonsPlayerScore;
   isFirst: boolean;
   seat: number;
@@ -71,23 +74,30 @@ export function PlayerIdentity({
       <ReserveBank player={player} selected={[]} paying={false} onSelect={() => {}} />
       {isFirst && <img className="ss-first-player" src={markerArt('first-player')} alt="本轮一号位玩家" title="本轮一号位玩家" />}
       <div className="ss-badge-grid" aria-label="徽章行动">
-        {[1, 2, 3, 4].map((type) => (
-          <button
-            key={type}
-            type="button"
-            className={`ss-badge${used >= MAX_BADGES ? ' ss-badge-used' : ''}${
-              isMe && (type === 4 ? drawUpgrade : canAct) && used < MAX_BADGES ? ' ss-badge-ready' : ''
-            }`}
-            disabled={!isMe || !(type === 4 ? drawUpgrade : canAct) || used >= MAX_BADGES}
-            title={`${BADGE_LABEL[type as BadgeType]}${used >= MAX_BADGES ? '（已用完）' : ''}`}
-            aria-label={BADGE_LABEL[type as BadgeType]}
-            onClick={() => onBadge(type as BadgeType)}
-            data-badge={type}
-            style={badges ? ({ '--ss-bonus-image': `url("${badges}")` } as CSSProperties) : undefined}
-          >
-            <img src={markerArt(`badge-${type}`)} alt="" />
-          </button>
-        ))}
+        {[1, 2, 3, 4].map((type) => {
+          const locked = used >= MAX_BADGES || (type === 2 && crystalBadgeLocked);
+          return (
+            <button
+              key={type}
+              type="button"
+              className={`ss-badge${used >= MAX_BADGES ? ' ss-badge-used' : ''}${
+                isMe && (type === 4 ? drawUpgrade : canAct) && !locked ? ' ss-badge-ready' : ''
+              }`}
+              disabled={!isMe || !(type === 4 ? drawUpgrade : canAct) || locked}
+              title={`${BADGE_LABEL[type as BadgeType]}${
+                type === 2 && crystalBadgeLocked
+                  ? '（本局设置：每回合限一次，本回合已用）'
+                  : used >= MAX_BADGES ? '（已用完）' : ''
+              }`}
+              aria-label={BADGE_LABEL[type as BadgeType]}
+              onClick={() => onBadge(type as BadgeType)}
+              data-badge={type}
+              style={badges ? ({ '--ss-bonus-image': `url("${badges}")` } as CSSProperties) : undefined}
+            >
+              <img src={markerArt(`badge-${type}`)} alt="" />
+            </button>
+          );
+        })}
       </div>
       <div className="ss-year-pips">
         {[2, 3].filter((year) => (year === 2 ? player.library2Count : player.library3Count) > 0).map((year) => (

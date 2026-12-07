@@ -320,6 +320,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
   };
   const badgeAction = (type: BadgeType) => {
     if (type === 4 ? !(game.pendingChoice?.key === 'die_draw_bonus' && isMyPendingChoice) : !canPlay) return;
+    if (type === 2 && game.noCrystalBadgeStack && (me?.transmuteBonus ?? 0) > 0) return;
     if (type === 3) {
       send({ type: 'use-badge', badgeType: type });
       return;
@@ -1072,6 +1073,8 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                     ? game.dice.filter((die) => die.pickedBy === player.seat)
                     : []}
                   onBadge={badgeAction}
+                  crystalBadgeLocked={player.seat === mySeat && game.noCrystalBadgeStack === true &&
+                    player.transmuteBonus > 0}
                 />
                 <div className="ss-player-field">
                    {player.seat === mySeat ? actionBar : null}

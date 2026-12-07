@@ -181,6 +181,8 @@ export interface SeasonsPlayerState {
 
 export interface SeasonsState {
   consoleEnabled?: boolean;
+  /** 本局是否禁用「晶化 +1」徽章的叠加（对局设置）。 */
+  noCrystalBadgeStack?: boolean;
   nextConsoleUid?: number;
   /** Private, flat snapshots. Never included in a player/spectator view. */
   undo?: { seat: number; frames: Omit<SeasonsState, 'undo'>[] };
@@ -969,6 +971,7 @@ function setup(
   return {
     version: 1,
     ...(options.consoleMode?.includes('enabled') ? { consoleEnabled: true } : {}),
+    ...(options.consoleMode?.includes('noCrystalBadgeStack') ? { noCrystalBadgeStack: true } : {}),
     rulesVersion: 'seasons-90-v2',
     actionSeq: 0,
     rngSeed: seed,
@@ -5233,6 +5236,9 @@ function useBadge(
       list.map((element) => ELEMENT_NAME_ZH[element]).join('+');
     message = `徽章：${label(from)} → ${label(to)}`;
   } else if (action.badgeType === 2) {
+    if (state.noCrystalBadgeStack && player.transmuteBonus > 0) {
+      return fail('crystal_badge_once', '本局设置：晶化 +1 特权每回合只能使用一次，不能叠加');
+    }
     player = { ...player, transmuteBonus: player.transmuteBonus + 1, canTransmute: true };
     message = '徽章：本行动轮获得晶化权，每枚晶化元素额外 +1';
   } else if (action.badgeType === 3) {
@@ -7100,6 +7106,7 @@ export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, S
     return {
       canUndo: canUndo(state, viewerSeat),
       consoleEnabled: state.consoleEnabled === true,
+      noCrystalBadgeStack: state.noCrystalBadgeStack === true,
       canUseConsole: canUseConsole(state, viewerSeat),
       rulesVersion: state.rulesVersion,
       phase: state.phase,

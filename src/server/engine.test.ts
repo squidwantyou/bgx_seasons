@@ -4559,6 +4559,28 @@ describe('seasons badges', () => {
     expect(ended.players[0]!.transmuteBonus).toBe(0);
   });
 
+  it('对局设置“禁用晶化特权叠加”：同一行动轮第二次徽章 2 被拒绝', () => {
+    const limited: SeasonsState = { ...actionPhase('badge-limit'), noCrystalBadgeStack: true };
+    const first = apply(limited, 0, { type: 'use-badge', badgeType: 2 });
+    expect(first.players[0]!.transmuteBonus).toBe(1);
+    expect(first.players[0]!.badgesUsed).toBe(1);
+    const second = seasons.reduce(first, 0, { type: 'use-badge', badgeType: 2 }, ctx);
+    expect(second.ok).toBe(false);
+    if (!second.ok) {
+      expect(second.code).toBe('crystal_badge_once');
+      expect(second.message).toContain('只能使用一次');
+    }
+  });
+
+  it('对局设置随开局写入 state 和 view', () => {
+    const state = seasons.setup(2, { consoleMode: ['noCrystalBadgeStack'] }, createRng('badge-limit'));
+    expect(state.noCrystalBadgeStack).toBe(true);
+    expect(seasons.view(state, 0).noCrystalBadgeStack).toBe(true);
+    const plain = seasons.setup(2, seasonsDefaultOptions, createRng('badge-plain'));
+    expect(plain.noCrystalBadgeStack).toBeUndefined();
+    expect(seasons.view(plain, 0).noCrystalBadgeStack).toBe(false);
+  });
+
   it('徽章 2 的额外值按 month 推导（seasonIdx 过期也不影响）', () => {
     const base = summonReady();
     // 春季（month=4）：air 的转换值是 2，徽章额外 +1 应得 3 水晶。

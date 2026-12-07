@@ -75,10 +75,18 @@ export const seasonsCatalog: GameCatalog = {
     },
     {
       id: 'consoleMode',
-      label: '控制台模式',
+      label: '对局设置',
+      description: '控制台与规则变体开关；不勾选时按标准规则。',
       type: 'multi',
       default: [],
-      choices: [{ value: 'enabled', label: '启用控制台' }],
+      choices: [
+        { value: 'enabled', label: '启用控制台' },
+        {
+          value: 'noCrystalBadgeStack',
+          label: '禁用晶化特权叠加',
+          description: '每名玩家每个行动轮最多使用一次「晶化 +1」徽章，不能叠加。',
+        },
+      ],
     },
   ],
 };
@@ -91,7 +99,11 @@ export const seasonsOptionsSchema = z
   .object({
     pool: z.enum(['standard', 'five_fortunes', 'dice_season']).optional(),
     extensions: z.array(z.enum(['base', 'ext1', 'ext2', 'promo'])).optional(),
-    consoleMode: z.array(z.literal('enabled')).max(1).optional(),
+    consoleMode: z
+      .array(z.enum(['enabled', 'noCrystalBadgeStack']))
+      .max(2)
+      .refine((list) => new Set(list).size === list.length, '对局设置不能重复')
+      .optional(),
     /**
      * 自定义卡池：逗号分隔的卡牌 id（每种仍按 2 张入池）。
      * 不暴露在房间创建界面（仅供脚本/压力测试直接调用引擎时使用）；
@@ -586,6 +598,8 @@ export interface SeasonsResultView {
 
 export interface SeasonsGameView {
   consoleEnabled?: boolean;
+  /** 本局是否禁用「晶化 +1」徽章的叠加（对局设置）。 */
+  noCrystalBadgeStack?: boolean;
   canUseConsole?: boolean;
   canUndo?: boolean;
   rulesVersion?: string;
