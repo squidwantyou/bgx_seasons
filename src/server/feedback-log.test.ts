@@ -83,7 +83,7 @@ describe('feedback: discard disclosure and source logs', () => {
     state = choose(state, { uid: ref(22).u });
     expect(state.players[0]!.crystals).toBe(32);
     expect(logs(state, 0).includes(cardById(22)!.nameZh)).toBe(fromPlay);
-    expect(logs(state, 1)).toContain('假冒的阿瑞斯');
+    expect(logs(state, 1)).toContain('阿瑞斯的模仿');
     expect(logs(state, 1)).toContain(fromPlay ? '牺牲场上牌' : '弃置 1 张手牌');
     expect(logs(state, 1).includes(cardById(22)!.nameZh)).toBe(fromPlay);
     expect(logs(state, null).includes(cardById(22)!.nameZh)).toBe(fromPlay);

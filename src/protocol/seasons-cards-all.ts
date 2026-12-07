@@ -24,7 +24,7 @@ export const REPLICA_CARD: SeasonsCardDef = {
   cost: { water: 0, air: 0, fire: 0, earth: 0, crystal: 0 },
   points: 7,
   desc: '由伊欧的复制仪生成，视为 7 点声望值的魔器。',
-  descEn: 'A Replica Power card created by Eolis’s Replicator; worth 7 Prestige points.',
+  descEn: "A Replica Power card created by Eolis's Replicator; worth 7 Prestige points.",
   effect: {
     trigger: 'permanent',
     typeKey: 'replica',

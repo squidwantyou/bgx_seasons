@@ -515,7 +515,7 @@ export const WORKBOOK_CARDS = [
   {
     "id": 17,
     "row": 21,
-    "name": "长颈阿姆萨格",
+    "name": "龙颈",
     "short": "龙颈",
     "type": "神仆",
     "points": 8,
@@ -547,7 +547,7 @@ export const WORKBOOK_CARDS = [
   {
     "id": 18,
     "row": 22,
-    "name": "附魔的魔导书",
+    "name": "魔法书",
     "short": "魔书",
     "type": "魔器",
     "points": 8,
@@ -931,7 +931,7 @@ export const WORKBOOK_CARDS = [
   {
     "id": 30,
     "row": 35,
-    "name": "元青花瓷",
+    "name": "遗忘之瓶",
     "short": "瓶",
     "type": "魔器",
     "points": 6,
@@ -1315,7 +1315,7 @@ export const WORKBOOK_CARDS = [
   {
     "id": 42,
     "row": 56,
-    "name": "被诅咒的阿瑞斯之书",
+    "name": "诅咒契约",
     "short": "诅咒",
     "type": "魔器",
     "points": -10,
@@ -1571,7 +1571,7 @@ export const WORKBOOK_CARDS = [
   {
     "id": 50,
     "row": 68,
-    "name": "被诅咒的奥尼斯之魂",
+    "name": "诅咒之魂",
     "short": "兔子",
     "type": "神仆",
     "points": -5,
@@ -1795,7 +1795,7 @@ export const WORKBOOK_CARDS = [
   {
     "id": 57,
     "row": 78,
-    "name": "伊欧莱斯的雕像",
+    "name": "女神雕像",
     "short": "女神",
     "type": "魔器",
     "points": 6,
@@ -2211,7 +2211,7 @@ export const WORKBOOK_CARDS = [
   {
     "id": 70,
     "row": 94,
-    "name": "暗影小鼠",
+    "name": "暗影大鼠",
     "short": "老鼠",
     "type": "神仆",
     "points": 8,
@@ -2275,7 +2275,7 @@ export const WORKBOOK_CARDS = [
   {
     "id": 72,
     "row": 98,
-    "name": "熔岩之心",
+    "name": "熔岩核",
     "short": "火核",
     "type": "魔器",
     "points": 0,
@@ -2627,7 +2627,7 @@ export const WORKBOOK_CARDS = [
   {
     "id": 83,
     "row": 119,
-    "name": "假冒的阿瑞斯",
+    "name": "阿瑞斯的模仿",
     "short": "伪装",
     "type": "魔器",
     "points": 10,

@@ -88,7 +88,7 @@ describe('summon timing and final-round continuation', () => {
     state = choose(state, { water: 1 });
     expect(state.pendingChoice?.key).toBe('temporal_boots');
     const spring = state.log.findIndex((entry) => entry.msg.includes('春意权杖') && entry.msg.includes('水晶 +3'));
-    const vase = state.log.findIndex((entry) => entry.msg.includes('元青花瓷') && entry.msg.includes('获得'));
+    const vase = state.log.findIndex((entry) => entry.msg.includes('遗忘之瓶') && entry.msg.includes('获得'));
     expect(spring).toBeGreaterThanOrEqual(0);
     expect(vase).toBeGreaterThan(spring);
     state = choose(state, { direction: 'forward', steps: 1 });
@@ -444,7 +444,7 @@ describe('approved workbook and Promo rules', () => {
     const after = endRound(state);
     const messages = after.log.map((entry) => entry.msg);
     const ended = messages.findIndex((message) => message === '座位 2 结束回合');
-    const effect = messages.findIndex((message, i) => i > ended && message.includes('被诅咒的奥尼斯之魂'));
+    const effect = messages.findIndex((message, i) => i > ended && message.includes('诅咒之魂'));
     const move = messages.findIndex((message, i) => i > effect && message.includes('月份前进'));
     const start = messages.findIndex((message, i) => i > move && message.includes('起始玩家'));
     expect(ended).toBeGreaterThan(-1);
@@ -529,7 +529,7 @@ describe('confirmed continuation and ordering rules', () => {
     expect(state.players[1]!.crystals).toBe(100);
     expect(state.players[1]!.energies.fire).toBe(10);
     expect(state.pendingChoice).toBeNull();
-    expect(state.log.some((entry) => /春意权杖|邪术魔蛭|熔岩之心/.test(entry.msg))).toBe(false);
+    expect(state.log.some((entry) => /春意权杖|邪术魔蛭|熔岩核/.test(entry.msg))).toBe(false);
   });
 
   for (const count of [2, 3, 4]) it(`${count} players choose their own round-end order, starting at first player`, () => {
@@ -555,7 +555,7 @@ describe('confirmed continuation and ordering rules', () => {
       expect(state.players[seat]!.crystals).toBe(100);
       const effects = state.log.filter((entry) => entry.msg.includes(`座位 ${seat + 1}`) && entry.msg.includes('回合结束：'));
       expect(effects.at(-2)?.msg).toContain('麦瑟迪的魔灯');
-      expect(effects.at(-1)?.msg).toContain('被诅咒的奥尼斯之魂');
+      expect(effects.at(-1)?.msg).toContain('诅咒之魂');
     }
     expect(state.pendingChoice).toBeNull();
     expect(state.month).toBeGreaterThan(month);

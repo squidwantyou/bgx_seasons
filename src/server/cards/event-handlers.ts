@@ -264,7 +264,7 @@ export const SEASON_CHANGE_HANDLERS: Readonly<Record<string, SeasonChangeHandler
       kind: 'branch',
       key: 'statue_of_eolis',
       options: {
-        title: '伊欧莱斯的雕像：选择获得 1 个能量，或 2 水晶',
+        title: '女神雕像：选择获得 1 个能量，或 2 水晶',
         branches: [
           { id: 'energy', label: '获得 1 个任意能量' },
           { id: 'crystals', label: '获得 2 水晶' },

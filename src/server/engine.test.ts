@@ -1294,7 +1294,7 @@ describe('Magma Core summon triggers', () => {
   const plain = BASE_CARDS.find((card) => card.id === 15);
   const freeSource = BASE_CARDS.find((card) => card.id === 24);
   if (!normalMagicItem || !normalFamiliar || !plain || !freeSource) {
-    throw new Error('熔岩之心夹具缺少召唤用卡牌');
+    throw new Error('熔岩核夹具缺少召唤用卡牌');
   }
 
   function magmaReady(
@@ -1315,7 +1315,7 @@ describe('Magma Core summon triggers', () => {
         ? actionPhase(options.seed ?? 'magma-core')
         : actionPhaseForSeats(players, options.seed ?? 'magma-core');
     const core = EXT2_CARDS.find((card) => card.id === 72);
-    if (!core) throw new Error('熔岩之心夹具缺少熔岩之心');
+    if (!core) throw new Error('熔岩核夹具缺少熔岩核');
     const coreUids = options.coreUids ?? [CORE_UID];
     const payerFire = options.payerFire ?? 9;
     const state: SeasonsState = {
@@ -1436,7 +1436,7 @@ describe('Magma Core summon triggers', () => {
     expect(res.state.pendingChoice).toBeNull();
     expect(withOwnCore.players[0]?.energies.fire).toBe(9);
     expect(res.state.players[0]?.played.some((card) => card.u === 7601)).toBe(true);
-    expect(res.state.log.some((entry) => entry.msg.includes('熔岩之心'))).toBe(false);
+    expect(res.state.log.some((entry) => entry.msg.includes('熔岩核'))).toBe(false);
   });
 
   it('free-effect summon skips Magma Core but still resolves its normal summon effect', () => {
@@ -1465,7 +1465,7 @@ describe('Magma Core summon triggers', () => {
     expect(result.state.players[0]?.played.some((card) => card.u === 7790)).toBe(true);
     expect(result.state.pendingChoice).toBeNull();
     expect(result.state.players[1]?.energies.fire).toBe(9);
-    expect(result.state.log.some((entry) => entry.msg.includes('熔岩之心'))).toBe(false);
+    expect(result.state.log.some((entry) => entry.msg.includes('熔岩核'))).toBe(false);
       expect(result.events).toContainEqual(
         expect.objectContaining({
           type: 'summon',
@@ -2256,7 +2256,7 @@ describe('seasons pending choice', () => {
     );
   });
 
-  it('被诅咒的阿瑞斯之书：水晶 +10 立即结算，再选 2 个能量', () => {
+  it('诅咒契约：水晶 +10 立即结算，再选 2 个能量', () => {
     const state = summonChoiceState('cursed_treatise', 9402, {
       energies: { water: 5, air: 5, fire: 5, earth: 5 },
       maxEnergy: 40,
@@ -2281,7 +2281,7 @@ describe('seasons pending choice', () => {
     );
   });
 
-  it('附魔的魔导书：maxEnergy +3 后选择 2 个能量进储备区', () => {
+  it('魔法书：maxEnergy +3 后选择 2 个能量进储备区', () => {
     const state = summonChoiceState('bespelled_grimoire', 9202, {
       energies: { water: 2, air: 2, fire: 2, earth: 1 },
       maxEnergy: 7,
@@ -2651,7 +2651,7 @@ describe('seasons turn flow', () => {
     expect(me.effectPoints).toBe(0);
   });
 
-  it('被诅咒的奥尼斯之魂：持有者回合结束失 3 水晶（不足则扣光）', () => {
+  it('诅咒之魂：持有者回合结束失 3 水晶（不足则扣光）', () => {
     const base = actionPhase();
     const first = base.turnOwner!;
     const relic = BASE_CARDS.find((card) => card.effect?.typeKey === 'cursed_relic')!;
@@ -2671,7 +2671,7 @@ describe('seasons turn flow', () => {
     expect(afterFirst.players[first]?.crystals).toBe(2);
     const after = apply(afterFirst, afterFirst.turnOwner!, { type: 'end-turn' });
     expect(after.players[first]?.crystals).toBe(0);
-    expect(after.log.some((entry) => entry.msg.includes('被诅咒的奥尼斯之魂'))).toBe(true);
+    expect(after.log.some((entry) => entry.msg.includes('诅咒之魂'))).toBe(true);
   });
 });
 
@@ -2806,8 +2806,8 @@ describe('seasons activate', () => {
     )!;
   }
 
-  it('被诅咒的奥尼斯之魂：付 1 水把控制权转给下一位', () => {
-    const base = activateReady(['被诅咒的奥尼斯之魂']);
+  it('诅咒之魂：付 1 水把控制权转给下一位', () => {
+    const base = activateReady(['诅咒之魂']);
     const res = seasons.reduce(base, 0, { type: 'activate', cardUid: 7000 }, ctx);
     expect(res.ok).toBe(true);
     if (!res.ok) return;
@@ -2819,8 +2819,8 @@ describe('seasons activate', () => {
     expect(res.state.log.some((entry) => entry.msg.includes('控制权转移'))).toBe(true);
   });
 
-  it('牺牲附魔的魔导书会恢复储备上限；牺牲诅咒典籍会清空储备能量', () => {
-    const base = activateReady(['巨龙骸骨', '附魔的魔导书', '被诅咒的阿瑞斯之书']);
+  it('牺牲魔法书会恢复储备上限；牺牲诅咒典籍会清空储备能量', () => {
+    const base = activateReady(['巨龙骸骨', '魔法书', '诅咒契约']);
     const state: SeasonsState = {
       ...base,
       players: base.players.map((player, seat) =>
@@ -3742,10 +3742,10 @@ describe('seasons multi-player summon choices', () => {
     expect(done.state.pendingChoice).toBeNull();
   });
 
-  it('长颈阿姆萨格：每位玩家收回 1 张魔法物品', () => {
-    const amsug = BASE_CARDS.find((card) => card.nameZh === '长颈阿姆萨格')!;
+  it('龙颈：每位玩家收回 1 张魔法物品', () => {
+    const amsug = BASE_CARDS.find((card) => card.nameZh === '龙颈')!;
     const item = BASE_CARDS.find((card) => card.type === 'magic_item' && card.id !== amsug.id)!;
-    const grimoire = BASE_CARDS.find((card) => card.nameZh === '附魔的魔导书')!;
+    const grimoire = BASE_CARDS.find((card) => card.nameZh === '魔法书')!;
     const base = summonReady();
     const state: SeasonsState = {
       ...base,

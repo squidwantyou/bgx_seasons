@@ -1556,9 +1556,9 @@ function applyMagmaCoreForOpponentSummon(
 
     for (const core of cores) {
       const before = next;
-      next = addReserveEnergy(next, player.seat, { fire: 1 }, '熔岩之心', core.u);
+      next = addReserveEnergy(next, player.seat, { fire: 1 }, '熔岩核', core.u);
       next = resolveLog(before, next, { seat: player.seat, cardId: core.i, cardUid: core.u,
-        label: '熔岩之心' }, 'entry',
+        label: '熔岩核' }, 'entry',
       `${seatName(summonerSeat)}召唤「${cardById(summoned.i)?.nameZh}」，获得 1{{fire}}${
         next.pendingQueue.some((choice) => choice.kind === 'energy_swap') ? '（超出储存上限，待弃置）' : ''}`);
     }
@@ -3392,7 +3392,7 @@ function resolveExtensionChoice(
     let next = patchPlayer(clear(), targetSeat, () => ({
       energies: Object.fromEntries(ELEMENTS.map((e) => [e, target.energies[e] - alloc[e]])) as Record<Element, number>,
     }));
-    return done(addReserveEnergy(next, seat, alloc, '暗影小鼠'));
+    return done(addReserveEnergy(next, seat, alloc, '暗影大鼠'));
   }
   if (pending.key === 'horn_of_plenty') {
     const element = (typeof choice === 'string' ? choice : record.element) as Element;
@@ -3462,7 +3462,7 @@ function resolveExtensionChoice(
       return fail('invalid_choice', '请选择合法的弃牌或牺牲来源');
     }
     let next = discardCard(clear(), card, Boolean(inPlay));
-    const source = pending.key === 'staff_of_winter' ? '凛冬权杖' : '假冒的阿瑞斯';
+    const source = pending.key === 'staff_of_winter' ? '凛冬权杖' : '阿瑞斯的模仿';
     if (inPlay) next = { ...next, log: pushLog(next.log, 'effect',
       `${seatName(seat)}「${source}」：牺牲场上牌「${cardById(printedCard(me, card).i)?.nameZh ?? card.i}」`) };
     else next = logCardDiscard(next, seat, [card], source, pending.key === 'staff_of_winter');
@@ -3510,11 +3510,11 @@ function resolveExtensionChoice(
     if (id === 'energy') {
       const gained = gain(next, 1);
       return done({ ...gained, log: pushLog(gained.log, 'effect',
-        `${pending.key === 'chrono_ring' ? '时光魔环' : '伊欧莱斯的雕像'}：${seatName(seat)} 获得 1 个能量`) });
+        `${pending.key === 'chrono_ring' ? '时光魔环' : '女神雕像'}：${seatName(seat)} 获得 1 个能量`) });
     }
     const printedGain = pending.key === 'chrono_ring' ? 4 : 2;
     next = gainCrystals(next, seat, printedGain,
-      pending.key === 'chrono_ring' ? '时光魔环' : '伊欧莱斯的雕像');
+      pending.key === 'chrono_ring' ? '时光魔环' : '女神雕像');
     const top = next.deck.at(-1);
     if (pending.key === 'statue_of_eolis' && top) next = queueChoice(next, {
       kind: 'branch', key: 'peek_close', choosingSeat: seat, cards: [top],
@@ -3933,14 +3933,14 @@ function resolveBranch(
 
   if (pending.key === 'magma_core_shield') {
     if (id !== 'sacrifice' && id !== 'shield') {
-      return fail('invalid_choice', '请选择熔岩之心的牺牲来源');
+      return fail('invalid_choice', '请选择熔岩核的牺牲来源');
     }
     const coreUid = Number(pending.options.cardUid);
     const shieldUid = Number(pending.options.shieldUid);
     const me = state.players[seat];
     const core = me?.played.find((item) => item.u === coreUid);
     const shield = me?.played.find((item) => item.u === shieldUid);
-    if (!me || !core) return fail('card_not_in_play', '熔岩之心已不在场上');
+    if (!me || !core) return fail('card_not_in_play', '熔岩核已不在场上');
     if (id === 'shield' && !shield) {
       return fail('invalid_choice', '泽拉神盾已不在场上');
     }
@@ -3960,7 +3960,7 @@ function resolveBranch(
         crystals: crystalsAfterGain(player, id === 'shield' ? 10 : 0),
       }),
     );
-    next = addReserveEnergy(next, seat, { fire: 3 }, '熔岩之心', coreUid);
+    next = addReserveEnergy(next, seat, { fire: 3 }, '熔岩核', coreUid);
     next = markActivated(next, seat, actId);
     return {
       ok: true,
@@ -3970,8 +3970,8 @@ function resolveBranch(
           next.log,
           'effect',
           id === 'shield'
-            ? `${seatName(seat)} 泽拉神盾代替熔岩之心牺牲：盾离场、${crystalGainText(me, 10)}，获得 3{{fire}}`
-            : '熔岩之心：牺牲自身，获得 3 火',
+            ? `${seatName(seat)} 泽拉神盾代替熔岩核牺牲：盾离场、${crystalGainText(me, 10)}，获得 3{{fire}}`
+            : '熔岩核：牺牲自身，获得 3 火',
         ),
       },
       events: [],
@@ -6486,10 +6486,10 @@ function activate(
       key: 'magma_core_shield',
       choosingSeat: seat,
       options: {
-        title: '熔岩之心：牺牲自身获得 3 个火元素；或由泽拉神盾代替牺牲',
+        title: '熔岩核：牺牲自身获得 3 个火元素；或由泽拉神盾代替牺牲',
         label: '确认',
         branches: [
-          { id: 'sacrifice', label: '牺牲熔岩之心，获得 3 个火元素' },
+          { id: 'sacrifice', label: '牺牲熔岩核，获得 3 个火元素' },
           ...(shield ? [{ id: 'shield', label: '泽拉神盾代替：盾离场，水晶 +10，仍获得 3 火' }] : []),
         ],
         cardUid, shieldUid: shield?.u, actId,

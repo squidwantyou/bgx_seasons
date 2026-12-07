@@ -4,7 +4,7 @@ import { WORKBOOK_CARDS } from './seasons-workbook.js';
 const entries = [
   [91, 'Iguramel the Banisher', 'iguramel', 'on_summon', ['on_summon']],
   [92, 'Crystal Titan', 'crystal_titan', 'activation', ['activation', 'opponent_sacrifice']],
-  [93, 'Ragfield’s Orb', 'ragfields_orb', 'on_summon', ['on_summon']],
+  [93, "Ragfield's Orb", 'ragfields_orb', 'on_summon', ['on_summon']],
   [94, 'Speedwall the Escapist', 'speedwall', 'permanent', ['opponent_draw']],
 ] as const;
 

@@ -261,7 +261,7 @@ export const SUMMON_EFFECTS: Readonly<Record<string, SummonEffectHandler>> = {
       .filter((player) => ELEMENTS.some((e) => player.energies[e] > 0))
       .map((player) => ({
         kind: 'element_alloc', key: 'ratty_steal', choosingSeat: seat,
-        options: { title: `暗影小鼠：选择从${seatName(player.seat)}拿取的能量`,
+        options: { title: `暗影大鼠：选择从${seatName(player.seat)}拿取的能量`,
           amount: Math.min(2, ELEMENTS.reduce((sum, e) => sum + player.energies[e], 0)),
            targetSeat: player.seat, maxPerElement: player.energies, allowPartial: true, minAmount: 0, label: '拿取' },
       }))],

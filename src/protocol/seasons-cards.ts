@@ -186,7 +186,7 @@ export const BASE_CARDS: readonly SeasonsCardDef[] = [
   },
   {
     id: 17,
-    nameZh: "长颈阿姆萨格",
+    nameZh: "龙颈",
     nameEn: "Amsug Longneck",
     type: "familiar",
     cost: {"water":1,"earth":0,"fire":0,"air":1,"crystal":0},
@@ -197,7 +197,7 @@ export const BASE_CARDS: readonly SeasonsCardDef[] = [
   },
   {
     id: 18,
-    nameZh: "附魔的魔导书",
+    nameZh: "魔法书",
     nameEn: "Bespelled Grimoire",
     type: "magic_item",
     cost: {"water":1,"earth":1,"fire":0,"air":0,"crystal":0},
@@ -329,7 +329,7 @@ export const BASE_CARDS: readonly SeasonsCardDef[] = [
   },
   {
     id: 30,
-    nameZh: "元青花瓷",
+    nameZh: "遗忘之瓶",
     nameEn: "Yjang's Forgotten Vase",
     type: "magic_item",
     cost: {"water":1,"earth":1,"fire":1,"air":0,"crystal":0},
@@ -465,7 +465,7 @@ export const BASE_CARDS: readonly SeasonsCardDef[] = [
   },
   {
     id: 42,
-    nameZh: "被诅咒的阿瑞斯之书",
+    nameZh: "诅咒契约",
     nameEn: "Cursed Treatise of Arus",
     type: "magic_item",
     cost: {"water":1,"earth":0,"fire":0,"air":0,"crystal":0},
@@ -554,7 +554,7 @@ export const BASE_CARDS: readonly SeasonsCardDef[] = [
   },
   {
     id: 50,
-    nameZh: "被诅咒的奥尼斯之魂",
+    nameZh: "诅咒之魂",
     nameEn: "Damned Soul of Onys",
     type: "familiar",
     cost: {"water":1,"earth":0,"fire":0,"air":0,"crystal":0},

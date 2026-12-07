@@ -274,7 +274,7 @@ const POTION_HANDLERS: Readonly<Record<string, ActivationHandler>> = {
           fire: player.energies.fire + 3,
         },
       }));
-      return { ...next, log: pushLog(next.log, 'effect', '熔岩之心：获得 3 火元素') };
+      return { ...next, log: pushLog(next.log, 'effect', '熔岩核：获得 3 火元素') };
     },
   },
 };
@@ -446,7 +446,7 @@ export const ACTIVATION_HANDLERS: Readonly<Record<string, ActivationHandler>> = 
         log: pushLog(
           context.state.log,
           'effect',
-          '「被诅咒的奥尼斯之魂」控制权转移给下一位玩家',
+          '「诅咒之魂」控制权转移给下一位玩家',
         ),
       };
     },

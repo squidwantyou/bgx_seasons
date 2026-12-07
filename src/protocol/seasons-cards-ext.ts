@@ -67,7 +67,7 @@ export const EXT1_CARDS: readonly SeasonsCardDef[] = [
     {
       "id": 54,
       "nameZh": "赛琳娜的法典",
-      "nameEn": "Selenia′s Codex",
+      "nameEn": "Selenia's Codex",
       "type": "magic_item",
       "cost": {"water":1,"earth":0,"fire":0,"air":1,"crystal":0},
       "points": 6,
@@ -80,7 +80,7 @@ export const EXT1_CARDS: readonly SeasonsCardDef[] = [
         "type": "selenias_codex"
       },
       "desc": "进场：将你场上的1张魔器拿回手牌中，但该魔器的召唤费用必须包含至少1个能量元素。",
-      "descEn": "Selenia′s Codex",
+      "descEn": "Selenia's Codex",
       "extension": "ext1"
     },
     {
@@ -105,7 +105,7 @@ export const EXT1_CARDS: readonly SeasonsCardDef[] = [
     {
       "id": 56,
       "nameZh": "麦瑟迪的魔灯",
-      "nameEn": "Mesodae′s Lantern",
+      "nameEn": "Mesodae's Lantern",
       "type": "magic_item",
       "cost": {"water":3,"earth":0,"fire":0,"air":3,"crystal":0},
       "points": 24,
@@ -127,12 +127,12 @@ export const EXT1_CARDS: readonly SeasonsCardDef[] = [
         "type": "mesodaes_lantern"
       },
       "desc": "持续：本牌不能通过其他魔法牌的效果免费召唤进场。你的储存区上限减1。回合结束时，你获得3颗水晶。",
-      "descEn": "Mesodae′s Lantern",
+      "descEn": "Mesodae's Lantern",
       "extension": "ext1"
     },
     {
       "id": 57,
-      "nameZh": "伊欧莱斯的雕像",
+      "nameZh": "女神雕像",
       "nameEn": "Statue of Eolis",
       "type": "magic_item",
       "cost": {"water":1,"earth":1,"fire":1,"air":0,"crystal":0},
@@ -177,7 +177,7 @@ export const EXT1_CARDS: readonly SeasonsCardDef[] = [
     {
       "id": 59,
       "nameZh": "伊欧的转化魔盘",
-      "nameEn": "Io′s Transmuter",
+      "nameEn": "Io's Transmuter",
       "type": "magic_item",
       "cost": {"water":1,"earth":1,"fire":0,"air":0,"crystal":0},
       "points": 6,
@@ -188,7 +188,7 @@ export const EXT1_CARDS: readonly SeasonsCardDef[] = [
         "type": "transmute_on_crystal_die"
       },
       "desc": "持续：若你因季节骰获得水晶，本行动轮你可以执行转化行动。若你使用本牌来转化能量元素，回合结束时你获得2颗水晶。",
-      "descEn": "Io′s Transmuter",
+      "descEn": "Io's Transmuter",
       "extension": "ext1"
     },
     {
@@ -385,7 +385,7 @@ export const EXT1_CARDS: readonly SeasonsCardDef[] = [
     },
     {
       "id": 70,
-      "nameZh": "暗影小鼠",
+      "nameZh": "暗影大鼠",
       "nameEn": "Ratty Nightshade",
       "type": "familiar",
       "cost": {"water":0,"earth":0,"fire":0,"air":0,"crystal":2},
@@ -427,7 +427,7 @@ export const EXT2_CARDS: readonly SeasonsCardDef[] = [
     },
     {
       "id": 72,
-      "nameZh": "熔岩之心",
+      "nameZh": "熔岩核",
       "nameEn": "Magma Core",
       "type": "magic_item",
       "cost": {"water":0,"earth":0,"fire":1,"air":0,"crystal":0},
@@ -502,7 +502,7 @@ export const EXT2_CARDS: readonly SeasonsCardDef[] = [
     {
       "id": 75,
       "nameZh": "艾赛尔的喷泉",
-      "nameEn": "Ethiel′s Fountain",
+      "nameEn": "Ethiel's Fountain",
       "type": "magic_item",
       "cost": {"water":0,"earth":2,"fire":0,"air":0,"crystal":0},
       "points": 7,
@@ -515,7 +515,7 @@ export const EXT2_CARDS: readonly SeasonsCardDef[] = [
         "type": "ethiels_fountain"
       },
       "desc": "持续：回合结束时，若你没有手牌，则获得3颗水晶。",
-      "descEn": "Ethiel′s Fountain",
+      "descEn": "Ethiel's Fountain",
       "extension": "ext2"
     },
     {
@@ -599,7 +599,7 @@ export const EXT2_CARDS: readonly SeasonsCardDef[] = [
     {
       "id": 80,
       "nameZh": "艾欧里斯复制器",
-      "nameEn": "Eolis′s Replicator",
+      "nameEn": "Eolis's Replicator",
       "type": "magic_item",
       "cost": {"water":1,"earth":0,"fire":0,"air":0,"crystal":0},
       "points": 7,
@@ -612,7 +612,7 @@ export const EXT2_CARDS: readonly SeasonsCardDef[] = [
         "type": "eolis_replicator"
       },
       "desc": "齿轮：弃掉1个水元素：将1张复制魔法牌（7点声望值无任何效果的魔器）放到你的场上。",
-      "descEn": "Eolis′s Replicator",
+      "descEn": "Eolis's Replicator",
       "extension": "ext2"
     },
     {
@@ -656,8 +656,8 @@ export const EXT2_CARDS: readonly SeasonsCardDef[] = [
     },
     {
       "id": 83,
-      "nameZh": "假冒的阿瑞斯",
-      "nameEn": "Arus′s Mimicry",
+      "nameZh": "阿瑞斯的模仿",
+      "nameEn": "Arus's Mimicry",
       "type": "magic_item",
       "cost": {"water":1,"earth":1,"fire":0,"air":1,"crystal":0},
       "points": 10,
@@ -670,7 +670,7 @@ export const EXT2_CARDS: readonly SeasonsCardDef[] = [
         "type": "arus_mimicry"
       },
       "desc": "进场：弃掉或牺牲1张魔法牌：获得12颗水晶。 ",
-      "descEn": "Arus′s Mimicry",
+      "descEn": "Arus's Mimicry",
       "extension": "ext2"
     },
     {
@@ -752,7 +752,7 @@ export const EXT2_CARDS: readonly SeasonsCardDef[] = [
     {
       "id": 88,
       "nameZh": "伊欧的爪牙",
-      "nameEn": "Io′s Minion",
+      "nameEn": "Io's Minion",
       "type": "familiar",
       "cost": {"water":0,"earth":0,"fire":0,"air":1,"crystal":0},
       "points": -5,
@@ -766,7 +766,7 @@ export const EXT2_CARDS: readonly SeasonsCardDef[] = [
         "type": "ios_minion"
       },
       "desc": "进场：获得1个风元素，并将召唤等级提升1级。\n持续：你无法获得水晶。\n齿轮：弃掉1个风元素：重置本牌并传给下家。",
-      "descEn": "Io′s Minion",
+      "descEn": "Io's Minion",
       "extension": "ext2"
     },
     {
