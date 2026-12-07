@@ -63,3 +63,8 @@
   入口 `index-t9y0wZ_q.js`（旧 `index-C7VDw0mv.js`）；线上已验证 `/api/games` seasons 正常、
   测试房 option 往返（DB `consoleMode:["noCrystalBadgeStack"]`）、部署产物 setup/view 透出开关、
   第二次徽章 2 返回 `crystal_badge_once`。测试房均为 private 且已 abort。
+- 15:25 · 按用户指定规范卡名：17 龙颈、18 魔法书、30 遗忘之瓶、42 诅咒契约、50 诅咒之魂、
+  57 女神雕像、70 暗影大鼠、72 熔岩核、83 阿瑞斯的模仿；英文撇号统一为 ASCII（54/56/59/75/80/83/88/93
+  及对应 descEn、复制牌 descEn），同步 workbook/引擎日志/测试 → 1471 tests 全绿、build 通过；
+  提交 `7042110`。15:25:29 部署（入口 `index-BRRPGaeY.js`），线上 bundle 旧名 0 处、新名齐全、
+  部署产物非 ASCII 撇号 0 处。
