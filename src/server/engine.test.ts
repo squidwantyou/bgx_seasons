@@ -4965,4 +4965,29 @@ describe('seasons die of malice', () => {
     expect(resolved.season?.dice.find((die) => die.pickedBy === 0)?.pip).toBeGreaterThanOrEqual(1);
     expect(faceBefore).toBeGreaterThanOrEqual(1);
   });
+
+  it('重掷算一次齿轮激活：阿尔戈斯之心封存 1 个土元素，同回合只一次（#137）', () => {
+    const heart = EXT1_CARDS.find((card) => card.id === 51)!;
+    const base = withMalice(2);
+    const state = { ...base, players: base.players.map((player, seat) =>
+      seat === 0 ? { ...player, played: [...player.played, { i: heart.id, u: 9400 }] } : player) };
+    const picked = apply(state, 0, { type: 'draft-dice', dieIndex: 0 });
+    const allPicked = apply(picked, 1, { type: 'draft-dice', dieIndex: 1 });
+    const first = apply(allPicked, 0, { type: 'resolve-choice', choice: { id: 'alternative' } });
+    expect(first.players[0]!.played.find((card) => card.u === 9400)?.stored?.earth).toBe(1);
+    // 第二张魔骰再重掷：仍只封存 1 个土元素。
+    const second = apply(first, 0, { type: 'resolve-choice', choice: { id: 'alternative' } });
+    expect(second.players[0]!.played.find((card) => card.u === 9400)?.stored?.earth).toBe(1);
+  });
+
+  it('不重掷（选正常）不激活阿尔戈斯之心（#137）', () => {
+    const heart = EXT1_CARDS.find((card) => card.id === 51)!;
+    const base = withMalice();
+    const state = { ...base, players: base.players.map((player, seat) =>
+      seat === 0 ? { ...player, played: [...player.played, { i: heart.id, u: 9401 }] } : player) };
+    const picked = apply(state, 0, { type: 'draft-dice', dieIndex: 0 });
+    const allPicked = apply(picked, 1, { type: 'draft-dice', dieIndex: 1 });
+    const resolved = apply(allPicked, 0, { type: 'resolve-choice', choice: { id: 'normal' } });
+    expect(resolved.players[0]!.played.find((card) => card.u === 9401)?.stored).toBeUndefined();
+  });
 });

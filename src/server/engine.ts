@@ -1220,10 +1220,11 @@ function organizeReset(state: SeasonsState, seat: number): ReduceResult<SeasonsS
 /** 场上「恶意之骰」这类可重掷骰子的能力：每张牌每回合各提供一次。 */
 function dieRerollOf(
   player: SeasonsPlayerState,
-): { crystals: number; name: string; count: number } | null {
+): { crystals: number; name: string; count: number; uids: number[] } | null {
   let count = 0;
   let crystals = 2;
   let name = '捣蛋魔骰';
+  const uids: number[] = [];
   for (const card of player.played) {
     if (lockedOut(player, card)) continue;
     const def = cardById(card.i);
@@ -1231,11 +1232,12 @@ function dieRerollOf(
     const ability = abilitiesOf(def, 'dice_reroll')[0];
     if (!ability) continue;
     count += 1;
+    uids.push(card.u);
     crystals = typeof ability.crystals === 'number' ? ability.crystals : 2;
     name = def.nameZh;
   }
   if (count === 0) return null;
-  return { crystals, name, count };
+  return { crystals, name, count, uids };
 }
 
 /** 构造一次「是否重掷」选择；remaining 表示还能重掷几次（含本次）。 */
@@ -4266,6 +4268,10 @@ function resolveBranch(
         `${seatName(seat)} 使用「捣蛋魔骰」：重掷骰子（${face.pip} 点）`,
       ),
     };
+    // #137：重掷是「捣蛋魔骰」的齿轮能力，算一次激活；阿尔戈斯之心据此封存 1 个土元素
+    // （每行动轮最多一次，由 markActivated 的 heartChargedThisTurn 保证）。
+    const rerollUid = reroll?.uids.find((uid) => !player.activatedThisTurn.includes(String(uid)));
+    if (rerollUid !== undefined) next = markActivated(next, seat, String(rerollUid));
     // #117：仙女（盗窃妖精）的偷取先于魔骰的 +水晶结算；此时水晶为 0 就只能偷 0。
     // 齿轮效果同样算「对手行动」，盗窃妖精要能偷取（#105）。
     next = applyThievingFairies(next, seat, '使用「捣蛋魔骰」');
