@@ -53,6 +53,7 @@ docs/           规则、反馈台账、架构、历史时间线与工作记录
 
 - `docs/games/seasons-card-architecture.md` — 当前分层、卡牌扩展点、测试地图
 - `docs/games/seasons-history.md` — 2026-11 至 2026-12 的开发时间线（压缩后的交接记录）
+- `docs/games/seasons-2v2.md` — 2v2 组队赛规则、实现与兼容性
 - `docs/games/seasons-feedback.md` / `seasons-feedback-triage.md` — 玩家反馈原文与处理状态
 - `docs/audit/code-review-2026-12-06.md` — 本轮代码审查与整理报告
 - `docs/bgx-worklog.md` — 每个工作时段改了什么、为什么
