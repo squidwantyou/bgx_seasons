@@ -89,3 +89,15 @@
   `pnpm typecheck`、`pnpm build`、宿主 protocol/game-kit/server/web 构建通过。
 - 12:52 · 文档：新增 `docs/games/seasons-2v2.md`，更新 README 与 seasons-history；
   宿主 `docs/games/developing-games.md` 补充动态 `teamSizes(options)` 与清队规则。
+- 12:54 · 部署 `e0eb6fa`（含框架 `ad1c325`）到 thinktwice.top/bgx：`deploy-local.sh` 完成，
+  healthz ok，入口 `index-CQbF3vj_.js`。
+- 12:55 · 线上 2v2 HTTP 冒烟：4 个匿名会话创建 `mode:'team'` 私密房 → 人数锁定 4、
+  `teamSizes [2,2]` → 四人入座 → PUT 红/蓝队 → 开局 → 四个 socket 的 snapshot 均显示
+  `view.teams`/`you.team`/`game.teams` 正确、`ratingChanges=null`、phase 进入轮抽 →
+  abort 清理；9 项全 PASS。
+- 12:55 · 发现宿主 `apps/server/src/seasons-protocol.test.ts` 仍断言 catalog 只有 3 个选项，
+  改为 4 并补 `mode` 断言；framework server 130 tests 全绿。
+- 12:55 · 全量验证：四季 18 文件 / 1484 tests（含 4 人 2v2 自动打满 36 个月）、
+  typecheck、build 全绿。提交：framework `ad1c325`、seasons `e0eb6fa`。
+- 备注：`src/web/assets/seasons/cards/222.jpg` 是本次会话开始前就存在的未提交改动
+  （33KB JPEG → 4MB PNG），未纳入提交；部署构建会带上它，后续需要单独确认是否保留。
