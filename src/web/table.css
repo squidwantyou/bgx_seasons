@@ -13,8 +13,11 @@
 .ss-die img { filter: none; }
 .ss-die-picked { opacity: .55; }
 .ss-picked-card { width: 54px; flex-basis: 54px; }
-.ss-otus-pool { display: flex; gap: 5px; }
+.ss-otus-pool { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 4px 9px 0; }
 .ss-otus-pool .ss-card-wrap { width: 65px; }
+.ss-otus-pool-title { flex: none; padding: 2px 6px; font-size: 11px; color: #35503f; background: #eef3e9; border: 1px solid #8fa18c; border-radius: 3px; }
+.ss-otus-pool-cards { display: flex; flex-wrap: wrap; gap: 5px; }
+.ss-otus-orphan { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 9px; border-bottom: 1px solid #8c9d8e; background: #f4f7ef; }
 .ss-hand { overflow: visible; padding: 0 10px 12px; flex: none; }
 .ss-hand > header { display: flex; align-items: center; gap: 12px; padding: 2px 0 6px; color: #33483d; font-size: 11px; background: none; border: 0; }
 .ss-hand > header b { font-size: 12px; }

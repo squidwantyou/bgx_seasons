@@ -536,6 +536,48 @@ describe('confirmed continuation and ordering rules', () => {
     expect(state.players[0]!.energies.fire).toBe(discard ? 10 : 11);
   });
 
+  it('feedback #136: each Sage opens its own Otus pool with one summon per seat per pool', () => {
+    const poolA1 = { ...ref(22, 8101), sourceUid: 9101 };
+    const poolA2 = { ...ref(22, 8103), sourceUid: 9101 };
+    const poolB = { ...ref(22, 8102), sourceUid: 9102 };
+    let state: SeasonsState = { ...ready([]), otusPool: [poolA1, poolA2, poolB] };
+    state = act(state, { type: 'summon-otus', cardUid: 8101 });
+    expect(state.otusPool?.map((card) => card.u)).toEqual([8103, 8102]);
+    expect(state.otusUsedBySource).toEqual({ '9101': [0] });
+
+    const grouped = seasons.view(state, 1);
+    expect(grouped.otusPools).toEqual([
+      { sourceUid: 9101, cards: [{ i: 22, u: 8103 }], usedBy: [0] },
+      { sourceUid: 9102, cards: [{ i: 22, u: 8102 }], usedBy: [] },
+    ]);
+
+    const retry = structuredClone(state);
+    retry.players[0]!.energies = { water: 20, air: 20, fire: 20, earth: 20 };
+    retry.players[0]!.crystals = 100;
+    const blocked = seasons.reduce(retry, 0, { type: 'summon-otus', cardUid: 8103 }, ctx);
+    expect(blocked.ok).toBe(false);
+    if (!blocked.ok) expect(blocked.code).toBe('otus_already_used');
+
+    let independent = structuredClone(state);
+    independent.players[0]!.energies = { water: 20, air: 20, fire: 20, earth: 20 };
+    independent.players[0]!.crystals = 100;
+    independent = act(independent, { type: 'summon-otus', cardUid: 8102 });
+    expect(independent.otusUsedBySource).toEqual({ '9101': [0], '9102': [0] });
+    expect(independent.otusUsedThisRound?.[0]).toBe(2);
+    expect(independent.otusPool?.map((card) => card.u)).toEqual([8103]);
+  });
+
+  it('feedback #136: legacy saves without a source keep the single shared-pool rule', () => {
+    const state: SeasonsState = { ...ready([]), otusPool: [ref(22)], otusUsedThisRound: [1, 0] };
+    expect(seasons.view(state, 1).otusPools).toEqual([
+      { sourceUid: 0, cards: [{ i: 22, u: ref(22).u }], usedBy: [0] },
+    ]);
+    const attempt = seasons.reduce({ ...structuredClone(state), turnOwner: 0 }, 0,
+      { type: 'summon-otus', cardUid: ref(22).u }, ctx);
+    expect(attempt.ok).toBe(false);
+    if (!attempt.ok) expect(attempt.code).toBe('otus_already_used');
+  });
+
   it('remote #46/#50: free effect entry triggers neither Spring, Leech, Vase nor Magma', () => {
     let state = ready([ref(24), ref(6), ref(30)], [ref(8)]);
     state.players[1]!.played = [ref(33, 9033), ref(72, 9072)];

@@ -243,6 +243,13 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
     game.turnOwner === mySeat &&
     !game.pendingChoice &&
     !me?.badgeDraw?.length;
+  const otusPools = game.otusPools ?? ((game.otusPool?.length ?? 0) > 0
+    ? [{
+        sourceUid: 0,
+        cards: game.otusPool!,
+        usedBy: (game.otusUsedThisRound ?? []).flatMap((count, seat) => (count > 0 ? [seat] : [])),
+      }]
+    : []);
   const canPickDraft =
     !disabled &&
     view.status === 'active' &&
@@ -934,11 +941,6 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                 )}
               </section>
 
-              {(game.otusPool?.length ?? 0) > 0 && <div className="ss-otus-pool" aria-label="猫头鹰的神谕中央牌">
-                {game.otusPool!.map((card) => <TableCard key={card.u} card={card}
-                  disabled={!canPlay || (game.otusUsedThisRound?.[mySeat!] ?? 0) > 0}
-                  onClick={() => summon(card, true)} />)}
-              </div>}
             </section>
 
           </div>
@@ -1051,6 +1053,23 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                 )}
               </section>
 <div className="ss-player-board">
+            {otusPools
+              .filter((pool) => !game.players.some((player) =>
+                player.played.some((card) => card.u === pool.sourceUid)))
+              .map((pool) => {
+                const used = mySeat !== null && pool.usedBy.includes(mySeat);
+                return (
+                  <div className="ss-otus-orphan" key={pool.sourceUid}
+                    aria-label="猫头鹰的神谕中央候选牌（原卡已离场）">
+                    <span className="ss-otus-pool-title">猫头鹰的神谕中央区{used ? ' · 你已召唤' : ''}</span>
+                    <div className="ss-otus-pool-cards">
+                      {pool.cards.map((card) => <TableCard key={card.u} card={card}
+                        disabled={!canPlay || used}
+                        onClick={() => summon(card, true)} />)}
+                    </div>
+                  </div>
+                );
+              })}
             {[...game.players]
               .sort((left, right) => Number(right.seat === mySeat) - Number(left.seat === mySeat))
               .map((player) => (
@@ -1079,6 +1098,25 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                 />
                 <div className="ss-player-field">
                    {player.seat === mySeat ? actionBar : null}
+                   {otusPools
+                     .filter((pool) => player.played.some((card) => card.u === pool.sourceUid))
+                     .map((pool) => {
+                       const source = player.played.find((card) => card.u === pool.sourceUid)!;
+                       const used = mySeat !== null && pool.usedBy.includes(mySeat);
+                       return (
+                         <div className="ss-otus-pool" key={pool.sourceUid}
+                           aria-label={`「${cardName(source.i)}」的中央候选牌`}>
+                           <span className="ss-otus-pool-title">
+                             「{cardName(source.i)}」中央候选{used ? ' · 你已召唤' : ''}
+                           </span>
+                           <div className="ss-otus-pool-cards">
+                             {pool.cards.map((card) => <TableCard key={card.u} card={card}
+                               disabled={!canPlay || used}
+                               onClick={() => summon(card, true)} />)}
+                           </div>
+                         </div>
+                       );
+                     })}
                  <div className="ss-summon-slots" aria-label={`${playerName(view, player.seat)} 的场牌，每行最多 10 张`}>
                   {player.played.length === 0 && player.gauge === 0 && (
                     <span className="ss-field-empty">尚未召唤</span>

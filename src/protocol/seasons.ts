@@ -452,6 +452,15 @@ export interface SeasonsCardView extends CardRef {
   lockedBy?: number;
 }
 
+/** A public Otus pool opened by one Sage card instance (feedback #136). */
+export interface SeasonsOtusPoolView {
+  /** UID of the Sage card that opened this pool; 0 for saves from before pools were separated. */
+  sourceUid: number;
+  cards: SeasonsCardView[];
+  /** Seats that already summoned from this pool. */
+  usedBy: number[];
+}
+
 export interface SeasonsPlayerView {
   seat: number;
   isYou: boolean;
@@ -647,6 +656,8 @@ export interface SeasonsGameView {
   rulesVersion?: string;
   otusPool?: SeasonsCardView[];
   otusUsedThisRound?: number[];
+  /** Otus candidates grouped by the Sage instance that opened each pool. */
+  otusPools?: SeasonsOtusPoolView[];
   phase: SeasonsPhase;
   /** 0–35，0 是第 1 年冬季第 1 月 */
   month: number;

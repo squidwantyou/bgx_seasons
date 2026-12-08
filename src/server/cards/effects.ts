@@ -74,12 +74,12 @@ export const SUMMON_EFFECTS: Readonly<Record<string, SummonEffectHandler>> = {
 
   /** 89 猫头鹰贤者：每个在场玩家各贡献一张牌组成中央候选区。 */
   otus_the_oracle: (state, seat, card) => {
-    const pool: CardRef[] = [];
+    const pool: (CardRef & { sourceUid?: number })[] = [];
     let next = state;
     for (let index = 0; index < state.players.length; index += 1) {
       const [drawnState, drawn] = drawOne(next);
       next = drawnState;
-      if (drawn) pool.push(drawn);
+      if (drawn) pool.push({ ...drawn, sourceUid: card.u });
     }
     if (pool.length === 0) return state;
     return logEffect(

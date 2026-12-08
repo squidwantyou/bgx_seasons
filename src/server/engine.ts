@@ -13,6 +13,7 @@ import {
   type SeasonsGameView,
   type SeasonsLogEntry,
   type SeasonsOptions,
+  type SeasonsOtusPoolView,
   type SeasonsPlayerScore,
   type SeasonsPlayerView,
   type SeasonsResultView,
@@ -232,11 +233,13 @@ export interface SeasonsState {
   log: SeasonsLogEntry[];
   /** Per-player number of months moved by effects during the current round. */
   monthStepsThisRound?: number[];
-  /** Otus central candidates, shared by all players. */
-  otusPool?: CardRef[];
+  /** Otus central candidates, tagged with the Sage instance that opened each pool. */
+  otusPool?: (CardRef & { sourceUid?: number })[];
   otusUsed?: number[];
-  /** Per player Otus use count in the current action round. */
+  /** Per player Otus use count (legacy global counter, kept for old saves and tests). */
   otusUsedThisRound?: number[];
+  /** Per pool (source Sage uid) seats that already summoned from it. */
+  otusUsedBySource?: Record<string, number[]>;
   /** Remaining stock of generated Replica cards. */
   replicaDeck?: number;
   /** Replica supply visible to players. */
@@ -677,6 +680,26 @@ function cardView(ref: CardRef, extra?: Partial<SeasonsCardView>): SeasonsCardVi
   if (extra?.printedId) view.printedId = extra.printedId;
   if (extra?.copySourceUid) view.copySourceUid = extra.copySourceUid;
   return view;
+}
+
+/** Group Otus pool cards by the Sage instance that opened each pool (feedback #136). */
+function otusPoolGroups(state: SeasonsState): SeasonsOtusPoolView[] {
+  const groups = new Map<number, CardRef[]>();
+  for (const card of state.otusPool ?? []) {
+    const key = card.sourceUid ?? 0;
+    const list = groups.get(key);
+    if (list) list.push(card);
+    else groups.set(key, [card]);
+  }
+  const legacyUsed = state.players
+    .filter((player) => (state.otusUsedThisRound?.[player.seat] ?? 0) > 0)
+    .map((player) => player.seat);
+  return [...groups.entries()].map(([sourceUid, cards]) => ({
+    sourceUid,
+    cards: cards.map((card) => cardView(card)),
+    usedBy: state.otusUsedBySource?.[String(sourceUid)] ??
+      (state.otusUsedBySource === undefined && sourceUid === 0 ? legacyUsed : []),
+  }));
 }
 
 /**
@@ -1824,7 +1847,7 @@ function summon(
   const me = state.players[seat];
   if (!me) return fail('bad_seat', '座位不存在');
 
-  const card = fromOtus
+  const card: (CardRef & { sourceUid?: number }) | undefined = fromOtus
     ? (state.otusPool ?? []).find((item) => item.u === cardUid)
     : me.hand.find((item) => item.u === cardUid);
   if (!card) {
@@ -1841,9 +1864,14 @@ function summon(
   if (card.i === 222 || card.i === 73) return fail('special_card', '这张牌不能从手牌或公共区召唤');
   const fundingError = summonFundingError(state, seat, card);
   if (fundingError) return fail(fundingError.code, fundingError.message);
+  const otusSourceKey = fromOtus ? String(card.sourceUid ?? 0) : null;
   if (fromOtus) {
-    if ((state.otusUsedThisRound?.[seat] ?? 0) >= 1) {
-      return fail('otus_already_used', '本行动轮已从猫头鹰的神谕处召唤过一张牌');
+    const usedBySource = state.otusUsedBySource?.[otusSourceKey!] ?? [];
+    // Old saves have no per-pool map; fall back to the legacy per-seat counter.
+    const legacyUsed = state.otusUsedBySource === undefined &&
+      (state.otusUsedThisRound?.[seat] ?? 0) >= 1;
+    if (usedBySource.includes(seat) || legacyUsed) {
+      return fail('otus_already_used', '本行动轮已从这片猫头鹰的神谕中央区召唤过一张牌');
     }
   }
 
@@ -2021,6 +2049,14 @@ function summon(
 
   let next: SeasonsState = { ...state, players };
   if (fromOtus) {
+    const key = otusSourceKey!;
+    const previous = next.otusUsedBySource?.[key] ?? (
+      next.otusUsedBySource === undefined && key === '0'
+        ? state.players
+          .filter((player) => (state.otusUsedThisRound?.[player.seat] ?? 0) > 0)
+          .map((player) => player.seat)
+        : []
+    );
     next = {
       ...next,
       otusPool: (next.otusPool ?? []).filter((item) => item.u !== card.u),
@@ -2028,6 +2064,10 @@ function summon(
       otusUsedThisRound: (next.otusUsedThisRound ?? state.players.map(() => 0)).map(
         (count, index) => (index === seat ? count + 1 : count),
       ),
+      otusUsedBySource: {
+        ...(next.otusUsedBySource ?? {}),
+        [key]: previous.includes(seat) ? previous : [...previous, seat],
+      },
     };
   }
   {
@@ -7364,6 +7404,7 @@ export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, S
       log: publicLog(state.log),
       otusPool: state.otusPool ?? [],
       otusUsedThisRound: state.otusUsedThisRound ?? state.players.map(() => 0),
+      otusPools: otusPoolGroups(state),
     };
   },
 
