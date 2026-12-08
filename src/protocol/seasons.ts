@@ -19,7 +19,7 @@ export const seasonsCatalog: GameCatalog = {
   order: 0,
   tagline: '轮抽组牌、掷骰取能、召唤魔法牌，三年后水晶最多者胜',
   description:
-    '在线四季物语对局：轮抽 9 张牌分成三年手牌，每年 4 季掷骰选骰，召唤与激活魔法牌，三年结束时结算声望。支持 2–4 人局；开局可选标准卡池或「五福季节」卡池。',
+    '在线四季物语对局：轮抽 9 张牌分成三年手牌，每年 4 季掷骰选骰，召唤与激活魔法牌，三年结束时结算声望。支持 2–4 人个人赛，也可进行 4 人 2v2 组队赛：终局同队分数相加，总分高的队伍获胜；组队赛牌库移除「盗窃妖精」。',
   minPlayers: 2,
   maxPlayers: 4,
   rules: [
@@ -29,8 +29,21 @@ export const seasonsCatalog: GameCatalog = {
     '选骰后按选骰顺序行动：先结算骰面奖励，再选择召唤 1 张牌、激活 1 张牌或转换 1 个能量。',
     '召唤等级必须严格大于场上已有牌数，并支付卡牌费用。',
     '3 年结束时结算：水晶 + 场上卡牌分数 + 特殊计分 − 手牌惩罚（每张 5 分）− 徽章惩罚。',
+    '2v2 组队赛固定 4 人；终局把同队两人的分数相加，总分高的队伍获胜，同分则平局。组队赛牌库移除「盗窃妖精」。',
   ],
   options: [
+    {
+      id: 'mode',
+      label: '对局模式',
+      type: 'select',
+      description:
+        '个人赛支持 2–4 人；2v2 组队赛固定 4 人，开局前需在等待页分队。组队赛终局同队分数相加，高者获胜。',
+      default: 'solo',
+      choices: [
+        { value: 'solo', label: '个人赛（2–4 人）' },
+        { value: 'team', label: '2v2 组队赛（4 人）' },
+      ],
+    },
     {
       id: 'pool',
       label: '卡池',
@@ -97,6 +110,8 @@ export type SeasonsPool = 'standard' | 'five_fortunes' | 'dice_season';
 /** 对局选项：可选 pool 预设卡池与 customDeck（逗号分隔的卡牌 id）。 */
 export const seasonsOptionsSchema = z
   .object({
+    /** 个人赛（默认）或 2v2 组队赛；组队赛固定 4 人。 */
+    mode: z.enum(['solo', 'team']).optional(),
     pool: z.enum(['standard', 'five_fortunes', 'dice_season']).optional(),
     extensions: z.array(z.enum(['base', 'ext1', 'ext2', 'promo'])).optional(),
     consoleMode: z
@@ -573,6 +588,28 @@ export interface SeasonsLogChange {
   cardUid?: number;
 }
 
+/** 组队赛的一支队伍（座位按 0 起）。 */
+export interface SeasonsTeamView {
+  id: number;
+  name: string;
+  seats: number[];
+}
+
+/** 组队赛的队伍总分；`rank` 从 1 开始，同分并列。 */
+export interface SeasonsTeamScore {
+  id: number;
+  name: string;
+  seats: number[];
+  crystals: number;
+  cardPoints: number;
+  effectPoints: number;
+  handPenalty: number;
+  badgePenalty: number;
+  cardsInPlay: number;
+  score: number;
+  rank: number;
+}
+
 export interface SeasonsPlayerScore {
   seat: number;
   crystals: number;
@@ -592,8 +629,13 @@ export interface SeasonsPlayerScore {
 export interface SeasonsResultView {
   /** 按分数从高到低排序 */
   players: SeasonsPlayerScore[];
+  /** 个人赛的获胜座位；组队赛取获胜队中个人分最高的座位作代表，平局为 null。 */
   winner: number | null;
   draw: boolean;
+  /** 组队赛的队伍总分（按名次排序）；个人赛为 undefined。 */
+  teams?: SeasonsTeamScore[];
+  /** 组队赛的获胜队伍 id；个人赛或平局为 null/undefined。 */
+  winnerTeam?: number | null;
 }
 
 export interface SeasonsGameView {
@@ -628,6 +670,8 @@ export interface SeasonsGameView {
   playerCount: number;
   /** 已认输的座位（按认输先后）。 */
   resignedSeats?: number[];
+  /** 组队赛的队伍与座位；个人赛为 null。 */
+  teams: SeasonsTeamView[] | null;
   players: SeasonsPlayerView[];
   deckCount: number;
   discardCount: number;

@@ -68,3 +68,24 @@
   及对应 descEn、复制牌 descEn），同步 workbook/引擎日志/测试 → 1471 tests 全绿、build 通过；
   提交 `7042110`。15:25:29 部署（入口 `index-BRRPGaeY.js`），线上 bundle 旧名 0 处、新名齐全、
   部署产物非 ASCII 撇号 0 处。
+
+## 2026-12-08
+
+- 12:39 · 勘察 bgx_seasons 与 boardgamex 的组队接口：框架目前只有静态 `meta.teamSizes`，
+  会把整个游戏锁成组队；四季还需要 2–4 人个人赛，因此不能静态声明。决定给框架加
+  「按本局 options 动态返回 teamSizes」的引擎钩子，四季用 `mode: 'solo' | 'team'` 接入。
+- 12:44 · 框架 `boardgamex`：`GameEngine.teamSizes?(options)`；`matches.ts` 的
+  `expectedPlayersOf/teamTotalOf/teamsOf/setTeams/setExpectedPlayers/startMatch/viewFromContext/summaryOf`
+  改为按 `storedOptions` 计算；改选项导致队伍结构变化时清空 `matches.teams` 并广播
+  `teams_cleared`；`listMatches` 补 `options` 列。新增 `apps/server/src/matches-teams-mode.test.ts`
+  覆盖动态人数、分队、开局、切回个人赛清队；framework server 130 tests 全绿。
+- 12:46 · 四季协议/引擎：catalog 增加 `mode` 选项；新增 `SeasonsTeamView/SeasonsTeamScore`、
+  `result.teams/winnerTeam`、`view.teams`；`setup` 接收 `ctx.teams`，2v2 固定 4 人、校验两队
+  各 2 人，牌库过滤 id 41「盗窃妖精」；`finishGame` 按队求和、同分平局；`rankings` 同队同 rank；
+  认输时一支队伍全员退出即终局，存活队获胜。
+- 12:49 · 前端：`PlayerIdentity` 显示队伍标签；`FinalScoreDialog` 显示队伍总分/胜队/队伍名次；
+  `index.headline` 按 `winnerTeam` 判断「你赢了/这局输了」；新增 `src/web/team-ui.test.tsx`。
+- 12:52 · 验证：`pnpm test` 187 engine tests（含 4 人 2v2 自动打满 36 个月）与 3 个 UI 测试通过；
+  `pnpm typecheck`、`pnpm build`、宿主 protocol/game-kit/server/web 构建通过。
+- 12:52 · 文档：新增 `docs/games/seasons-2v2.md`，更新 README 与 seasons-history；
+  宿主 `docs/games/developing-games.md` 补充动态 `teamSizes(options)` 与清队规则。

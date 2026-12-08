@@ -1062,6 +1062,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                 <PlayerIdentity
                   player={player}
                   finalScore={game.result?.players.find((score) => score.seat === player.seat)}
+                  teamLabel={game.teams?.find((team) => team.seats.includes(player.seat))?.name ?? null}
                   name={playerName(view, player.seat)}
                   isMe={player.seat === mySeat}
                   isFirst={game.startPlayer === player.seat}
@@ -1164,6 +1165,12 @@ function ScoreBoard({ game, mySeat, nameOf, onClose }: {
       return { player, cardPoints, penalty, crystals, estimate };
     })
     .sort((left, right) => right.estimate - left.estimate);
+  const teamRows = game.teams?.map((team) => ({
+    team,
+    estimate: rows
+      .filter(({ player }) => team.seats.includes(player.seat))
+      .reduce((sum, { estimate }) => sum + estimate, 0),
+  })) ?? [];
   return (
     <div className="ss-modal-backdrop" role="presentation" onClick={onClose}>
       <div className="ss-modal ss-score-board" role="dialog" aria-modal="true" aria-label="战况对比"
@@ -1186,6 +1193,16 @@ function ScoreBoard({ game, mySeat, nameOf, onClose }: {
               </tr>
             ))}
           </tbody>
+          {teamRows.length > 0 && (
+            <tfoot>
+              {teamRows.map(({ team, estimate }) => (
+                <tr key={team.id} className="ss-score-team">
+                  <th scope="row" colSpan={6}>{team.name} 队伍总分</th>
+                  <td className="ss-score-total">{estimate}</td>
+                </tr>
+              ))}
+            </tfoot>
+          )}
         </table>
         <button type="button" className="ss-op-action" onClick={onClose}>关闭</button>
       </div>

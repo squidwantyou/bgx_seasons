@@ -568,6 +568,18 @@ body.bgx-fullbleed .match-page {
   white-space: nowrap;
 }
 
+.ss-team-label {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: rgba(114, 82, 12, 0.16);
+  color: #5b430c;
+  font-size: 10px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
 .ss-identity-dice {
   position: absolute;
   top: 13px;

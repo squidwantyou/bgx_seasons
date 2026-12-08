@@ -4991,3 +4991,253 @@ describe('seasons die of malice', () => {
     expect(resolved.players[0]!.played.find((card) => card.u === 9401)?.stored).toBeUndefined();
   });
 });
+
+describe('seasons 2v2 组队赛', () => {
+  const TEAM_OPTIONS = { ...seasonsDefaultOptions, mode: 'team' as const };
+  const TEAMS = [
+    { id: 0, name: '红队', seats: [0, 1] },
+    { id: 1, name: '蓝队', seats: [2, 3] },
+  ];
+
+  function teamSetup(seed = 'team-setup', teams = TEAMS): SeasonsState {
+    return seasons.setup(4, TEAM_OPTIONS, createRng(seed), { teams });
+  }
+
+  function teamActionPhase(seed = 'team-play'): SeasonsState {
+    let next = teamSetup(seed);
+    while (next.phase === 'draft') {
+      for (let seat = 0; seat < 4; seat += 1) {
+        const card = next.players[seat]?.draftHand[0];
+        if (!card) throw new Error('轮抽手牌为空');
+        next = apply(next, seat, { type: 'draft-pick', cardUid: card.u });
+      }
+    }
+    next = toPlay(next);
+    for (let seat = 0; seat < 4; seat += 1) {
+      next = apply(next, seat, { type: 'draft-dice', dieIndex: seat });
+    }
+    return next;
+  }
+
+  /** 进入第 36 个月并由 0 号座位结束回合，触发正常终局。 */
+  function finishTeamGame(state: SeasonsState, crystals: [number, number, number, number]): SeasonsState {
+    const prepared: SeasonsState = {
+      ...state,
+      month: 35,
+      turnOwner: 0,
+      pickedThisSeason: [1, 2, 3],
+      dicePicked: [0, 1, 2, 3],
+      players: state.players.map((player, seat) => ({ ...player, crystals: crystals[seat]! })),
+    };
+    return apply(prepared, 0, { type: 'end-turn' });
+  }
+
+  it('setup 校验分队并移除「盗窃妖精」', () => {
+    const state = teamSetup();
+    expect(state.teams).toEqual(TEAMS);
+    const cards = [...state.players.flatMap((player) => player.draftHand), ...state.deck];
+    expect(cards).toHaveLength(98);
+    expect(cards.every((card) => card.i !== 41)).toBe(true);
+    expect(state.log[0]?.msg).toContain('2v2 组队赛');
+    expect(state.log[0]?.msg).toContain('盗窃妖精');
+
+    expect(() => seasons.setup(4, TEAM_OPTIONS, createRng('bad-teams'), {
+      teams: [{ id: 0, name: '甲', seats: [0, 1] }, { id: 1, name: '乙', seats: [0, 2] }],
+    })).toThrow(/多支队伍|座位/);
+    expect(() => seasons.setup(4, TEAM_OPTIONS, createRng('bad-teams-2'), {
+      teams: [{ id: 0, name: '甲', seats: [0, 1] }, { id: 1, name: '乙', seats: [2] }],
+    })).toThrow(/2 名玩家/);
+    expect(() => seasons.setup(2, TEAM_OPTIONS, createRng('bad-count'))).toThrow(/固定 4 名/);
+  });
+
+  it('没有显式分队时使用确定性的默认分队', () => {
+    const state = seasons.setup(4, TEAM_OPTIONS, createRng('team-default'));
+    expect(state.teams).toEqual([
+      { id: 0, name: '队伍 1', seats: [0, 1] },
+      { id: 1, name: '队伍 2', seats: [2, 3] },
+    ]);
+  });
+
+  it('个人赛不携带队伍，组队赛视图公开队伍', () => {
+    const solo = setup();
+    expect(solo.teams).toBeUndefined();
+    expect(seasons.view(solo, 0, true).teams).toBeNull();
+
+    const team = teamSetup();
+    expect(seasons.view(team, 0, true).teams).toEqual(TEAMS);
+    expect(seasons.view(team, null, true).teams).toEqual(TEAMS);
+  });
+
+  it('终局把同队分数相加，队伍总分高者胜', () => {
+    const ended = finishTeamGame(teamActionPhase('team-win'), [20, 10, 5, 0]);
+    expect(ended.phase).toBe('ended');
+    const result = ended.result!;
+    expect(result.teams).toBeDefined();
+    const red = result.teams!.find((team) => team.id === 0)!;
+    const blue = result.teams!.find((team) => team.id === 1)!;
+    expect(red.score).toBe(
+      result.players.filter((player) => player.seat <= 1).reduce((sum, player) => sum + player.score, 0),
+    );
+    expect(blue.score).toBe(
+      result.players.filter((player) => player.seat >= 2).reduce((sum, player) => sum + player.score, 0),
+    );
+    expect(red.score).toBeGreaterThan(blue.score);
+    expect(result.winnerTeam).toBe(0);
+    expect(result.draw).toBe(false);
+    expect(result.winner).toBeGreaterThanOrEqual(0);
+    expect(result.winner).toBeLessThanOrEqual(1);
+    expect(ended.log.some((entry) => entry.msg.includes('红队 队伍总分'))).toBe(true);
+    expect(ended.log.some((entry) => entry.msg.includes('终局：红队 获胜'))).toBe(true);
+    expect(seasons.rankings(ended)).toEqual([
+      { seat: 0, rank: 1, score: red.score },
+      { seat: 1, rank: 1, score: red.score },
+      { seat: 2, rank: 2, score: blue.score },
+      { seat: 3, rank: 2, score: blue.score },
+    ]);
+  });
+
+  it('队伍总分相同即平局（不按个人场上牌数破平）', () => {
+    const ended = finishTeamGame(teamActionPhase('team-draw'), [10, 10, 10, 10]);
+    const result = ended.result!;
+    expect(result.teams![0]!.score).toBe(result.teams![1]!.score);
+    expect(result.draw).toBe(true);
+    expect(result.winnerTeam).toBeNull();
+    expect(result.winner).toBeNull();
+    expect(ended.log.at(-1)?.msg).toContain('平局');
+  });
+
+  it('4 人 2v2 从轮抽自动打到 36 个月终局', () => {
+    let state = teamSetup('team-full');
+    while (state.phase === 'draft') {
+      for (let seat = 0; seat < 4; seat += 1) {
+        const card = state.players[seat]?.draftHand[0];
+        if (!card) throw new Error('轮抽手牌为空');
+        state = apply(state, seat, { type: 'draft-pick', cardUid: card.u });
+      }
+    }
+    state = toPlay(state);
+    let guard = 0;
+    while (state.phase !== 'ended' && guard < 20000) {
+      guard += 1;
+      if (state.pendingChoice) {
+        const pending = state.pendingChoice;
+        const seat = pending.choosingSeat;
+        if (pending.kind === 'multi_player_pick') {
+          // 可能是牺牲，也可能是「收回魔法物品」：逐个尝试自己的场牌。
+          let advanced: SeasonsState | null = null;
+          for (const card of state.players[seat]?.played ?? []) {
+            const res = seasons.reduce(state, seat, { type: 'resolve-choice', choice: { uid: card.u } }, ctx);
+            if (res.ok) { advanced = res.state; break; }
+          }
+          expect(advanced).not.toBeNull();
+          state = advanced!;
+        } else if (pending.kind === 'month_advance') {
+          state = apply(state, seat, {
+            type: 'resolve-choice',
+            choice: { direction: 'forward', steps: 1 },
+          });
+        } else if (pending.kind === 'card_pick') {
+          const purpose = pending.options.purpose;
+          const candidates = purpose === 'return'
+            ? (state.players[seat]?.played ?? []).map((card) => card.u)
+            : purpose === 'discard'
+              ? (state.players[seat]?.hand ?? []).map((card) => card.u)
+              : (state.pendingCards ?? []).map((card) => card.u);
+          let advanced: SeasonsState | null = null;
+          // 收回类选择只接受魔法物品；逐个尝试候选，避免自动对局依赖具体牌型。
+          for (const uid of candidates) {
+            const res = seasons.reduce(state, seat, { type: 'resolve-choice', choice: { uid } }, ctx);
+            if (res.ok) { advanced = res.state; break; }
+          }
+          expect(advanced).not.toBeNull();
+          state = advanced!;
+        } else if (pending.kind === 'branch') {
+          const branches = Array.isArray(pending.options.branches)
+            ? (pending.options.branches as { id: string }[])
+            : [];
+          state = apply(state, seat, { type: 'resolve-choice', choice: { id: branches[0]?.id ?? '' } });
+        } else if (pending.kind === 'energy_swap') {
+          const total = typeof pending.options.total === 'number' ? pending.options.total : 0;
+          const current = pending.options.current as Partial<Record<Element, number>>;
+          const incoming = pending.options.incoming as Partial<Record<Element, number>>;
+          const kept = { water: 0, air: 0, fire: 0, earth: 0 };
+          let remaining = total;
+          for (const element of ELEMENTS) {
+            kept[element] = Math.min(remaining, (current[element] ?? 0) + (incoming[element] ?? 0));
+            remaining -= kept[element];
+          }
+          state = apply(state, seat, { type: 'resolve-choice', choice: kept });
+        } else if (pending.kind === 'card_list') {
+          const uid = state.pendingCards?.[0]?.u;
+          expect(uid).toBeDefined();
+          state = apply(state, seat, { type: 'resolve-choice', choice: [uid!] });
+        } else {
+          const amount = typeof pending.options.amount === 'number' ? pending.options.amount : 0;
+          state = apply(state, seat, { type: 'resolve-choice', choice: { water: amount } });
+        }
+        continue;
+      }
+      if (state.turnOwner === null) {
+        const seat = state.currentPicker!;
+        const dieIndex = state.season?.dice.findIndex((die) => die.pickedBy === null) ?? -1;
+        expect(dieIndex).toBeGreaterThanOrEqual(0);
+        state = apply(state, seat, { type: 'draft-dice', dieIndex });
+        continue;
+      }
+      const seat = state.turnOwner;
+      let summoned = false;
+      for (const card of state.players[seat]?.hand ?? []) {
+        if (!BASE_CARD_BY_ID.has(card.i)) continue;
+        const res = seasons.reduce(state, seat, { type: 'summon', cardUid: card.u }, ctx);
+        if (res.ok) {
+          state = res.state;
+          summoned = true;
+          break;
+        }
+      }
+      if (!summoned) state = apply(state, seat, { type: 'end-turn' });
+    }
+
+    expect(guard).toBeLessThan(20000);
+    expect(state.phase).toBe('ended');
+    expect(state.result?.teams).toHaveLength(2);
+    expect(state.result!.teams!.find((team) => team.id === 0)!.score).toBe(
+      state.result!.players.filter((player) => player.seat <= 1)
+        .reduce((sum, player) => sum + player.score, 0),
+    );
+    expect(state.result!.teams!.find((team) => team.id === 1)!.score).toBe(
+      state.result!.players.filter((player) => player.seat >= 2)
+        .reduce((sum, player) => sum + player.score, 0),
+    );
+  });
+
+  it('一队全员认输时立即终局，存活队获胜并输出完整队分', () => {
+    const state = teamActionPhase('team-resign');
+    const prepared: SeasonsState = {
+      ...state,
+      turnOwner: 3,
+      players: state.players.map((player, seat) => ({
+        ...player,
+        crystals: [20, 10, 5, 0][seat]!,
+      })),
+    };
+    const first = apply(prepared, 0, { type: 'resign' });
+    expect(first.phase).toBe('play');
+    expect(first.resignedSeats).toEqual([0]);
+
+    const ended = apply(first, 1, { type: 'resign' });
+    expect(ended.phase).toBe('ended');
+    const result = ended.result!;
+    expect(result.teams).toBeDefined();
+    expect(result.winnerTeam).toBe(1);
+    expect(result.draw).toBe(false);
+    expect(result.winner).toBeGreaterThanOrEqual(2);
+    expect(result.winner).toBeLessThanOrEqual(3);
+    const redTeam = result.teams!.find((team) => team.id === 0)!;
+    const blueTeam = result.teams!.find((team) => team.id === 1)!;
+    expect(redTeam.score).toBeGreaterThan(blueTeam.score);
+    expect(blueTeam.rank).toBe(1);
+    expect(ended.log.at(-1)?.msg).toContain('蓝队 获胜（其余队伍认输）');
+    expect(seasons.rankings(ended).map((entry) => entry.rank)).toEqual([2, 2, 1, 1]);
+  });
+});

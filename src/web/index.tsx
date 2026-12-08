@@ -29,7 +29,16 @@ export const plugin: GameUiPlugin<SeasonsGameView> = {
   headline(view, mySeat) {
     const game = view.game;
     if (view.status === 'finished' || game.phase === 'ended') {
-      const winner = game.result?.winner ?? view.winner;
+      const result = game.result;
+      // 组队赛按队伍判胜负：同队成员共享结果。
+      if (result?.teams?.length) {
+        if (result.draw || result.winnerTeam === null) return '平局';
+        const winningTeam = game.teams?.find((team) => team.id === result.winnerTeam);
+        if (mySeat === null) return `${winningTeam?.name ?? '获胜队伍'} 获胜`;
+        const myTeam = game.teams?.find((team) => team.seats.includes(mySeat));
+        return myTeam && myTeam.id === result.winnerTeam ? '你赢了' : '这局输了';
+      }
+      const winner = result?.winner ?? view.winner;
       if (winner === null || winner === undefined) return '对局结束';
       if (mySeat === null) {
         const name = view.players.find((player) => player.seat === winner)?.name ?? '对手';

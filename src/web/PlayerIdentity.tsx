@@ -16,6 +16,7 @@ export function PlayerIdentity({
   onBadge,
   crystalBadgeLocked = false,
   finalScore,
+  teamLabel,
   isFirst,
   seat,
 }: {
@@ -29,6 +30,8 @@ export function PlayerIdentity({
   /** 本局「禁用晶化特权叠加」且本人本行动轮已用过徽章 2。 */
   crystalBadgeLocked?: boolean;
   finalScore?: SeasonsPlayerScore;
+  /** 组队赛的队伍名；个人赛为空。 */
+  teamLabel?: string | null;
   isFirst: boolean;
   seat: number;
 }) {
@@ -59,7 +62,7 @@ export function PlayerIdentity({
       <span className="ss-avatar" aria-hidden>{name.slice(0, 1)}</span>
       <span className="ss-seat-no" title={`座位 ${seat + 1}`} aria-label={`座位 ${seat + 1}`}>{seat + 1}</span>
       <b className="ss-identity-name" title={`座位 ${seat + 1} · ${name}`}>
-          {name}
+          {name}{teamLabel && <span className="ss-team-label">{teamLabel}</span>}
       </b>
       <span className="ss-identity-dice" aria-label={`${name} 已选择的季节骰`}>
         {selectedDice.map((die) => {

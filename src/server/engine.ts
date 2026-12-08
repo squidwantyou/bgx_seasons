@@ -1,4 +1,4 @@
-import type { GameEvent, RandomSource } from '@bgx/protocol';
+import type { GameEvent, RandomSource, TeamInfo } from '@bgx/protocol';
 import {
   ELEMENTS,
   type CardRef,
@@ -17,6 +17,8 @@ import {
   type SeasonsPlayerView,
   type SeasonsResultView,
   type SeasonsSeasonView,
+  type SeasonsTeamScore,
+  type SeasonsTeamView,
 } from '@bgx/seasons/protocol/seasons';
 import type { GameEngine, ReduceResult } from '@bgx/game-kit/server';
 import { SEASONS_CARDS } from './cards/base.js';
@@ -225,6 +227,8 @@ export interface SeasonsState {
   resignedSeat: number | null;
   /** 多人局中依次认输的座位（顺序即认输先后），供名次与回合跳过使用。 */
   resignedSeats?: number[];
+  /** 2v2 组队赛的分队；个人赛为 undefined（兼容旧存档）。 */
+  teams?: TeamInfo[];
   log: SeasonsLogEntry[];
   /** Per-player number of months moved by effects during the current round. */
   monthStepsThisRound?: number[];
@@ -943,18 +947,71 @@ function buildDeck(entries: readonly PoolEntry[], playerCount: number): CardRef[
   return deck;
 }
 
+/** 2v2 组队赛固定移除的卡牌：盗窃妖精（id 41）。 */
+export const TEAM_BANNED_CARD_ID = 41;
+
+function cleanTeamName(name: unknown, index: number): string {
+  const cleaned = typeof name === 'string'
+    ? name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16)
+    : '';
+  return cleaned || `队伍 ${index + 1}`;
+}
+
+/**
+ * 规整 2v2 分队：恰好两队、每队两人、覆盖全部四个座位。
+ * 框架会先校验并清洗一次；引擎仍独立校验，保证直接调用引擎时状态可信。
+ */
+function normalizeTeams(teams: readonly TeamInfo[] | undefined, playerCount: number): TeamInfo[] {
+  if (!teams) {
+    // 直接调用引擎（脚本/测试）时给一个确定性的默认分队。
+    return [
+      { id: 0, name: '队伍 1', seats: [0, 1] },
+      { id: 1, name: '队伍 2', seats: [2, 3] },
+    ];
+  }
+  if (teams.length !== 2) throw new Error('2v2 组队赛需要恰好 2 支队伍');
+  const used = new Set<number>();
+  return teams.map((team, index) => {
+    const seats = [...team.seats].sort((a, b) => a - b);
+    if (seats.length !== 2) throw new Error(`队伍 ${index + 1} 需要恰好 2 名玩家`);
+    for (const seat of seats) {
+      if (!Number.isInteger(seat) || seat < 0 || seat >= playerCount) {
+        throw new Error(`队伍 ${index + 1} 的座位 ${seat} 不合法`);
+      }
+      if (used.has(seat)) throw new Error(`座位 ${seat} 被分到了多支队伍`);
+      used.add(seat);
+    }
+    return { id: index, name: cleanTeamName(team.name, index), seats };
+  });
+}
+
 function setup(
   playerCount: number,
   options: SeasonsOptions,
   rng: RandomSource,
+  ctx?: { teams?: TeamInfo[] },
 ): SeasonsState {
   if (playerCount < 2) throw new Error('四季物语至少需要 2 名玩家');
   if (playerCount > 4) throw new Error('四季物语最多支持 4 名玩家');
 
+  const teamMode = options.mode === 'team';
+  if (teamMode && playerCount !== 4) throw new Error('2v2 组队赛固定 4 名玩家');
+  const teams = teamMode ? normalizeTeams(ctx?.teams, playerCount) : null;
+
   const seed = rng.int(0x7fffffff);
   let cursor = 0;
 
-  const entries = poolEntries(options);
+  let entries = poolEntries(options);
+  if (teamMode) {
+    entries = entries.filter((entry) => entry.def.id !== TEAM_BANNED_CARD_ID);
+    const copies = entries.reduce((sum, entry) => sum + entry.copies, 0);
+    const needed = playerCount * DRAFT_ROUNDS;
+    if (copies < needed) {
+      throw new Error(
+        `2v2 组队赛移除了「盗窃妖精」，卡池只剩 ${copies} 张牌，至少需要 ${needed} 张才能发牌`,
+      );
+    }
+  }
   assertCardPool(entries.map((entry) => entry.def));
   const deck = buildDeck(entries, playerCount);
   cursor = shuffleWithSeed(deck, seed, cursor);
@@ -996,7 +1053,14 @@ function setup(
     result: null,
     resignedSeat: null,
     resignedSeats: [],
-    log: [{ t: 'draft', msg: '轮抽开始：每人 9 张牌', seq: 1 }],
+    ...(teams ? { teams } : {}),
+    log: [{
+      t: 'draft',
+      msg: teams
+        ? `轮抽开始：每人 9 张牌（2v2 组队赛：${teams.map((team) => team.name).join(' vs ')}；牌库已移除「盗窃妖精」）`
+        : '轮抽开始：每人 9 张牌',
+      seq: 1,
+    }],
   };
 }
 
@@ -4831,8 +4895,67 @@ function scoreEffectCrystals(player: SeasonsPlayerState, players: readonly Seaso
   return extra;
 }
 
+/** 视图中公开的分队信息；个人赛返回 null。 */
+function teamViewsOf(state: SeasonsState): SeasonsTeamView[] | null {
+  return state.teams?.map((team) => ({ id: team.id, name: team.name, seats: [...team.seats] })) ?? null;
+}
+
+/**
+ * 组队赛计分：同队成员的每项得分相加，队伍总分决定名次。
+ * 个人赛的平局规则（同分比场上牌数）不适用于队伍，队伍同分即平局。
+ */
+function teamScoresOf(
+  state: SeasonsState,
+  players: readonly SeasonsPlayerScore[],
+  forcedWinnerTeam?: number,
+): SeasonsTeamScore[] {
+  const bySeat = new Map(players.map((player) => [player.seat, player]));
+  const teams = (state.teams ?? []).map((team) => {
+    const members = team.seats
+      .map((seat) => bySeat.get(seat))
+      .filter((member): member is SeasonsPlayerScore => member !== undefined);
+    const sum = (field: keyof Pick<SeasonsPlayerScore,
+      'crystals' | 'cardPoints' | 'effectPoints' | 'handPenalty' | 'badgePenalty' | 'cardsInPlay' | 'score'>) =>
+      members.reduce((total, member) => total + member[field], 0);
+    return {
+      id: team.id,
+      name: team.name,
+      seats: [...team.seats],
+      crystals: sum('crystals'),
+      cardPoints: sum('cardPoints'),
+      effectPoints: sum('effectPoints'),
+      handPenalty: sum('handPenalty'),
+      badgePenalty: sum('badgePenalty'),
+      cardsInPlay: sum('cardsInPlay'),
+      score: sum('score'),
+      rank: 0,
+    };
+  });
+  if (forcedWinnerTeam !== undefined) {
+    // 只剩一支队伍未认输时，即使总分落后也由该队获胜（比赛因对手退出而结束）。
+    teams.sort((a, b) => (a.id === forcedWinnerTeam ? -1 : b.id === forcedWinnerTeam ? 1 : 0) ||
+      b.score - a.score || a.id - b.id);
+    return teams.map((team, index) => ({ ...team, rank: index === 0 ? 1 : index + 1 }));
+  }
+  teams.sort((a, b) => b.score - a.score || a.id - b.id);
+  return teams.map((team) => ({
+    ...team,
+    rank: 1 + teams.filter((other) => other.score > team.score).length,
+  }));
+}
+
+/** 组队赛的「获胜座位」：胜队中个人分最高者；同分按座位号，供旧客户端与事件使用。 */
+function teamRepresentativeSeat(team: SeasonsTeamScore, players: readonly SeasonsPlayerScore[]): number | null {
+  const members = team.seats
+    .map((seat) => players.find((player) => player.seat === seat))
+    .filter((member): member is SeasonsPlayerScore => member !== undefined);
+  members.sort((a, b) => Number(!!a.resigned) - Number(!!b.resigned) ||
+    b.score - a.score || a.seat - b.seat);
+  return members[0]?.seat ?? team.seats[0] ?? null;
+}
+
 /** 终局计分（水晶 + 卡面分 + 特殊计分 - 手牌与徽章惩罚）。 */
-function finishGame(state: SeasonsState): SeasonsState {
+function finishGame(state: SeasonsState, forcedWinnerTeam?: number): SeasonsState {
   let log = state.log;
   for (const player of state.players) {
     for (const card of player.played) {
@@ -4874,25 +4997,55 @@ function finishGame(state: SeasonsState): SeasonsState {
     b.score - a.score || b.cardsInPlay - a.cardsInPlay);
   const best = players[0];
   const second = players[1];
-  const draw = !!best && !best.resigned && !!second && !second.resigned &&
-    best.score === second.score && best.cardsInPlay === second.cardsInPlay;
-  const winner = draw ? null : (best?.seat ?? null);
-  const tieBreak = !draw && !!best && !!second && best.score === second.score;
+  const teamMode = (state.teams?.length ?? 0) > 0;
+  let draw: boolean;
+  let winner: number | null;
+  let winnerTeam: number | null | undefined;
+  let teamScores: SeasonsTeamScore[] | undefined;
+  let finalMessage: string;
+
+  if (teamMode) {
+    teamScores = teamScoresOf(state, players, forcedWinnerTeam);
+    const top = teamScores[0]!;
+    const runnerUp = teamScores[1];
+    draw = forcedWinnerTeam === undefined && !!runnerUp && top.score === runnerUp.score;
+    winnerTeam = forcedWinnerTeam ?? (draw ? null : top.id);
+    const winningTeam = teamScores.find((team) => team.id === winnerTeam);
+    winner = winningTeam ? teamRepresentativeSeat(winningTeam, players) : null;
+    for (const team of teamScores) {
+      log = pushLog(log, 'score',
+        `${team.name} 队伍总分 ${team.score}（${team.crystals} 水晶 + ${team.cardPoints} 牌面 + ${team.effectPoints} 终局效果 - ${team.handPenalty} 手牌 - ${team.badgePenalty} 徽章）`);
+    }
+    if (draw) {
+      finalMessage = `终局：平局（双方 ${top.score} 分）`;
+    } else if (winningTeam) {
+      finalMessage = forcedWinnerTeam !== undefined
+        ? `终局：${winningTeam.name} 获胜（其余队伍认输）`
+        : `终局：${winningTeam.name} 获胜（${winningTeam.score} 比 ${runnerUp?.score ?? 0}）`;
+    } else {
+      finalMessage = '终局：平局';
+    }
+  } else {
+    draw = !!best && !best.resigned && !!second && !second.resigned &&
+      best.score === second.score && best.cardsInPlay === second.cardsInPlay;
+    winner = draw ? null : (best?.seat ?? null);
+    const tieBreak = !draw && !!best && !!second && best.score === second.score;
+    finalMessage = draw
+      ? '终局：平局'
+      : `终局：${winner === null ? '?' : seatName(winner)} 获胜（${best?.score ?? 0} 分${
+          tieBreak ? `，同分按场上牌数 ${best?.cardsInPlay ?? 0} 比 ${second?.cardsInPlay ?? 0} 判胜` : ''
+        }）`;
+  }
+
   return {
     ...state,
     phase: 'ended',
     discard: [...state.discard, ...(state.otusPool ?? [])],
     otusPool: [],
-    result: { players, winner, draw },
-    log: pushLog(
-      log,
-      'score',
-      draw
-        ? '终局：平局'
-        : `终局：${winner === null ? '?' : seatName(winner)} 获胜（${best?.score ?? 0} 分${
-            tieBreak ? `，同分按场上牌数 ${best?.cardsInPlay ?? 0} 比 ${second?.cardsInPlay ?? 0} 判胜` : ''
-          }）`,
-    ),
+    result: teamScores
+      ? { players, winner, draw, teams: teamScores, winnerTeam }
+      : { players, winner, draw },
+    log: pushLog(log, 'score', finalMessage),
   };
 }
 
@@ -5466,6 +5619,24 @@ function resign(state: SeasonsState, seat: number): ReduceResult<SeasonsState> {
       : [...next.pickedThisSeason, seat],
     log: pushLog(next.log, 'score', `${seatName(seat)} 认输`),
   };
+
+  // 组队赛：只要还有两支队伍在场就继续；一支队伍全员认输时立即终局。
+  if (next.teams?.length) {
+    const activeTeams = next.teams.filter((team) =>
+      team.seats.some((activeSeat) => !isSeatResigned(next, activeSeat)));
+    if (activeTeams.length <= 1) {
+      const ended = finishGame({
+        ...next,
+        pendingChoice: null,
+        pendingQueue: [],
+        pendingCards: null,
+      }, activeTeams[0]?.id);
+      const winnerSeat = ended.result?.winner ?? null;
+      const events: GameEvent[] = [{ type: 'resign', seat }];
+      if (winnerSeat !== null) events.push({ type: 'game_over', winner: winnerSeat });
+      return { ok: true, state: ended, events };
+    }
+  }
 
   const remaining = activeSeatsOf(next);
   if (remaining.length <= 1) {
@@ -7065,6 +7236,9 @@ export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, S
     },
   },
   setup,
+  teamSizes(options) {
+    return options.mode === 'team' ? [2, 2] : null;
+  },
   reduce(state, seat, action, ctx) {
     return reduceWithUndo(state, seat, action, () => {
       let result = reduceAction(state, seat, action, ctx);
@@ -7135,6 +7309,7 @@ export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, S
       dice: dieViews(state, season),
       playerCount: state.players.length,
       resignedSeats: [...(state.resignedSeats ?? [])],
+      teams: teamViewsOf(state),
       players: state.players.map((player) => playerView(state, player, viewerSeat)),
       deckCount: state.deck.length,
       discardCount: state.discard.length,
@@ -7208,6 +7383,21 @@ export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, S
   rankings(state) {
     if (state.phase !== 'ended') return [];
     const winner = state.result?.winner ?? null;
+    // 组队赛按队伍名次：同队成员并列同一个 rank，score 为队伍总分。
+    if (state.teams?.length && state.result?.teams?.length) {
+      const teamBySeat = new Map<number, SeasonsTeamScore>();
+      for (const team of state.result.teams) {
+        for (const seat of team.seats) teamBySeat.set(seat, team);
+      }
+      return state.players.map((player) => {
+        const team = teamBySeat.get(player.seat);
+        return {
+          seat: player.seat,
+          rank: team?.rank ?? state.players.length,
+          score: team?.score,
+        };
+      });
+    }
     const ranked = state.result?.players ?? [];
     // 有完整计分表时按总分降序，同分先比场上能力卡数量（官方平局规则），仍相同才并列。
     if (ranked.length > 0) {

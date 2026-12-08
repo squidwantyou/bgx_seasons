@@ -70,6 +70,30 @@
 .ss-final-dialog h2 { margin: 0; font-size: 19px; }
 .ss-final-dialog header p { margin: 5px 0 0; font-size: 13px; }
 .ss-final-dialog header button { display: grid; place-items: center; flex: 0 0 30px; height: 30px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.ss-score-team th { text-align: right; font-size: 12px; color: #5b430c; }
+.ss-score-team td { font-weight: 700; }
+
+.ss-final-teams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.ss-final-team {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #bdc6b8;
+  border-radius: 10px;
+  background: #f3f5ef;
+  font-size: 13px;
+}
+.ss-final-team.ss-final-team-first {
+  border-color: #8d7420;
+  background: #f6efd4;
+}
+.ss-final-team-score { font-size: 16px; font-variant-numeric: tabular-nums; }
 .ss-final-scroll { overflow-x: auto; }
 .ss-final-table { width: 100%; min-width: 750px; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
 .ss-final-table th, .ss-final-table td { padding: 14px 10px; border: 1px solid #bdc6b8; text-align: center; }

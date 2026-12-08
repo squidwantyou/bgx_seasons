@@ -80,8 +80,8 @@
 - 构建：宿主根目录 `pnpm -r build`（顺序 protocol → game-kit → seasons → server → web）。
 - 部署：`boardgamex/scripts/deploy-local.sh`；健康检查 `http://127.0.0.1:8787/healthz`；
   站点 `thinktwice.top/bgx`。
-- 规则版本 `seasons-90-v2`；卡池 94 张；Replica id 222 不入轮抽；支持 2–4 人。
-- 认输：2 人局随时；3–4 人局仅行动阶段且无待处理选择。
+- 规则版本 `seasons-90-v2`；卡池 94 张；Replica id 222 不入轮抽；支持 2–4 人个人赛与 4 人 2v2 组队赛。
+- 认输：2 人局随时；3–4 人局仅行动阶段且无待处理选择；组队赛一队全员认输即终局。
 - 测试：`pnpm test` 当前 1466 个；`pnpm build`、`pnpm typecheck`、`cards:verify`。
 - 文档真源：反馈原文/台账在本仓库 `main`；规则书 `docs/seasons_bga_rules_spec.md`；
   卡表工作簿 `docs/reference/四季中英文对照牌表 带效果(第六次修订).xlsx`。
