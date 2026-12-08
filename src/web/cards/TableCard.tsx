@@ -8,10 +8,25 @@ const Inspection = createContext<Inspect>(() => {});
 export function CardInspection({ inspect, children }: { inspect: Inspect; children: ReactNode }) {
   return <Inspection.Provider value={inspect}>{children}</Inspection.Provider>;
 }
+
+/** 标记来源：badge 显示来源牌主人的座位号，title 供悬停/读屏区分同名来源（反馈 #138）。 */
+export interface MarkerSource {
+  badge: number;
+  title: string;
+  /** 来源牌本身被封印时，标记还在但效果暂不生效。 */
+  sealed?: boolean;
+}
+const MarkerSources = createContext<ReadonlyMap<number, MarkerSource>>(new Map());
+export function CardMarkerSources({ sources, children }: {
+  sources: ReadonlyMap<number, MarkerSource>; children: ReactNode;
+}) {
+  return <MarkerSources.Provider value={sources}>{children}</MarkerSources.Provider>;
+}
 export function TableCard({ card, onClick, selected = false, disabled = false, label }: {
   card: SeasonsCardView; onClick?: () => void; selected?: boolean; disabled?: boolean; label?: string;
 }) {
   const inspect = useContext(Inspection);
+  const markerSources = useContext(MarkerSources);
   const ref = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const suppress = useRef(false);
@@ -30,10 +45,23 @@ export function TableCard({ card, onClick, selected = false, disabled = false, l
   // 卡上储元素用尽后 card.stored 仍是全 0 的对象；空对象会留下 .ss-card-reserve
   // 的深色底板（反馈 #106），所以按实际数量判断，而不是按对象是否存在。
   const storedEntries = Object.entries(card.stored ?? {}).filter(([, count]) => (count ?? 0) > 0);
+  // 新视图逐枚下发来源 uid；老存档只有数量/生效来源，回退到同款无来源图标。
+  const lockSources = card.lockSources ?? (card.lockedBy ? [card.lockedBy] : []);
+  const ravenSources = card.ravenSources ?? Array.from({ length: card.ravenTokens ?? 0 }, () => 0);
+  const markerLabel = (kind: 'lock' | 'raven', uid: number) => {
+    const what = kind === 'lock' ? '钢锁' : '乌鸦复制';
+    const source = uid ? markerSources.get(uid) : undefined;
+    if (!source) return `${what}标记`;
+    return `${what}：${source.title}${source.sealed ? '（来源已封印，暂不生效）' : ''}`;
+  };
+  const markerText = [
+    ...lockSources.map((uid) => markerLabel('lock', uid)),
+    ...ravenSources.map((uid) => markerLabel('raven', uid)),
+  ].join('；');
   return <span className={`ss-card-wrap${selected ? ' ss-card-selected' : ''}${card.used ? ' ss-card-is-used' : ''}`}>
     <button ref={ref} type="button" className="ss-card" aria-disabled={disabled || !onClick || !!unavailable}
-      title={unavailable}
-      aria-label={`${name}${card.used ? '，本回合已激活' : ''}`} aria-pressed={selected}
+      title={[markerText, unavailable].filter(Boolean).join('；') || undefined}
+      aria-label={`${name}${card.used ? '，本回合已激活' : ''}${markerText ? `，${markerText}` : ''}`} aria-pressed={selected}
       onContextMenu={(event) => { event.preventDefault(); clear(); open(event.clientX, event.clientY); }}
       onKeyDown={(event) => {
         if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
@@ -60,10 +88,21 @@ export function TableCard({ card, onClick, selected = false, disabled = false, l
       {card.used && <span className="ss-card-used">已激活</span>}
       {card.trapArmed && <img className="ss-card-trap" src={markerArt('user-trap')}
         alt="陷阱标记" title="陷阱标记" draggable={false} />}
-      {(card.lockedBy || !!card.ravenTokens) && <span className="ss-card-tokens">
-        {card.lockedBy && <img src={markerArt('user-deadbolt')} alt="钢锁标记" title="钢锁标记" />}
-        {Array.from({ length: card.ravenTokens ?? 0 }, (_, index) =>
-          <img key={index} src={markerArt('user-raven-copy')} alt="乌鸦复制标记" title="乌鸦复制标记" />)}
+      {(lockSources.length > 0 || ravenSources.length > 0) && <span className="ss-card-tokens">
+        {lockSources.map((uid, index) => {
+          const source = markerSources.get(uid);
+          return <span className={`ss-card-marker${source?.sealed ? ' ss-card-marker-sealed' : ''}`} key={`lock-${uid}-${index}`}>
+            <img src={markerArt('user-deadbolt')} alt="钢锁标记" title={markerLabel('lock', uid)} />
+            {source && <b className="ss-card-marker-seat" aria-hidden>{source.badge}</b>}
+          </span>;
+        })}
+        {ravenSources.map((uid, index) => {
+          const source = markerSources.get(uid);
+          return <span className={`ss-card-marker${source?.sealed ? ' ss-card-marker-sealed' : ''}`} key={`raven-${uid}-${index}`}>
+            <img src={markerArt('user-raven-copy')} alt="乌鸦复制标记" title={markerLabel('raven', uid)} />
+            {source && <b className="ss-card-marker-seat" aria-hidden>{source.badge}</b>}
+          </span>;
+        })}
       </span>}
       {!!card.jewelElements?.length && <span className="ss-card-jewels" aria-label="珠宝已封存元素">
         {card.jewelElements.map((element, index) => <img key={index} src={elementArt(element)}

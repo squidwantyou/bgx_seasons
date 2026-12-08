@@ -1464,6 +1464,9 @@ describe('extension continuations and source boundaries', () => {
     state.players[0]!.played = state.players[0]!.played.filter((card) => card.u !== ref(87).u);
     state = act(state, { type: 'use-badge', badgeType: 3 });
     expect(state.players[1]!.cardMarks?.[9016]?.lockSources).toEqual([8187]);
+    const lockedView = seasons.view(state, 1).players[1]!.played.find((card) => card.u === 9016);
+    expect(lockedView?.lockSources).toEqual([8187]);
+    expect(lockedView?.lockedBy).toBe(8187);
     state.turnOwner = 1;
     expect(seasons.reduce(state, 1, { type: 'activate', cardUid: 9016 }, ctx).ok).toBe(false);
     state.players[0]!.played = [];
@@ -1488,6 +1491,29 @@ describe('extension continuations and source boundaries', () => {
     state = act(state, { type: 'use-badge', badgeType: 3 });
     expect(state.players[1]!.maxEnergy).toBe(10);
     expect(state.players[1]!.played[0]!.i).toBe(18);
+  });
+  it('a sealed Raven does not sacrifice itself when its copied item leaves play (#139)', () => {
+    let state = ready([ref(87), ref(18, 8018)]);
+    state.players[1]!.played = [ref(18, 9068)];
+    state.players[1]!.cardMarks = { 9068: {
+      ravenOriginalId: 68, ravenTarget: 8018, lockSource: ref(87).u, lockSources: [ref(87).u],
+    } };
+    const raven = seasons.view(state, 1).players[1]!.played.find((card) => card.u === 9068);
+    expect(raven?.printedId).toBe(68);
+    expect(raven?.lockedBy).toBe(ref(87).u);
+    expect(raven?.lockSources).toEqual([ref(87).u]);
+    const item = seasons.view(state, 0).players[0]!.played.find((card) => card.u === 8018);
+    expect(item?.ravenTokens).toBe(1);
+    expect(item?.ravenSources).toEqual([9068]);
+    state.players[0]!.played = state.players[0]!.played.filter((card) => card.u !== 8018);
+    state = act(state, { type: 'use-badge', badgeType: 3 });
+    expect(state.players[1]!.played.some((card) => card.u === 9068)).toBe(true);
+    expect(state.players[1]!.cardMarks?.[9068]?.ravenTargetLost).toBe(true);
+    // 解封后目标已离场：不应补触发牺牲。
+    state.players[0]!.played = state.players[0]!.played.filter((card) => card.u !== ref(87).u);
+    state = act(state, { type: 'use-badge', badgeType: 3 });
+    expect(state.players[1]!.played.some((card) => card.u === 9068)).toBe(true);
+    expect(seasons.view(state, 1).players[1]!.played.find((card) => card.u === 9068)?.lockedBy).toBeUndefined();
   });
   it('sealing Tangleweed suspends its deadbolt and removing the new source restores it', () => {
     let state = ready([ref(16)], [ref(87)]);

@@ -21,7 +21,7 @@ import type { GamePanelProps } from '@bgx/game-kit/web';
 import { cardArt, dieArt, elementArt, tableArt } from './art';
 import { CARD_COPY } from './card-copy';
 import { ChoiceModal } from './ChoiceModal';
-import { TableCard, CardInspection } from './cards/TableCard';
+import { TableCard, CardInspection, CardMarkerSources, type MarkerSource } from './cards/TableCard';
 import { InspectionDetail } from './cards/InspectionDetail';
 import { ReserveBank, payableSources, sourceKey } from './ReserveBank';
 import { PlayerIdentity } from './PlayerIdentity';
@@ -147,6 +147,25 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
   GamePanelProps<SeasonsGameView> & { replaying: boolean; replayControls: ReactNode }) {
   const game = view.game;
   const me = mySeat === null ? null : game.players.find((player) => player.seat === mySeat) ?? null;
+  // 场上的魔藤/乌鸦按来源牌编号，标记上显示来源牌主人的座位号（反馈 #138）。
+  const markerSources = (() => {
+    const sources = new Map<number, MarkerSource>();
+    const counters = new Map<number, number>();
+    for (const player of game.players) {
+      for (const card of player.played) {
+        const printed = card.printedId ?? card.i;
+        if (printed !== 68 && printed !== 87) continue;
+        const badge = (counters.get(printed) ?? 0) + 1;
+        counters.set(printed, badge);
+        sources.set(card.u, {
+          badge: player.seat + 1,
+          title: `座位${player.seat + 1}·${playerName(view, player.seat)}「${cardName(printed)}」${badge > 1 ? ` #${badge}` : ''}`,
+          sealed: Boolean(card.lockedBy),
+        });
+      }
+    }
+    return sources;
+  })();
   const [hovered, setHovered] = useState<SeasonsCardView | null>(null);
   const [hoverPos, setHoverPos] = useState({ x: 0, y: 0 });
   const [detailOpen, setDetailOpen] = useState(false);
@@ -786,6 +805,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
           </fieldset>);
   return (
     <CardInspection inspect={(id, anchor) => inspect({ i: id, u: -id }, anchor.x, anchor.y)}>
+    <CardMarkerSources sources={markerSources}>
     <div
       className="ss-shell"
       style={{
@@ -1181,6 +1201,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
         </div>
       )}
     </div>
+    </CardMarkerSources>
     </CardInspection>
   );
 }

@@ -5241,3 +5241,25 @@ describe('seasons 2v2 组队赛', () => {
     expect(seasons.rankings(ended).map((entry) => entry.rank)).toEqual([2, 2, 1, 1]);
   });
 });
+
+describe('反馈 #143 储备上限', () => {
+  it('诅咒之魂进场获得的元素让储备超限时要求弃置', () => {
+    const ready = summonReady();
+    const base = {
+      ...ready,
+      players: ready.players.map((player, seat) => seat === 0 ? {
+        ...player, maxEnergy: 7, energies: { water: 4, air: 1, fire: 1, earth: 1 },
+        hand: [{ i: 50, u: 9107 }, ...player.hand],
+        played: [{ i: 30, u: 8001 }], cardMarks: {},
+      } : player),
+    };
+    let next = apply(base, 0, { type: 'summon', cardUid: 9107 });
+    expect(next.pendingChoice?.key).toBe('on_summon_energy');
+    next = apply(next, 0, { type: 'resolve-choice', choice: { water: 1, air: 0, fire: 0, earth: 0 } });
+    // 瓶子 +1 补到 7，随后「诅咒之魂」进场再 +1 到 8：必须立即要求弃掉溢出的 1 个。
+    expect(next.players[0]?.energies).toEqual({ water: 5, air: 1, fire: 1, earth: 1 });
+    expect(next.players[0]?.maxEnergy).toBe(7);
+    expect(next.pendingChoice?.key).toBe('energy_discard');
+    expect(next.pendingChoice?.options.amount).toBe(1);
+  });
+});

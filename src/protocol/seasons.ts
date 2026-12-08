@@ -446,10 +446,14 @@ export interface SeasonsCardView extends CardRef {
   jewelElements?: Element[];
   /** Number of Raven tokens placed on this source magic item. */
   ravenTokens?: number;
+  /** Instance UIDs of the Ravens copying this card (feedback #138). */
+  ravenSources?: number[];
   /** Urmian's Trap token is present, including while its response is pending. */
   trapArmed?: boolean;
-  /** Source UID of an Argosian Tangleweed lock. */
+  /** Source UID of the currently effective Argosian Tangleweed lock. */
   lockedBy?: number;
+  /** Every Tangleweed lock on this card, including currently sealed sources (feedback #138). */
+  lockSources?: number[];
 }
 
 /** A public Otus pool opened by one Sage card instance (feedback #136). */

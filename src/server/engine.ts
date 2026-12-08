@@ -585,6 +585,10 @@ function finish(
   next = normalizeReserve(prev, next);
   next = skipEmptyCardChoice(next);
   next = reconcileArgosianLocks(prev, next);
+  // 进场/结算效果在 promoteQueued 里才真正执行（例如「诅咒之魂」+1 元素），
+  // 之后再查一次溢出，避免储备区突破上限却没有弃置提示（反馈 #143）。
+  next = promoteQueued(next);
+  next = normalizeReserve(prev, next);
   return { ...res, state: promoteQueued(next) };
 }
 
@@ -674,8 +678,10 @@ function cardView(ref: CardRef, extra?: Partial<SeasonsCardView>): SeasonsCardVi
   if (extra?.jewels) view.jewels = extra.jewels;
   if (extra?.jewelElements) view.jewelElements = extra.jewelElements;
   if (extra?.ravenTokens) view.ravenTokens = extra.ravenTokens;
+  if (extra?.ravenSources?.length) view.ravenSources = extra.ravenSources;
   if (extra?.trapArmed) view.trapArmed = true;
   if (extra?.lockedBy) view.lockedBy = extra.lockedBy;
+  if (extra?.lockSources?.length) view.lockSources = extra.lockSources;
   if (extra?.copyOf) view.copyOf = extra.copyOf;
   if (extra?.printedId) view.printedId = extra.printedId;
   if (extra?.copySourceUid) view.copySourceUid = extra.copySourceUid;
@@ -810,8 +816,13 @@ function playerView(
         }),
         ravenTokens: state.players.flatMap((owner) => Object.values(owner.cardMarks ?? {}))
           .filter((item) => item.ravenTarget === card.u).length,
+        ravenSources: state.players.flatMap((owner) => Object.entries(owner.cardMarks ?? {})
+          .filter(([uid, item]) => item.ravenTarget === card.u &&
+            owner.played.some((played) => played.u === Number(uid)))
+          .map(([uid]) => Number(uid))),
         trapArmed: mark?.trapArmed || mark?.trapPending,
         lockedBy: mark?.lockSource,
+        lockSources: mark?.lockSources,
         copyOf: mark?.ravenOriginalId ? card.i : undefined,
         printedId: mark?.ravenOriginalId,
         copySourceUid: mark?.ravenTarget,
@@ -3034,6 +3045,16 @@ function reconcileRavens(state: SeasonsState): SeasonsState {
           continue;
         }
         if (mark.ravenTargetLost) continue;
+        if (lockedOut(player, card)) {
+          // 被「阿尔戈斯的魔藤」封印：失去所有效果，复制目标离场也不牺牲（反馈 #139）。
+          // 记一次 ravenTargetLost，避免解封后对已经离场的目标补触发牺牲。
+          next = patchPlayer(next, player.seat, (owner) => ({
+            cardMarks: { ...owner.cardMarks, [card.u]: { ...owner.cardMarks?.[card.u], ravenTargetLost: true } },
+          }));
+          next = { ...next, log: pushLog(next.log, 'effect',
+            `${seatName(player.seat)}「篡夺者乌鸦」：被钢锁封印，复制的魔器离场不触发牺牲`) };
+          continue;
+        }
         if (!canPaySacrificeTax(next, player.seat)) {
           if (!blocked.has(card.u)) {
             blocked.add(card.u);
