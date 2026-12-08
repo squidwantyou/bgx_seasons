@@ -101,3 +101,8 @@
   typecheck、build 全绿。提交：framework `ad1c325`、seasons `e0eb6fa`。
 - 备注：`src/web/assets/seasons/cards/222.jpg` 是本次会话开始前就存在的未提交改动
   （33KB JPEG → 4MB PNG），未纳入提交；部署构建会带上它，后续需要单独确认是否保留。
+- 12:56 · 框架补一条边界修正 `c32eb94`：引擎实现 `teamSizes(options)` 并返回 null（本局个人赛）时，
+  不能再回落到静态 `meta.teamSizes`；否则同时具备两种模式的游戏会被锁成组队。补跑动态组队测试通过。
+- 12:57 · 用最新工作区重新部署（healthz ok，入口仍 `index-CQbF3vj_.js`）；重新跑线上 2v2 冒烟
+  （建队房 → 分队 → 开局 → socket snapshot 校验 teamSizes/you.team/game.teams/Elo/phase → abort）
+  全部 PASS。文档提交 `fb0b5d6`。
