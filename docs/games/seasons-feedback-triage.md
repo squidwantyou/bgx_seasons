@@ -137,7 +137,6 @@
 | 138 | 2026/12/7 15:54:02 | 有问题 | 两张「阿尔戈斯的魔藤」/渡鸦标记相同，无法分辨哪张锁了哪张 | 已修复 | 2026-12-9 04:09 部署，入口 `index-DNwf18Cy.js`。`SeasonsCardView` 新增 `lockSources`/`ravenSources`（逐枚来源卡 uid），`view()` 从各玩家 `cardMarks` 反查下发；`TableCard` 经 `CardMarkerSources` 给每枚钢锁/乌鸦标记加来源座位号徽章，`title`/`aria-label` 写「钢锁：座位N·玩家「卡名」」；来源牌被封印时标记变淡并注明暂不生效；无新字段的老存档回退 `lockedBy`/`ravenTokens` 无徽章图标。新增视图与 `TableCard` 回归 3 条，1490 tests。 |
 | 139 | 2026/12/7 15:57:20 | 有问题 | 渡鸦被魔藤锁住后，模仿牌离场仍跟着牺牲 | 已修复 | 2026-12-9 04:09 部署，入口 `index-DNwf18Cy.js`。`reconcileRavens` 在「目标已离场」分支先判 `lockedOut`：被封印时不付泰坦费、不牺牲，只记一次 `ravenTargetLost` 并写效果日志；解封后不会对已离场目标补触发。回归 `rework.test.ts`「a sealed Raven does not sacrifice… (#139)」。1490 tests。 |
 | 140 | 2026/12/7 19:48:35 | 有问题 | 食肉铁青树摸 1 张牌时未触发对手「叛逃者斯毕德威」 | 已修复 | 2026-12-8 04:03 部署，入口 `index-BFjn4hMA.js`（Web 产物未变）。根因：`src/server/engine.ts` 的 `pending.key === 'carnivora_strombosea'`「加入手牌」分支手工 `deck.slice(0, -1)` 后直接塞手牌，绕过 `drawToHand`，既不自增 `drawCount` 也不写 `singleDraws`，摸牌事件识别不到；已把该牌登记进 `singleDraws`。「放回摸牌堆顶」分支不算摸牌，不触发。新增回归测试 `Speedwall can steal the card Carnivora Strombosea keeps at turn end (#140)`，1474 tests、宿主 122 tests 通过。 |
-
 | 143 | 2026/12/8 23:34:24 | 有问题 | 储存区满时打出「被诅咒的奥尼斯之魂」（场上有瓶子）元素数突破上限，未要求弃置 | 已修复 | 2026-12-9 04:09 部署，入口 `index-DNwf18Cy.js`。根因：`finish()` 先 `normalizeReserve` 再 `promoteQueued`，而进场效果（诅咒之魂 +1 水，`addEnergyCapped(..., Infinity)`）在 promote 时才执行，溢出无人检查。现在 promote 后再 normalize 一次并再次 promote，溢出立即弹 `energy_discard`。复现用例（瓶子补到 7 → 进场到 8 → 要求弃 1）已入 `engine.test.ts`。1490 tests。 |
 
 ## 自查条目
