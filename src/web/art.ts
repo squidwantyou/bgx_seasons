@@ -9,7 +9,7 @@ import type { Element } from '@bgx/seasons/protocol/seasons';
  */
 
 const labelledCardModules = import.meta.glob<string>(
-  './assets/seasons/cards/222.jpg',
+  './assets/seasons/cards/222.webp',
   {
     eager: true,
     query: '?url',

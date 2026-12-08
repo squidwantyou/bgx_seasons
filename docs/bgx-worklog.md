@@ -106,3 +106,11 @@
 - 12:57 · 用最新工作区重新部署（healthz ok，入口仍 `index-CQbF3vj_.js`）；重新跑线上 2v2 冒烟
   （建队房 → 分队 → 开局 → socket snapshot 校验 teamSizes/you.team/game.teams/Elo/phase → abort）
   全部 PASS。文档提交 `fb0b5d6`。
+- 13:31 · 卡图瘦身：`cards-approved/` 统一压到 240px 宽（WebP q86），`cards-approved-full/` 压到
+  320px 宽（WebP q90）；`cards/222.jpg` 实为 4MB PNG，转为 320px WebP 并改名 `cards/222.webp`，
+  `back.webp` 原本已是 320px。原图 190 个文件（57MB）备份在
+  `$HOME/bgx-seasons-card-art-backup-2026-12-08/`，不在 bundle 内。同步更新
+  `scripts/import-card-images.cjs`、`scripts/verify-seasons-assets.mjs`（新尺寸断言）与
+  `src/web/art.ts` 的 222 引用。资源总量 59MB → 约 6.1MB；`cards:verify` PASS、
+  1484 tests / typecheck / build 全绿；13:31 部署完成、healthz OK，线上入口
+  `index-ahjT63Ax.js`，`/var/www/bgx` 8.4MB，公开 222 WebP 34.5KB、详情 WebP 36.7KB。

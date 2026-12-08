@@ -26,7 +26,7 @@ for (const card of workbook.cards) {
   }
   const small = await sharp(path.join(assets, 'cards-approved', `${card.id}.webp`)).metadata();
   const full = await sharp(path.join(assets, 'cards-approved-full', `${card.id}.webp`)).metadata();
-  if (small.width !== 448 || full.width !== 1200 || !small.height || !full.height
+  if (small.width !== 240 || full.width !== 320 || !small.height || !full.height
     || Math.abs(small.height / small.width - full.height / full.width) > 0.01) {
     throw new Error(`Invalid approved card dimensions #${card.id}`);
   }
@@ -44,7 +44,7 @@ for (const letter of ['w', 's', 'u', 'f']) for (let die = 1; die <= 5; die++) fo
   const meta = await sharp(path.join(assets, `dice/${letter}${die}r${face}.webp`)).metadata();
   if (!meta.width || !meta.height) throw new Error(`Invalid die ${letter}${die}r${face}`);
 }
-for (const file of ['cards/222.jpg', 'cards/back.webp']) {
+for (const file of ['cards/222.webp', 'cards/back.webp']) {
   const meta = await sharp(path.join(assets, file)).metadata();
   if (!meta.width || !meta.height) throw new Error(`Missing required ${file}`);
 }

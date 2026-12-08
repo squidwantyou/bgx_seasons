@@ -18,10 +18,10 @@ async function main() {
     if (!entry) throw new Error(`Missing card image: ${filename}`);
     const input = await entry.async('nodebuffer');
     const info = await sharp(input).metadata();
-    await sharp(input).resize({ width: 448, withoutEnlargement: true })
-      .webp({ quality: 92, effort: 4 }).toFile(path.join(target, `${card.id}.webp`));
-    await sharp(input).resize({ width: 1200, withoutEnlargement: true })
-      .webp({ quality: 95, effort: 4 }).toFile(path.join(fullTarget, `${card.id}.webp`));
+    await sharp(input).resize({ width: 240, withoutEnlargement: true })
+      .webp({ quality: 86, effort: 4 }).toFile(path.join(target, `${card.id}.webp`));
+    await sharp(input).resize({ width: 320, withoutEnlargement: true })
+      .webp({ quality: 90, effort: 4 }).toFile(path.join(fullTarget, `${card.id}.webp`));
     manifest.push({ id: card.id, name: card.name, source: filename, width: info.width, height: info.height });
   }
   fs.writeFileSync(path.join(root, 'docs/audit/card-image-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
