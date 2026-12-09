@@ -129,13 +129,14 @@
 实体轮抽是「看自己的包，选一张，向左传」。因此对手的抽牌并非全隐藏：
 
 - 2p：每轮双方从各自手牌选 1 张后交换。第 r 轮你拿到的包，是对方第 r−1 轮选完剩下的牌；与你上一轮看到的包对比，就能知道对方第 r−1 轮拿走了哪张。**所以第 r 轮决策时，你知道对方第 2..r−1 轮抽了什么；第 1 张永远不可推。**
-- 3/4p：包按座位环传递，转一圈后回到你手里；对比「上次看到的包」与「回来的包」，可以推出这一圈内每个玩家各拿走了哪张。推导有延迟，但规则上完全可达。
+- 3/4p：包按座位环传递，转一圈后回到你手里；对比「上次看到的包」与「回来的包」，可以知道这一圈里有哪些牌离开了这个包。**能否把每张牌归到具体玩家，取决于桌面是否公开宣布每次选择**：公开则逐人可知；不公开则只能得到「离开集合」，不能硬猜归属。方案按 2p 精确归属、3/4p 先给集合（带 `attributed` 标志）处理。
 - 这就是用户 2026-12-09 指出的：「根据自己轮抽的信息，是可以获得对手上一轮的抽牌的（除了第一张）」。把它显式入模**不破坏公平性**，因为人类玩家用纸笔也能做到。
 
 实现口径：
 
-- 在 AI 层加 `DraftTracker`：逐轮吃 view 里的 `draftHand`（自己的包）与轮次，维护「每个包上次看到的快照」，包回来时 diff 出被拿走的牌，并按传递顺序归属到具体对手，输出 `knownOpponentPicks[seat] = { uid, round }[]`。
-- **不改协议/view**：`DraftTracker` 只在 AI 侧运行，输出的是可从本人观测推导的信息；线上 `botAction` 用同一 tracker（按 match 维护状态），离线训练用同一实现的 observer 模式生成，保证一致。
+- 在 AI 层加 `fairDraftInfo(state, seat)`：按传牌轨迹判断「某对手的某次抽牌，本人是否在抽牌前后都见过这个包」——只有见过两次才能 diff 出被拿走的牌。2p 下一次传递只少一张，可精确归属到对手，输出 `knownOpponentPicks[seat] = { uid, round }[]`；3/4p 若无法归属，只输出 `knownDraftRemovals = uid[]`（带 `attributed: false`），不编造归属。**无状态、不需要 matchId**，线上与离线共用同一函数。
+- 它可以读 state 里的 `drafted` 做实现捷径，但只允许输出可见性条件成立的牌；等价性由「只给 view 序列的 observer」对拍测试保证（§6.7）。
+- **不改协议/view**：`fairDraftInfo` 只在 AI 侧运行，输出的是可从本人观测推导的信息；不需要给 `view` 加字段。
 - 特征：对手已知抽牌作为卡牌 token 进入其「已抽牌」池（带 `known` 标志），未知的首抽用 `unknown` token + 数量表示；绝不把对手未推导出的牌或手牌内容喂进去。
 - 若以后要在 UI 上给人类玩家显示「对手已抽牌」，再单独加 view 字段（属于 UI/协议改动，另开 T8.x），本方案不依赖它。
 
@@ -172,7 +173,7 @@
 ## 4. MDP 形式化
 
 - **决策时刻**：每次轮到 AI 做一个顶层动作或一个 `resolve-choice` 时，算一个 step。不是「一回合一个 step」。
-- **观测**：`o_t = encode(view(state, seat), draftTracker)`，只含公开信息 + 本人私有信息 + 可推导的对手已抽牌。
+- **观测**：`o_t = encode(view(state, seat), fairDraftInfo(state, seat))`，只含公开信息 + 本人私有信息 + 可推导的对手已抽牌。
 - **动作**：`a_t ∈ C(o_t)`，`C` 是候选集合；策略输出 `π(a|o) = softmax(s(o,a))`。
 - **转移**：调用引擎 `reduce`，直到下一次轮到本人或终局。
 - **回报**：终局分差；`R_T` 后无奖励。
@@ -334,10 +335,10 @@ DraftSample = {
 
 ### 6.7 泄漏与公平性检查（必须写成测试）
 
-- 断言编码器只接收 `SeasonsGameView` + `DraftTracker` 输出，不接收 `SeasonsState`；
+- 断言编码器只接收 `SeasonsGameView` + `fairDraftInfo` 输出，不接收 `SeasonsState`；
 - 把对手 `hand` / `library` 内容替换成哨兵值，编码输出必须不变；
 - 把对手 `drafted` 里**未推导**的牌替换成哨兵，输出必须不变；只允许 tracker 已确认的牌影响输出；
-- `DraftTracker` 单测：输出必须是真实 `drafted` 的子集；第一张永远不出现；与「只给 tracker 输入 view 序列」的 observer 结果逐项一致；
+- `fairDraftInfo` 单测：输出必须是真实 `drafted` 的子集；第一张永远不出现；2p 逐轮归属与「只给 view 序列的 observer」逐项一致；3/4p 在无法归属时只给 `knownDraftRemovals`，且不得出现 `attributed: true`；
 - 打乱 `rngSeed/rngCursor`，输出必须不变；
 - 用「隐藏信息全错」的 view 跑一遍，动作分布应只有很小变化（理想为 0，除公开的 played/资源外没有隐藏依赖）。
 
@@ -429,7 +430,7 @@ DraftSample = {
 | heuristic-v1 | 现成 | 早期对手、fallback |
 | Genome v3 | 现成 | **只做验收基线**，不参与训练/教师/蒸馏 |
 
-人类数据导出：`match_actions` 提供动作 JSON，`match_replay_frames` 提供 gzip 的完整 state 快照；按 `seq` 对齐后可重建「决策前 state」→ `view(state, seat)` → 特征。只导出 view 特征与动作标签，不导出隐藏状态。`knownOpponentPicks` 用 `DraftTracker` 从同一 view 序列重建。
+人类数据导出：`match_actions` 提供动作 JSON，`match_replay_frames` 提供 gzip 的完整 state 快照；按 `seq` 对齐后可重建「决策前 state」→ `view(state, seat)` → 特征。只导出 view 特征与动作标签，不导出隐藏状态。`knownOpponentPicks` 用 `fairDraftInfo` 按可见性掩码重建（与线上同一实现）。
 
 ### 8.2 BGA → BGX 的转换（回答「能不能 parse 成适用的格式」）
 
@@ -538,7 +539,7 @@ BGA 的终局分数、卡牌得分、轮抽偏好可以训练辅助头或卡牌�
 - **基线**：random / heuristic-v1 / **Genome v3（仅基线）** / BC-only / 各代 PPO checkpoint。
 - **主门槛**：2p 对 Genome v3 ≥ 80%（目标 85%），对 heuristic ≥ 85%，对 random ≥ 95%。
 - **离线**：人类 holdout top-1、log loss；BGA draft holdout top-1；对 117 场做「每步预测」并统计与人类动作的一致率。
-- **鲁棒性**：隐藏信息扰动测试（§6.7）；`DraftTracker` 公平性测试；候选生成器 fuzz（随机局面 10k 个，检查合法性/覆盖率）；长对局/超时。
+- **鲁棒性**：隐藏信息扰动测试（§6.7）；`fairDraftInfo` 公平性测试；候选生成器 fuzz（随机局面 10k 个，检查合法性/覆盖率）；长对局/超时。
 - **回归**：固定 200 局种子集，任何改动后必须不掉超过 2pp（否则视为回归）。
 
 ---
@@ -549,7 +550,7 @@ BGA 的终局分数、卡牌得分、轮抽偏好可以训练辅助头或卡牌�
 2. **权重交付**：`policy.json` + 版本元数据；TS 推理模块 `src/server/ai/forward.ts`（纯函数，无 IO）。
 3. **插件接入**（`@bgx/seasons` 内，属于我们可改范围）：
    - `botCount(options)`：读 `options.bots`（1–3），组队时返回 0；
-   - `botAction(state, seat)`：`view(state, seat, true)` + `DraftTracker` → 候选 → 打分 → 温度采样/argmax；异常回退 heuristic；
+   - `botAction(state, seat)`：`view(state, seat, true)` + `fairDraftInfo` → 候选 → 打分 → 温度采样/argmax；异常回退 heuristic；
    - 缓存：同一 `view` 的卡 token 可复用；单步 < 5 ms。
 4. **宿主**：`apps/server/src/matches.ts` 已有通用 AI 座位逻辑（`bot:` 前缀、`BOT_STEP_LIMIT=40`），不需要改宿主；但**创建对局时的「加 AI」入口在 Web 端**，需要框架班加一个选项（记为 `T8.x`），或先通过 API/测试局使用。
 5. **难度**：温度 τ（易 0.8 / 中 0.3 / 难 0.05）+ 可选 top-k 重排；同一权重出三档。
