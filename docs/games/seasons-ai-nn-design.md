@@ -346,6 +346,8 @@ DraftSample = {
 
 ## 7. 网络结构
 
+> v0.3 架构深化（实体注意力、规则注入四层、候选生成器 v2 缺口）见 `seasons-ai-nn-architecture.md`；本节保留 v0.2 的池化 MLP 作为对照基线。
+
 ```
 卡牌编码器（95 个 id，逐卡）
    hand ─┐
