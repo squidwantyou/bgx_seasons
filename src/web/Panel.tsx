@@ -187,7 +187,8 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
   const waitingSeat = (() => {
     if (mySeat === null) return null;
     if (game.pendingChoice) return game.pendingChoice.choosingSeat === mySeat ? null : game.pendingChoice.choosingSeat;
-    if (game.phase === 'draft') return game.currentPicker === mySeat ? null : game.currentPicker;
+    // 轮抽是同时选牌，currentPicker 只用于选骰；按座位放「等待 X 行动」会指错人（反馈 #146）。
+    if (game.phase === 'draft') return null;
     if (game.phase === 'play') return game.turnOwner === null || game.turnOwner === mySeat ? null : game.turnOwner;
     return null;
   })();
@@ -585,6 +586,10 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
   const organizedYear2 = game.phase === 'organize' ? me?.organizeYear2 ?? [] : [];
   const visibleDrafted =
     game.phase === 'organize' ? me?.organizeRemaining ?? [] : me?.drafted ?? [];
+  /** 本轮还没选牌的玩家数，也就是「还有几张牌正在被挑选」；不泄露牌面（反馈 #146）。 */
+  const draftPending = game.phase === 'draft'
+    ? game.players.filter((player) => !player.draftPicked).length
+    : 0;
   const handCards =
     (game.phase === 'draft'
       ? me?.draftHand
@@ -783,7 +788,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
             ) : (
               <b>
                 {game.phase === 'draft'
-                  ? `轮抽 · 第 ${game.draftRound + 1} / 9 轮`
+                  ? `轮抽 · 第 ${game.draftRound + 1} / 9 轮 · 还有 ${draftPending} 张正在被挑选`
                   : game.phase === 'organize'
                     ? `组牌 · 剩余 ${handCards.length} 张`
                     : game.phase === 'ended'
@@ -862,6 +867,10 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                         : game.phase === 'organize'
                           ? '轮到你 · 请组牌'
                           : '轮到你行动'}
+                  </strong>
+                ) : game.phase === 'draft' ? (
+                  <strong className="ss-wait-banner">
+                    {mySeat === null ? '' : '等待其他玩家 · '}还有 {draftPending} 张牌正在被挑选
                   </strong>
                 ) : waitingSeat !== null ? (
                   <strong className="ss-wait-banner">等待 {seatLabel(waitingSeat)}{game.pendingChoice ? ' 完成选择' : ' 行动'}</strong>
@@ -961,10 +970,12 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                         <CardFace card={card} disabled onInspect={inspect} />
                       </div>
                     ))}
-                    {!visibleDrafted.length && (
-                      <span className="ss-empty-copy">
-                        {game.phase === 'draft' ? `已选 ${visibleDrafted.length} 张 · 等待其他玩家` : '组牌'}
+                    {game.phase === 'draft' ? (
+                      <span className="ss-draft-note" role="status">
+                        {game.myTurn ? '轮到你选牌' : '等待其他玩家'} · 还有 <b>{draftPending}</b> 张牌正在被挑选
                       </span>
+                    ) : !visibleDrafted.length && (
+                      <span className="ss-empty-copy">组牌</span>
                     )}
                   </>
                 )}
