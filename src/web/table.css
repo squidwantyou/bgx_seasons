@@ -115,10 +115,11 @@
 .ss-alloc-preview-empty { font-size: 11px; line-height: 22px; color: #6a7a66; }
 .ss-alloc-preview-count { margin-left: 3px; font-size: 12px; font-variant-numeric: tabular-nums; color: #35503e; }
 .ss-choice-cards, .ss-choice-row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.ss-choice-cards { gap: 16px; }
 .ss-choice-cards > .ss-card-wrap, .ss-choice-preview > .ss-card-wrap { width: 75px; }
-.ss-choice-card-group { flex: 1 1 180px; min-width: 0; align-self: stretch; }
+.ss-choice-card-group { flex: 1 1 180px; min-width: 0; align-self: stretch; padding: 0 2px; }
 .ss-choice-card-group h4 { margin: 0 0 7px; font-size: 12px; }
-.ss-choice-card-group-list { display: flex; flex-wrap: wrap; gap: 7px; }
+.ss-choice-card-group-list { display: flex; flex-wrap: wrap; gap: 16px; }
 .ss-choice-card-group-list > .ss-card-wrap { width: 75px; flex: 0 0 75px; }
 .ss-choice-preview { display: flex; gap: 5px; }
 .ss-alloc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

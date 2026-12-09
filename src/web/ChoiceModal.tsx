@@ -184,6 +184,28 @@ export function ChoiceModal({ game, mySeat, onSend, paidSources = [], payTokens 
       [next[index], next[target]] = [next[target]!, next[index]!];
       setSelectedCards(next);
     };
+    // 反馈 #110：同一效果同时列出手牌与场牌时，按来源分区并标注，避免混在一排。
+    // 反馈 #131：分区同时拉开卡间距，选中描边不再压到相邻卡。
+    const handUids = new Set((chooser?.hand ?? []).map((card) => card.u));
+    const playedUids = new Set((chooser?.played ?? []).map((card) => card.u));
+    const zoneGroups = [
+      { zone: 'hand', title: '手牌', cards: pool.filter((card) => handUids.has(card.u)) },
+      { zone: 'played', title: '场上', cards: pool.filter((card) => playedUids.has(card.u)) },
+      { zone: 'other', title: '其他', cards: pool.filter((card) => !handUids.has(card.u) && !playedUids.has(card.u)) },
+    ].filter((group) => group.cards.length > 0);
+    const grouped = zoneGroups.length > 1 && !orderOnly;
+    const groupTitle = (zone: string, title: string) => (pending.key === 'arus_mimicry'
+      ? zone === 'hand' ? '弃置手牌' : zone === 'played' ? '牺牲场牌' : title
+      : title);
+    const cardButton = (card: SeasonsCardView) => (
+      <ChoiceCardButton
+        key={card.u}
+        card={card}
+        selected={selectedCards.includes(card.u)}
+        onClick={() => Array.isArray(options.legalCardUids) && !options.legalCardUids.includes(card.u)
+          ? submit({ uid: card.u }) : toggleCard(card.u)}
+      />
+    );
     body = (
       <div className="ss-choice-cards">
         {orderOnly && (
@@ -220,24 +242,14 @@ export function ChoiceModal({ game, mySeat, onSend, paidSources = [], payTokens 
             })}
           </div>
         )}
-        {pending.key === 'arus_mimicry' ? [
-          { title: '弃置手牌', cards: pool.filter((card) => chooser?.hand?.some((item) => item.u === card.u)) },
-          { title: '牺牲场牌', cards: pool.filter((card) => chooser?.played.some((item) => item.u === card.u)) },
-        ].map((group) => <section className="ss-choice-card-group" key={group.title} aria-label={group.title}>
-          <h4>{group.title} · {group.cards.length}</h4>
-          <div className="ss-choice-card-group-list">
-            {group.cards.map((card) => <ChoiceCardButton key={card.u} card={card}
-              selected={selectedCards.includes(card.u)} onClick={() => toggleCard(card.u)} />)}
-          </div>
-        </section>) : pool.map((card) => (
-          <ChoiceCardButton
-            key={card.u}
-            card={card}
-            selected={selectedCards.includes(card.u)}
-            onClick={() => Array.isArray(options.legalCardUids) && !options.legalCardUids.includes(card.u)
-              ? submit({ uid: card.u }) : toggleCard(card.u)}
-          />
-        ))}
+        {grouped ? zoneGroups.map((group) => (
+          <section className="ss-choice-card-group" key={group.zone} aria-label={groupTitle(group.zone, group.title)}>
+            <h4>{groupTitle(group.zone, group.title)} · {group.cards.length}</h4>
+            <div className="ss-choice-card-group-list">
+              {group.cards.map((card) => cardButton(card))}
+            </div>
+          </section>
+        )) : pool.map((card) => cardButton(card))}
         <button
           type="button"
           className="ss-button ss-button-primary"

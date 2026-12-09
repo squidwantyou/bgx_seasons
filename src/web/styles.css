@@ -439,11 +439,29 @@ body.bgx-fullbleed .match-page {
 
 .ss-card-wrap.ss-card-selected {
   outline: 4px solid #ffb300;
-  outline-offset: 3px;
+  outline-offset: 2px;
   transform: translateY(-3px) scale(1.02);
   box-shadow: 0 0 0 2px #fff4c2, 0 0 16px 6px rgba(255, 179, 0, 0.75);
   position: relative;
   z-index: 2;
+}
+
+/* 反馈 #131：多选弹窗里选中卡加实心勾选角标，不再只靠描边，避免相邻卡互相干扰。 */
+.ss-choice-cards .ss-card-wrap.ss-card-selected::after {
+  content: '✓';
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  z-index: 3;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffb300;
+  color: #3a2a10;
+  font: 700 13px/20px system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
 }
 
 .ss-card-used,
