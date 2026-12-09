@@ -260,8 +260,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
     view.status === 'active' &&
     game.phase === 'play' &&
     game.turnOwner === mySeat &&
-    !game.pendingChoice &&
-    !me?.badgeDraw?.length;
+    !game.pendingChoice;
   const otusPools = game.otusPools ?? ((game.otusPool?.length ?? 0) > 0
     ? [{
         sourceUid: 0,
@@ -993,7 +992,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                      ))}</div>}
                   {sortedHand.map((card) => {
                     const canChooseHand =
-                      me?.badgeDraw || game.pendingChoice?.key === 'die_draw'
+                      game.pendingChoice?.key === 'die_draw'
                         ? false
                         : game.phase === 'draft'
                           ? canPickDraft
@@ -1033,17 +1032,15 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                        {uids.map((uid) => <TableCard key={uid} card={me.drafted?.find((card) => card.u === uid) ?? { u: uid, i: 0 }} disabled />)}
                      </div>)}
                  </div>}
-                 {(drawDecision || me?.badgeDraw) && (
+                 {drawDecision && (
                   <div className="ss-keep-actions" role="group" aria-label="选择保留的抽牌">
                     <button
                       type="button"
                       className="ss-op-action ss-op-primary"
-                      disabled={!draftKeep || !(drawDecision?.cards ?? me?.badgeDraw ?? []).some((card) => card.u === draftKeep.u)}
+                      disabled={!draftKeep || !(drawDecision?.cards ?? []).some((card) => card.u === draftKeep.u)}
                       onClick={() => {
                         if (!draftKeep) return;
-                        if (me?.badgeDraw) {
-                          send({ type: 'badge-keep', cardUid: draftKeep.u });
-                        } else if (game.pendingChoice?.key === 'die_draw') {
+                        if (game.pendingChoice?.key === 'die_draw') {
                           send({
                             type: 'resolve-choice',
                             choice: [draftKeep.u],
@@ -1182,23 +1179,6 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
       )}
       {consoleOpen && consoleReady && me && (
         <ConsoleDialog player={me} onAction={send} onClose={closeConsole} />
-      )}
-      {me && me.badgeDraw && me.badgeDraw.length > 0 && (
-        <div className="ss-modal-backdrop" role="presentation">
-          <div className="ss-modal" role="dialog" aria-modal="true">
-            <h3>选择保留的牌</h3>
-            <div className="ss-badge-keep-row">
-              {me.badgeDraw.map((card) => (
-                <CardFace
-                  key={card.u}
-                  card={card}
-                  onClick={() => send({ type: 'badge-keep', cardUid: card.u })}
-                  onInspect={inspect}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
       )}
     </div>
     </CardMarkerSources>

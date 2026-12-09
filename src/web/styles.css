@@ -1169,8 +1169,7 @@ body.bgx-fullbleed .match-page {
   font-size: 12px;
 }
 
-.ss-choice-cards,
-.ss-badge-keep-row {
+.ss-choice-cards {
   display: flex;
   max-height: 60vh;
   flex-wrap: wrap;

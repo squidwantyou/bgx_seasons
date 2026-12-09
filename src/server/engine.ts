@@ -5505,36 +5505,6 @@ function useBadge(
   };
 }
 
-function keepBadge(
-  state: SeasonsState,
-  seat: number,
-  cardUid: number,
-): ReduceResult<SeasonsState> {
-  const me = state.players[seat];
-  if (!me) return fail('bad_seat', '座位不存在');
-  const pending = me.badgeDraw;
-  if (!pending || pending.length !== 2) return fail('no_badge_draw', '没有待选的卡牌');
-  const keep = pending.find((card) => card.u === cardUid);
-  if (!keep) return fail('card_not_in_hand', '所选牌不在待选中');
-  const discard = pending.filter((card) => card.u !== cardUid);
-  let next = {
-    ...state,
-    discard: [...state.discard, ...discard],
-    players: state.players.map((player) =>
-      player.seat === seat
-        ? { ...player, hand: [...player.hand, keep], badgeDraw: null }
-        : player,
-    ),
-  };
-  next = logCardsKept(next, seat, [keep], '抽牌徽章');
-  next = logCardDiscard(next, seat, discard, '抽牌徽章', false, '候选牌');
-  return {
-    ok: true,
-    state: next,
-    events: [{ type: 'badge-keep', seat }],
-  };
-}
-
 function endTurn(state: SeasonsState, seat: number): ReduceResult<SeasonsState> {
   if (state.phase !== 'play') return fail('wrong_phase', '当前不是行动阶段');
   if (state.turnOwner !== seat) return fail('not_your_turn', '还没轮到你行动');
@@ -7124,7 +7094,6 @@ function reduceAction(state: SeasonsState, seat: number, action: SeasonsAction,
       state.pendingChoice &&
       action.type !== 'resolve-choice' &&
       action.type !== 'resign' &&
-      action.type !== 'badge-keep' &&
       !(
         state.pendingChoice.key === 'die_draw_bonus' &&
           action.type === 'use-badge' && action.badgeType === 4
@@ -7132,10 +7101,6 @@ function reduceAction(state: SeasonsState, seat: number, action: SeasonsAction,
     ) {
       return fail('pending_choice', '请先完成当前选择');
     }
-    if (state.players[seat]?.badgeDraw && action.type !== 'badge-keep') {
-      return fail('pending_badge', '请先选择保留的卡牌');
-    }
-
     const result = (() => {
       switch (action.type) {
       case 'console-crystals':
@@ -7199,8 +7164,6 @@ function reduceAction(state: SeasonsState, seat: number, action: SeasonsAction,
         return finish(state, activate(state, seat, action.cardUid, action.abilityKey, undefined, action.paidSources));
       case 'use-badge':
         return finish(state, useBadge(state, seat, action));
-      case 'badge-keep':
-        return finish(state, keepBadge(state, seat, action.cardUid));
       default:
         return fail('not_implemented', '不支持的行动');
       }

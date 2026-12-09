@@ -280,12 +280,8 @@ export type SeasonsAction =
   /** 徽章 3：召唤等级 +1；徽章 4：本次带抽牌图标的季节骰摸 2 选 1 */
   | { type: 'use-badge'; badgeType: 3 }
   | { type: 'use-badge'; badgeType: 4; dieId: number }
-  /** 徽章 4 抽到 2 张时，选择保留哪一张 */
-  | { type: 'badge-keep'; cardUid: number }
   /** 选骰：挑一颗尚未被选的骰子 */
   | { type: 'draft-dice'; dieIndex: number }
-  /** 坚定骰子：放弃季节骰行动，选择一项替代行动 */
-  | { type: 'steadfast'; mode: 'gauge' | 'energy' | 'transmute' | 'skip' }
   /** 召唤手牌；paidElements 只对灵活费用卡有意义 */
   | {
       type: 'summon';
@@ -366,14 +362,9 @@ export const seasonsActionSchema: z.ZodType<SeasonsAction> = z.union([
   }),
   z.object({ type: z.literal('organize-reset') }),
   badgeSchema,
-  z.object({ type: z.literal('badge-keep'), cardUid: cardUidSchema }),
   z.object({
     type: z.literal('draft-dice'),
     dieIndex: z.number().int().min(0).max(7),
-  }),
-  z.object({
-    type: z.literal('steadfast'),
-    mode: z.enum(['gauge', 'energy', 'transmute', 'skip']),
   }),
   z.object({
     type: z.literal('summon'),

@@ -27,7 +27,7 @@
 | W2 组牌 | 每个玩家 | `organize`、`organize-reset` | 两次 `organize`：3 张 hand + 3 张 library2 |
 | W3 选骰 | `currentPicker` | `draft-dice`；`use-badge` 1/2/3 | 徽章可以在选骰时用（`turnOwner===null` 且 `currentPicker===seat`） |
 | W4 行动 | `turnOwner` | `summon`、`summon-otus`、`activate`、`transmute`、`transmute-batch`、`use-badge` 1/2/3、`end-turn`；`use-badge` 4 仅在 `die_draw_bonus` 弹窗 | 同一回合可多次召唤/激活/晶化，直到资源或等级耗尽 |
-| W5 选择 | `pendingChoice.choosingSeat` | `resolve-choice` | 可以打断别人的行动（如乌姆牢笼、多人选择）；`badge-keep` 是例外 |
+| W5 选择 | `pendingChoice.choosingSeat` | `resolve-choice` | 可以打断别人的行动（如乌姆牢笼、多人选择） |
 | W6 回合末/月/季/年末 | 自动 | 无（内部 `pendingChoice` 自动推进） | `finish_turn`/`start_month`/`finish_round` 等不是玩家决策 |
 | W7 任意 | 任意玩家 | `resign` | 2 人局可认输；训练一般不用 |
 
@@ -42,15 +42,13 @@
 | `summon` | W4 | `phase==='play'`；无 pending；`turnOwner===seat`；`cardUid ∈ hand`；`gauge > played.length`；费用够；非 222/73；54/68/83 的进场条件；召唤效果不能是 unimplemented | 手牌每张 × 支付方案（储备/卡上来源、元素分配）× 减费声明（`discountedElements`）× 灵活费用声明（`paidElements`） | 支付来源是策略（保住卡上能量/储备）；召唤可多次；进场效果可能继续弹选择；`summonError` 只报费用，不报 54/68/83 进场条件 |
 | `summon-otus` | W4 | 同 `summon`，但牌来自 `state.otusPool`；同一 `sourceUid` 本行动轮每座位只能一次；73/222 不可 | 池中每张 × 支付方案 | 猫头鹰池是公共信息；每轮一次的限制让时机很关键 |
 | `activate` | W4 | `phase==='play'`；`turnOwner===seat`；牌在 `played`；未锁；可激活；本回合未用过（`activatedThisTurn`，按 `cardUid`/`cardUid:abilityKey`）；`activationPreflight` 通过（含费用、牺牲、目标、后续候选） | 每张可激活牌 × 每个 `abilityKey` × 支付方案 × 目标（牺牲/夺取/复制/选元素） | 94 张牌里激活条件高度卡面化（53/66/71/77、92、63 神盾、自牺牲、双技能…）；很多激活会开 `branch`/`card_pick`/`element_pick`；本回合一次是硬限制 |
-| `transmute` | W4 | `phase==='play'`；`turnOwner===seat`；`canTransmute`，或水晶骰已结算且有 59 号转化盘；所选元素有可用能量（含卡上） | 4 种元素（每次 1 个） | 季节收益表（冬 1/1/2/3、春 2/1/3/1、夏 3/2/1/1、秋 1/3/1/2）+ 徽章 2 的 +1；**引擎当前不消耗 `canTransmute`，可重复调用**（见 §6） |
-| `transmute-batch` | W4 | 同 `transmute`；`elements` 至少 1 项、同元素不重复、数量为正、总量够 | 可用元素的非空子集 × 各元素数量 | 批量省决策步数；和单次 `transmute` 的收益完全等价，但会少给对手反应/少消耗行动轮？需要规则确认 |
-| `use-badge` 1/2/3 | W3 或 W4 | `phase==='play'`；`turnOwner===seat` 或（`turnOwner===null && currentPicker===seat`）；`badgesUsed<3`；无 `badgeDraw` | badge 1：`fromElements` 2 个（可重复）× `toElements` 2 个 × 支付来源；badge 2：无参数（+1 晶化）；badge 3：无参数（+1 等级） | 每人全局 3 次，徽章 2 可叠加（默认设置）；同一徽章可重复用；选骰时用徽章会改变本月资源/时间规划 |
+| `transmute` | W4 | `phase==='play'`；`turnOwner===seat`；`canTransmute`，或水晶骰已结算且有 59 号转化盘；所选元素有可用能量（含卡上） | 4 种元素（每次 1 个） | 季节收益表（冬 1/1/2/3、春 2/1/3/1、夏 3/2/1/1、秋 1/3/1/2）+ 徽章 2 的 +1；**每回合可任意多次**（主人 2026-12-09 裁定，与引擎一致） |
+| `transmute-batch` | W4 | 同 `transmute`；`elements` 至少 1 项、同元素不重复、数量为正、总量够 | 可用元素的非空子集 × 各元素数量 | 批量省决策步数；和多次单次 `transmute` 等价（每回合不限次数） |
+| `use-badge` 1/2/3 | W3 或 W4 | `phase==='play'`；`turnOwner===seat` 或（`turnOwner===null && currentPicker===seat`）；`badgesUsed<3` | badge 1：`fromElements` 2 个（可重复）× `toElements` 2 个 × 支付来源；badge 2：无参数（+1 晶化）；badge 3：无参数（+1 等级） | 每人全局 3 次，徽章 2 可叠加（默认设置）；同一徽章可重复用；选骰时用徽章会改变本月资源/时间规划 |
 | `use-badge` 4 | W4（仅 `die_draw_bonus` 弹窗） | 同上；`turnOwner===seat`；目标骰是自己选中的、有抽牌图标；`pendingChoice.key==='die_draw_bonus'`；本行动轮未升级过抽牌 | `dieId`（通常 1 个） | 不是普通行动，是弹窗内的中断；用后直接摸 2 选 1，不再走普通抽牌 |
 | `end-turn` | W4 | `phase==='play'`；`turnOwner===seat`；无 pending | 1 | 结束前要把能做的做完；剩余骰 pip 决定本月推进；若 `die_draw` 未结算，end-turn 会放弃抽牌 |
 | `resign` | W7 | 未结束、未认输 | 1 | 2 人局才有意义；训练一般屏蔽 |
 | `undo` | — | 协议里有，engine dispatch 没有 case | — | 前端/回放用，bot 不用 |
-| `steadfast` | — | 协议里有，engine dispatch 没有 case | — | 实际是 `branch` 的 `steadfast_die`，见 §6 |
-| `badge-keep` | W5 | 仅 `player.badgeDraw` 存在（只有 console/测试会设，线上无赋值点） | 2 张中选 1 | 目前是死路径；先不进候选 |
 
 ## 3. 选择应答（`resolve-choice`）
 
@@ -73,7 +71,7 @@
 
 ## 4. 条件为什么复杂：六层
 
-1. **阶段/窗口**：draft/organize/play；`turnOwner` vs `currentPicker` vs `choosingSeat`；pendingChoice 会阻塞除 `resolve-choice`/`resign`/`badge-keep`/badge4 之外的一切。
+1. **阶段/窗口**：draft/organize/play；`turnOwner` vs `currentPicker` vs `choosingSeat`；pendingChoice 会阻塞除 `resolve-choice`/`resign`/badge4 之外的一切。
 2. **资源/容量**：能量（储备 + 卡上 + 封印）、水晶、召唤等级（`gauge > played.length`）、手牌数、徽章次数、牌堆/弃牌堆。
 3. **次数限制**：每张牌每回合激活 1 次；每个猫头鹰池每行动轮每座位 1 次；徽章全局 3 次；badge 4 每行动轮 1 次；`transmute` 当前**没有**每回合 1 次限制（见 §6）。
 4. **卡面条件**：54/68/83 的进场条件；53/66/71/77/92/63 等激活前置；自牺牲/神盾替代；双技能 `abilityKey`；减费/灵活费用/冬季法杖。
@@ -111,12 +109,12 @@
 
 全局上限仍建议 200，但**按动作类型配额**（每类至少 1–4 个），避免 `summon` 支付方案挤掉 `end-turn`/`activate`。候选 key 用 canonical JSON（元素/uid 排序、支付来源规范化），去重后再排序。
 
-## 6. 待确认 / 已知坑
+## 6. 已裁定 / 已知坑
 
-1. **`transmute` 可否一回合多次**：engine 的 `transmute`/`transmuteBatch` 只检查 `canTransmute`，不把它置 false；`transmutedThisTurn` 只记日志；`engine.test.ts:4540` 甚至期望第二次 `transmute` 成功。实体规则应是「每回合 1 次晶化」。训练前需要主人裁定：按引擎（bot 可无限晶化）还是修引擎（加每回合一次）。这直接决定候选空间和强度。
-2. **`steadfast` 是死动作**：协议有 `steadfast`，dispatch 没有 case；实际流程是 `branch:steadfast_die`。候选生成器应忽略 `steadfast`，不要把它当顶层动作。
-3. **`badge-keep` 是死路径**：`badgeDraw` 只在 console/测试里赋值，线上没有 setter；`badge-keep` 不应进候选。
-4. **`summonError` 不覆盖进场条件**：54/68/83 的 `summonEntryError` 不在 view 里；候选生成器要么本地实现这三条，要么对候选做一次 `reduce` dry-run。
+1. **`transmute` 每回合任意多次**：主人 2026-12-09 明确「transmute 在每回合内可以任意多次」；引擎当前行为正确（只检查 `canTransmute`，不置 false），不改规则、不加每回合一次限制。候选生成器按「只要 `canTransmute` 为真、有元素」就持续生成。
+2. **`steadfast` / `badge-keep` 已删除**：协议 `SeasonsAction` 与 zod schema 已去掉这两个动作；engine 的 `keepBadge`、dispatch case、pending 例外与前端旧 UI 一并删除。内部 `steadfast_die`/`steadfast_next` 分支是 64 号牌的 `branch` 流程，保留。`player.badgeDraw` 字段暂留作旧状态兼容，线上无赋值点。
+3. **54/68/83 进场条件**：由候选生成器本地实现，不调 `reduce` dry-run。三条分别需要：54 场上另有可支付的元素费用魔器；68 对手可复制且付得起的魔器；83 另有手牌或付得起牺牲税。实现见 `bgx-seasons-ai/src/policy/candidates-v2.ts` 的 `summonEntryErrorLocal`。
+4. **`summonError` 不覆盖进场条件**：view 只报费用；候选生成器要用第 3 条的本地检查补齐。
 5. **`activationErrors` 只在「自己回合、无 pending」时给**；如果候选生成器在对手回合/选择链里推演激活，需要自己调 `activationPreflight`（engine 内部函数，未导出）。
 6. **BGA 适配器只用于训练先验**：`draft-pick` 是 exact；dice/summon/activate 是 partial（缺支付/技能），不要用它们做「合法候选覆盖率」的分母。
 
