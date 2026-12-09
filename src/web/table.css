@@ -10,6 +10,19 @@
 .ss-dice-panel { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; padding: 4px 0; min-height: 78px; overflow: visible; background: none; border: 0; }
 .ss-dice-panel > .ss-card-wrap { width: 54px; flex: 0 0 54px; }
 .ss-die { position: relative; width: 66px; height: 66px; flex: 0 0 66px; padding: 0; background: none; border-radius: 6px; box-shadow: none; }
+/* 反馈 #147：骰子另外五面过去只能右键打开，手机上等于没有入口；每颗骰子右上角加常驻「六」徽标。 */
+.ss-die-slot { position: relative; display: flex; width: 66px; height: 66px; flex: 0 0 66px; }
+.ss-die-slot .ss-die { width: 100%; height: 100%; flex: 1 1 auto; }
+.ss-die-faces {
+  position: absolute; top: -6px; right: -6px; z-index: 3;
+  box-sizing: border-box; width: 21px; height: 21px; padding: 0;
+  display: grid; place-items: center; cursor: pointer;
+  font-family: inherit; font-size: 11px; font-weight: 700; line-height: 1;
+  color: #fff8e6; background: #5b4326; border: 1.5px solid #f6ecd4; border-radius: 999px;
+  box-shadow: 0 1px 4px #0007;
+}
+.ss-die-faces:hover, .ss-die-faces:focus-visible { background: #8a5c24; }
+.ss-die-faces:focus-visible { outline: 2px solid #ffcf6b; outline-offset: 1px; }
 .ss-die img { filter: none; }
 .ss-die-picked { opacity: .55; }
 .ss-picked-card { width: 54px; flex-basis: 54px; }
@@ -152,6 +165,8 @@
   .ss-table-status strong { font-size: 17px; width: 100%; }
   .ss-dice-panel { min-height: 44px; gap: 5px; }
   .ss-die { width: 42px; height: 42px; flex-basis: 42px; }
+  .ss-die-slot { width: 42px; height: 42px; flex-basis: 42px; }
+  .ss-die-faces { width: 18px; height: 18px; font-size: 10px; top: -5px; right: -5px; }
   .ss-hand-track { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ss-hand-track > .ss-card-wrap { width: 100%; min-width: 0; }
   .ss-player-row { grid-template-columns: 126px minmax(0, 1fr); }
@@ -243,6 +258,8 @@ body.bgx-fullbleed .match-topbar a { color: #315a48; }
   .ss-table-top { min-height: 196px; padding-top: 4px; padding-bottom: 2px; }
   .ss-wheel { width: 190px; height: 190px; }
   .ss-die { width: 56px; height: 56px; flex-basis: 56px; }
+  .ss-die-slot { width: 56px; height: 56px; flex-basis: 56px; }
+  .ss-die-faces { width: 19px; height: 19px; top: -5px; right: -5px; }
   .ss-dice-panel { min-height: 62px; gap: 8px; }
   .ss-identity { min-height: 208px; }
   .ss-hand { padding-bottom: 6px; }
@@ -252,6 +269,8 @@ body.bgx-fullbleed .match-topbar a { color: #315a48; }
   .ss-table-top { min-height: 168px; }
   .ss-wheel { width: 160px; height: 160px; }
   .ss-die { width: 48px; height: 48px; flex-basis: 48px; }
+  .ss-die-slot { width: 48px; height: 48px; flex-basis: 48px; }
+  .ss-die-faces { width: 18px; height: 18px; top: -5px; right: -5px; }
   .ss-identity { min-height: 186px; }
 }
 

@@ -46,7 +46,7 @@ function makeGame(mixed: boolean): SeasonsGameView {
   player.hand = picked.slice(0, 2).map((card) => ({ ...card }));
   player.played = [{ i: picked[2]!.i, u: picked[2]!.u }];
 
-  const before = seasons.view(state, 0);
+  const before = seasons.view(state, 0, true);
   const hand = before.players[0]!.hand ?? [];
   const played = before.players[0]!.played;
   const cards = mixed ? [hand[0]!, played[0]!] : [hand[0]!, hand[1]!];
@@ -56,7 +56,7 @@ function makeGame(mixed: boolean): SeasonsGameView {
     choosingSeat: 0,
     options: { title: '选择一张牌', keep: 1, cards },
   };
-  return seasons.view(state, 0);
+  return seasons.view(state, 0, true);
 }
 
 function render(mixed: boolean): string {

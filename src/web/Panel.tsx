@@ -899,49 +899,59 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                     const art = dieArt(die.letter, die.id, die.face);
                     const pickable = canPickDie && die.pickedBy === null;
                     return (
-                      <button
-                        type="button"
-                        key={die.id}
-                        className={`ss-die ss-die-${die.letter}${die.pickedBy !== null ? ' ss-die-picked' : ''}`}
-                        aria-disabled={!pickable}
-                        onClick={() => pickable && send({ type: 'draft-dice', dieIndex: index })}
-                        onContextMenu={(event) => { event.preventDefault(); setReferenceDie(die); }}
-                        aria-label={
-                          die.rewards.summon
-                            ? '召唤等级 +1 骰子'
-                            : die.rewards.card
-                              ? '抽牌骰子'
-                              : `骰子 ${die.letter.toUpperCase()}`
-                        }
-                      >
-                        {art ? (
-                          <img src={art} alt="" draggable={false} />
-                        ) : (
-                          <span className="ss-die-fallback">
-                            {die.rewards.summon ? (
-                              <b aria-label="召唤等级 +1">✦+1</b>
-                            ) : die.rewards.card ? (
-                              <b aria-label="抽牌">▣</b>
-                            ) : (
-                              ELEMENTS.filter((element) => (die.rewards[element] ?? 0) > 0).map(
-                                (element) => (
-                                  <img
-                                    key={element}
-                                    src={elementArt(element)}
-                                    alt={ELEMENT_NAME[element]}
-                                    draggable={false}
-                                  />
-                                ),
-                              )
-                            )}
-                          </span>
-                        )}
-                        {die.pickedBy !== null && (
-                          <span className="ss-die-picked-mark" aria-hidden>
-                            已选
-                          </span>
-                        )}
-                      </button>
+                      <div className="ss-die-slot" key={die.id}>
+                        <button
+                          type="button"
+                          className={`ss-die ss-die-${die.letter}${die.pickedBy !== null ? ' ss-die-picked' : ''}`}
+                          aria-disabled={!pickable}
+                          onClick={() => pickable && send({ type: 'draft-dice', dieIndex: index })}
+                          onContextMenu={(event) => { event.preventDefault(); setReferenceDie(die); }}
+                          aria-label={
+                            die.rewards.summon
+                              ? '召唤等级 +1 骰子'
+                              : die.rewards.card
+                                ? '抽牌骰子'
+                                : `骰子 ${die.letter.toUpperCase()}`
+                          }
+                        >
+                          {art ? (
+                            <img src={art} alt="" draggable={false} />
+                          ) : (
+                            <span className="ss-die-fallback">
+                              {die.rewards.summon ? (
+                                <b aria-label="召唤等级 +1">✦+1</b>
+                              ) : die.rewards.card ? (
+                                <b aria-label="抽牌">▣</b>
+                              ) : (
+                                ELEMENTS.filter((element) => (die.rewards[element] ?? 0) > 0).map(
+                                  (element) => (
+                                    <img
+                                      key={element}
+                                      src={elementArt(element)}
+                                      alt={ELEMENT_NAME[element]}
+                                      draggable={false}
+                                    />
+                                  ),
+                                )
+                              )}
+                            </span>
+                          )}
+                          {die.pickedBy !== null && (
+                            <span className="ss-die-picked-mark" aria-hidden>
+                              已选
+                            </span>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          className="ss-die-faces"
+                          title="查看这颗骰子的六面（右键同样可用）"
+                          aria-label={`查看骰子 ${die.letter.toUpperCase()} 第 ${index + 1} 颗的六面`}
+                          onClick={(event) => { event.stopPropagation(); setReferenceDie(die); }}
+                        >
+                          六
+                        </button>
+                      </div>
                     );
                   })
                 ) : (

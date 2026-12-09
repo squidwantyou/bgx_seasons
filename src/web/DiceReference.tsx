@@ -14,9 +14,13 @@ export function DiceReference({ die, onClose }: { die: SeasonsDieView; onClose: 
   return <div className="ss-modal-backdrop" onClick={onClose}>
     <section className="ss-dice-reference" role="dialog" aria-modal="true" aria-label="季节骰六面"
       onClick={(event) => event.stopPropagation()}>
-      <header><b>季节骰 {die.letter.toUpperCase()} · 六面</b>
+      <header><b>季节骰 {die.letter.toUpperCase()} · 第 {die.id} 颗 · 六面</b>
         <button type="button" title="关闭" aria-label="关闭骰面参考" onClick={onClose}><X size={18} /></button></header>
-      {die.faces?.map(({ face, pip, rewards }) => <div className="ss-dice-reference-row" key={face}>
+      <p className="ss-reference-caption">六面一览，朝上的第 {die.face} 面已高亮</p>
+      {die.faces?.map(({ face, pip, rewards }) => <div
+        className={`ss-dice-reference-row${face === die.face ? ' ss-reference-current' : ''}`}
+        key={face}
+      >
         <img className="ss-reference-face" src={dieArt(die.letter, die.id, face)} alt={`第 ${face} 面`} />
         <span className="ss-reference-rewards">
           {ELEMENTS.map((element) => (rewards[element] ?? 0) > 0 && <span key={element}>
@@ -25,7 +29,7 @@ export function DiceReference({ die, onClose }: { die: SeasonsDieView; onClose: 
           {rewards.summon && <span>召唤等级 +1</span>}
           {rewards.card && <span>抽牌</span>}
           {rewards.transmute && <span>可晶化</span>}
-        </span><small>推进 {pip}</small>
+        </span><small>{face === die.face ? '朝上 · ' : ''}推进 {pip}</small>
       </div>)}
     </section>
   </div>;

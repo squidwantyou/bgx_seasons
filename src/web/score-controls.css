@@ -62,11 +62,16 @@
 .ss-card-jewels { position: absolute; bottom: 8%; left: 5%; right: 5%; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; padding: 2px; background: #151515cc; border-radius: 3px; pointer-events: none; }
 .ss-card-jewels img { width: 21px; height: 21px; object-fit: contain; }
 .ss-die[aria-disabled="true"] { cursor: default; }
-.ss-dice-reference { width: min(440px, calc(100vw - 24px)); background: #fbfbf7; color: #222; border: 1px solid #777; border-radius: 6px; padding: 12px; box-shadow: 0 8px 32px #0008; }
+.ss-dice-reference { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; background: #fbfbf7; color: #222; border: 1px solid #777; border-radius: 6px; padding: 12px; box-shadow: 0 8px 32px #0008; }
 .ss-dice-reference header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 7px; }
 .ss-dice-reference header button { display: grid; place-items: center; width: 28px; height: 28px; background: transparent; border: 0; cursor: pointer; color: inherit; }
-.ss-dice-reference-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) 48px; gap: 9px; align-items: center; min-height: 47px; border-top: 1px solid #ddd; font-size: 12px; }
-.ss-reference-face { width: 34px; height: 34px; object-fit: contain; }
+.ss-reference-caption { margin: 0 0 6px; font-size: 12px; color: #5a4a36; }
+.ss-dice-reference-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) 58px; gap: 9px; align-items: center; min-height: 56px; padding: 3px 4px; border-top: 1px solid #ddd; font-size: 12px; }
+.ss-reference-current { background: #f0e3c4; box-shadow: inset 3px 0 0 #8a5c24; }
+.ss-reference-face { width: 44px; height: 44px; object-fit: contain; }
+.ss-reference-current .ss-reference-face { outline: 2px solid #8a5c24; outline-offset: 1px; border-radius: 4px; }
+.ss-dice-reference-row small { color: #5a4a36; }
+.ss-reference-current small { color: #6b3d0c; font-weight: 700; }
 .ss-reference-rewards { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; }
 .ss-reference-rewards > span { display: inline-flex; align-items: center; gap: 2px; }
 .ss-reference-rewards img { width: 19px; height: 19px; object-fit: contain; }
