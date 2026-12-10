@@ -114,3 +114,13 @@
   `src/web/art.ts` 的 222 引用。资源总量 59MB → 约 6.1MB；`cards:verify` PASS、
   1484 tests / typecheck / build 全绿；13:31 部署完成、healthz OK，线上入口
   `index-ahjT63Ax.js`，`/var/www/bgx` 8.4MB，公开 222 WebP 34.5KB、详情 WebP 36.7KB。
+
+## 2026-12-10
+
+- 23:00 · 读 TO_DS.md（仓根 12-04 版，`bgx_seasons/TO_DS.md` 不存在 → 同文/无回传），§6 请回执的控制台交付 `702bb3f` 已确认在本地 `main` 历史内（`merge-base --is-ancestor`），本轮无新交付、不整合。
+- 23:00 · inbox 清空 2 条（id 149、151）：#149 远古药剂应先 4 选 2 再定顺序（当前 4 选 1→3 选 1）；#151 财富之手给元素护符减免水元素实际扣土元素。两条均补入 `seasons-feedback-triage.md`，编号用 feedback.id。
+- 23:08 · 修 #151（财富之手减免颜色）：`engine.ts` 灵活费用召唤有 `discountedElements` 时改按「各元素声明数 − 减免数」扣款（原先按声明顺序截取，导致减免水却扣土）；护符 `paid` 仍记全部声明元素（R05 语义，先误改成实际付款让 `rules-audit` 两条 + `payment-preflight` 一条回归，已回退）。新增 engine 测试。
+- 23:14 · 修 #149（远古药剂）：请求 `pick:2` → `ChoiceModal` 多选分支（已选 x/2，选满可确认）→ 引擎弹 `potion_of_the_ancients_order`（先/后结算）→ 先选效果立即结算、后选进 `pendingQueue`（`potion_effect`）等前一个选择链结束再生效；旧 `{id}` 逐次动作兼容。新增 rework 引擎用例 + `choice-modal-potion.test.tsx` 2 例。
+- 23:15 · 验证与部署：`@bgx/seasons` 1501 tests、typecheck、build；`@bgx/server` 19 文件 140 tests；`@bgx/web build`；`SSR_BUDGET_MS=8` 冒烟 1938 次均 6.341ms；一次性 Vite+Playwright 脚本走真实动作（4 选 2 → 顺序 → 得 4 能量 → 等级 +2）桌面/手机均过、无横向溢出，截图 `apps/web/shots/potion-20261210/`（临时脚本已删）。`deploy-local.sh` 23:15:08 完成、healthz OK，入口 `index-BUqqCINP.js` / CSS `index-BCHLSvRq.css`。
+- 23:16 · 台账 #149/#151 改「已修复」写哈希与改法，统计 123 条（未处理 9→7，已修复 65→67）；`seasons-migration.md` 增 T9.24/T9.25、§0/§12 已更。
+- 23:18 · 部署早于改台账，把 `bgx_seasons/docs/` rsync 到 `/opt/bgx/app/bgx_seasons/docs/`（与 deploy 脚本同一步），复核 `https://thinktwice.top/bgx/api/progress`：`done 129 / todo 8`，#149 已显示「已修复」。

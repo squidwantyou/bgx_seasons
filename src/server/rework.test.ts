@@ -1739,6 +1739,32 @@ describe('extension continuations and source boundaries', () => {
     expect(state.pendingChoice).toBeNull();
     expect(state.discard.filter((c) => c.i === 74)).toHaveLength(1);
   });
+  it('Ancient potion lets the player pick two effects, then their order (#149)', () => {
+    let state = ready([ref(74)]);
+    state = act(state, { type: 'activate', cardUid: ref(74).u });
+    expect(state.pendingChoice?.key).toBe('potion_of_the_ancients');
+    expect(state.pendingChoice?.options.pick).toBe(2);
+    const gauge = state.players[0]!.gauge;
+    const fire = state.players[0]!.energies.fire;
+    // 4 选 2：少于两个、重复同一个都拒绝；未点确认前不结算任何效果。
+    expect(seasons.reduce(state, 0, { type: 'resolve-choice', choice: { ids: ['gauge'] } }, ctx).ok).toBe(false);
+    expect(seasons.reduce(state, 0, { type: 'resolve-choice', choice: { ids: ['gauge', 'gauge'] } }, ctx).ok).toBe(false);
+    state = choose(state, { ids: ['energy', 'gauge'] });
+    expect(state.pendingChoice?.key).toBe('potion_of_the_ancients_order');
+    expect(state.pendingChoice?.options.effects).toEqual(['energy', 'gauge']);
+    expect(state.players[0]!.gauge).toBe(gauge);
+    // 选「energy 先」：先弹获得 4 能量，召唤等级等这个选择结算完才 +2。
+    state = choose(state, { id: '0' });
+    expect(state.pendingChoice?.key).toBe('extension_energy');
+    expect(state.players[0]!.gauge).toBe(gauge);
+    state = choose(state, { fire: 4 });
+    expect(state.players[0]!.gauge).toBe(gauge + 2);
+    expect(state.players[0]!.energies.fire).toBe(fire + 4);
+    expect(state.pendingChoice).toBeNull();
+    expect(state.discard.filter((card) => card.i === 74)).toHaveLength(1);
+    // 两个效果都已用掉，本轮不能再激活一次。
+    expect(seasons.reduce(state, 0, { type: 'activate', cardUid: ref(74).u }, ctx).ok).toBe(false);
+  });
   it('Fountain pays only with an empty hand', () => {
     expect(endRound(ready([ref(75)])).players[0]!.crystals).toBe(103);
     expect(endRound(ready([ref(75)], [ref(1)])).players[0]!.crystals).toBe(100);

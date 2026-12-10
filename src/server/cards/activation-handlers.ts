@@ -26,6 +26,8 @@ export interface ActivationRequest {
   branches?: { id: string; label: string; enabled?: boolean }[];
   cards?: CardRef[];
   orderOnly?: boolean;
+  /** branch 多选：一次提交多少个分支（远古药剂 #149 先 4 选 2）。 */
+  pick?: number;
   bottomRest?: boolean;
   source?: 'hand_or_play';
   then?: 'necrotic_energy';
@@ -207,7 +209,8 @@ const POTION_HANDLERS: Readonly<Record<string, ActivationHandler>> = {
     request: () => ({
       kind: 'branch',
       amount: 2,
-      title: '远古药剂：选择两种效果',
+      pick: 2,
+      title: '远古药剂：选择两种效果，再决定结算顺序',
       label: '确认',
       branches: [
         { id: 'transmute', label: '储备能量全部晶化，每个 4 水晶' },

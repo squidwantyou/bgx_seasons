@@ -4198,6 +4198,43 @@ describe('seasons cost reduction', () => {
     expect(me.played.some((card) => card.u === 9200)).toBe(true);
     expect(me.energies[element]).toBe(1);
   });
+
+  it('财富之手：减免水元素时实际只扣土元素，水仍算作护符已支付 (#151)', () => {
+    const def = BASE_CARDS.find((card) => card.effect?.typeKey === 'elemental_amulet')!;
+    const base = summonReady();
+    const state: SeasonsState = {
+      ...base,
+      turnOwner: 0,
+      players: base.players.map((player, seat) =>
+        seat === 0
+          ? {
+              ...player,
+              played: [{ i: 20, u: 8820 }],
+              hand: [{ i: def.id, u: 9120 }, ...player.hand],
+              energies: { water: 1, air: 0, fire: 0, earth: 1 },
+              crystals: 0,
+              maxEnergy: 20,
+            }
+          : player,
+      ),
+    };
+    const res = seasons.reduce(
+      state,
+      0,
+      { type: 'summon', cardUid: 9120, paidElements: ['water', 'earth'], discountedElements: ['water'] },
+      ctx,
+    );
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const me = res.state.players[0]!;
+    // 减免的是水：水还剩 1，土被扣光。
+    expect(me.energies.water).toBe(1);
+    expect(me.energies.earth).toBe(0);
+    // 规则复核 R05：减免掉的元素仍视为已支付 —— 土给 +5 水晶，水也给「选择 2 个能量」。
+    expect(me.crystals).toBe(5);
+    expect(res.state.pendingChoice?.key).toBe('elemental_amulet_water');
+    expect(me.played.find((card) => card.u === 9120)?.paid).toEqual(['water', 'earth']);
+  });
 });
 
 describe('seasons extension card rules', () => {

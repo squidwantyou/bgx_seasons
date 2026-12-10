@@ -281,6 +281,11 @@ function promoteQueued(state: SeasonsState): SeasonsState {
         next.options.remainingUids as number[], next.options.forfeited === true));
     }
     if (next.kind === 'finish_game') return finishGame({ ...state, month: Math.max(state.month, TOTAL_MONTHS), pendingQueue: rest });
+    if (next.kind === 'potion_effect') {
+      const applied = ancientElixirEffect({ ...state, pendingQueue: rest }, next.choosingSeat,
+        String(next.options.effect ?? ''));
+      return applied.ok ? promoteQueued(applied.state) : promoteQueued({ ...state, pendingQueue: rest });
+    }
     if (next.kind === 'summon_entry') {
       const base = resolveSummonEntry({ ...state, pendingQueue: [] },
         next.choosingSeat, Number(next.options.cardUid));
@@ -2002,6 +2007,16 @@ function summon(
         return fail('invalid_payment', '实际支付与声明元素及减免数量不符');
       }
       payment = payElementSources(payer, { ...cost, crystal: 0 }, paidSources, undefined, true);
+    } else if (discountedElements !== undefined) {
+      // 反馈 #151：声明了减免哪些元素，就只保留其余元素支付；
+      // 旧逻辑按声明顺序截取，会把「减免水」实际做成「减免土」。
+      const actualCost = Object.fromEntries(ELEMENTS.map((element) => [
+        element,
+        Math.max(0, (counts[element] ?? 0) - discountedElements.filter((item) => item === element).length),
+      ])) as Record<Element, number>;
+      const short = ELEMENTS.find((element) => actualCost[element] > reserveElementCount(me, element));
+      if (short) return fail('energy_low', `${ELEMENT_NAME_ZH[short]}能量不足`);
+      payment = payElementSources(payer, { ...actualCost, crystal: 0 }, undefined, undefined, false);
     } else {
       const payable = declared.filter((element) => reserveElementCount(me, element) > 0)
         .slice(0, declared.length - reduction);
@@ -2012,6 +2027,8 @@ function summon(
     }
     if (!payment.ok) return fail(payment.code, payment.message);
     payer = payment.player;
+    // 元素护符按「声明」的元素触发（减免掉的元素仍视为已支付，见规则复核 R05），
+    // 这里只影响实际扣哪个颜色的能量（反馈 #151）。
     paid = [...declared];
   } else {
     const payment = payElementSources(payer, cost, paidSources, paidElements, false, winterStaffActive(state, me));
@@ -3176,6 +3193,52 @@ function continueTitan(state: SeasonsState, plan: TitanPlan): ReduceResult<Seaso
     `${seatName(plan.actor)}「水晶泰坦」：完成牺牲及弃牌，弃掉全部水晶；${seatName(plan.targetSeat)}完成目标牺牲`) } };
 }
 
+/** 远古药剂（反馈 #149）：先选两种效果，再排定结算顺序。 */
+const ANCIENT_ELIXIR_LABEL: Record<string, string> = {
+  transmute: '储备能量全部晶化',
+  draw: '抽 2 张保留 1 张',
+  gauge: '召唤等级 +2',
+  energy: '获得 4 个任意能量',
+};
+
+/** 把远古药剂的单个效果结算到状态上；外层的排队/顺序由调用方负责。 */
+function ancientElixirEffect(
+  state: SeasonsState,
+  seat: number,
+  effect: string,
+): ReduceResult<SeasonsState> {
+  const me = state.players[seat];
+  if (!me) return fail('bad_seat', '座位不存在');
+  let next: SeasonsState = { ...state, pendingChoice: null, pendingCards: null,
+    log: pushLog(state.log, 'effect',
+      `${seatName(seat)}「远古药剂」：${ANCIENT_ELIXIR_LABEL[effect] ?? effect}`) };
+  if (effect === 'energy') {
+    return { ok: true, events: [], state: queueChoice(next, {
+      kind: 'element_alloc', key: 'extension_energy', choosingSeat: seat,
+      options: { amount: 4, title: '选择获得 4 个能量', target: 'reserve', label: '获得', sourceCard: '远古药剂' },
+    }) };
+  }
+  if (effect === 'gauge') {
+    return { ok: true, events: [], state: patchPlayer(next, seat, (player) => ({ gauge: player.gauge + 2 })) };
+  }
+  if (effect === 'transmute') {
+    const reserve = energySum(me.energies);
+    return resolveElementAlloc(next, seat, {
+      kind: 'element_alloc', key: 'ancient_transmute', choosingSeat: seat,
+      options: { title: '晶化全部储备元素', label: '晶化', mode: 'pay',
+        amount: reserve, maxPerElement: { ...me.energies }, reserveOnly: true,
+        then: 'pay_energy_reward', reward: { crystals: reserve * (4 + crystalBonus(me)) }, sourceCard: '远古药剂' },
+    }, { ...me.energies });
+  }
+  const drawn: CardRef[] = [];
+  for (let i = 0; i < 2; i++) { const [s, card] = drawOne(next); next = s; if (card) drawn.push(card); }
+  return { ok: true, events: [], state: { ...next, pendingCards: drawn.length ? drawn : null,
+    pendingChoice: drawn.length ? {
+      kind: 'card_list', key: 'ancient_draw', choosingSeat: seat, cards: drawn,
+      options: { title: '保留一张牌', keep: 1, label: '保留', sourceCard: '远古药剂' },
+    } : null } };
+}
+
 /** Explicit extension continuations. No unknown choice can fall into free summon. */
 function resolveExtensionChoice(
   state: SeasonsState,
@@ -3596,14 +3659,59 @@ function resolveExtensionChoice(
     return done(pending.key === 'staff_of_winter' ? gain(activated(next), 3)
       : gainCrystals(next, seat, 12, source));
   }
+  if (pending.key === 'potion_of_the_ancients_order') {
+    // 反馈 #149 第二段：两种效果都已选好，这里只决定谁先谁后；后一个进队列，
+    // 等前一个的后续选择（摸牌/获得能量）结算完再自动生效。
+    const effects = Array.isArray(options.effects) ? options.effects as string[] : [];
+    const index = id === '0' || id === '1' ? Number(id) : -1;
+    if (index < 0 || effects.length !== 2 || new Set(effects).size !== 2 ||
+      effects.some((effect) => !(effect in ANCIENT_ELIXIR_LABEL))) {
+      return fail('invalid_choice', '请选择两种效果的结算顺序');
+    }
+    const actId = typeof options.actId === 'string' ? options.actId : String(sourceUid);
+    let base: SeasonsState = { ...state, pendingChoice: null, pendingCards: null };
+    if (!me.activatedThisTurn.includes(actId)) base = markActivated(base, seat, actId);
+    const first = ancientElixirEffect(base, seat, effects[index]!);
+    if (!first.ok) return first;
+    return done(queueChoice(first.state, {
+      kind: 'potion_effect', key: 'potion_effect', choosingSeat: seat,
+      options: { effect: effects[1 - index]!, sourceCard: '远古药剂', cardUid: sourceUid },
+    }));
+  }
   if (pending.key === 'potion_of_the_ancients') {
+    const picks = Array.isArray(record.ids)
+      ? (record.ids as unknown[]).filter((item): item is string => typeof item === 'string')
+      : null;
+    if (picks) {
+      if (picks.length !== 2 || new Set(picks).size !== 2 ||
+        picks.some((effect) => !(effect in ANCIENT_ELIXIR_LABEL))) {
+        return fail('invalid_choice', '请选择两种不同的效果');
+      }
+      return done({ ...clear(), pendingChoice: {
+        kind: 'branch', key: 'potion_of_the_ancients_order', choosingSeat: seat,
+        options: {
+          title: '远古药剂：选择两种效果的结算顺序',
+          label: '确认顺序',
+          sourceCard: '远古药剂',
+          cardUid: sourceUid,
+          actId: options.actId,
+          effects: picks,
+          branches: picks.map((effect, idx) => ({
+            id: String(idx),
+            label: `${idx === 0 ? '先结算' : '后结算'}：${ANCIENT_ELIXIR_LABEL[effect]}`,
+          })),
+        },
+      }, log: pushLog(state.log, 'effect',
+        `${seatName(seat)}「远古药剂」：选择「${picks.map((effect) => ANCIENT_ELIXIR_LABEL[effect]).join('」「')}」`) });
+    }
+    // 旧客户端/旧存档仍按一次一个分支提交，保持原顺序结算，只是不再展开新选择。
     const used = Array.isArray(options.selected) ? options.selected as string[] : [];
     if (!['transmute', 'draw', 'gauge', 'energy'].includes(id) || used.includes(id)) {
       return fail('invalid_choice', '请选择尚未使用的药剂效果');
     }
     let next = activated(clear());
     if (used.length === 0) next = { ...next, pendingQueue: [{
-      ...pending, options: { ...options, selected: [id],
+      ...pending, options: { ...options, pick: undefined, selected: [id],
         branches: (options.branches as { id: string; label: string }[]).filter((branch) => branch.id !== id) },
     }, ...next.pendingQueue] };
     next = { ...next, log: pushLog(next.log, 'effect',

@@ -53,12 +53,14 @@ export function ChoiceModal({ game, mySeat, onSend, paidSources = [], payTokens 
   const [alloc, setAlloc] = useState<Record<Element, number>>({ water: 0, air: 0, fire: 0, earth: 0 });
   const [selectedCards, setSelectedCards] = useState<number[]>([]);
   const [storedPicked, setStoredPicked] = useState<string[]>([]);
+  const [pickedBranches, setPickedBranches] = useState<string[]>([]);
 
   const choiceKey = pending ? `${pending.kind}:${pending.key}:${JSON.stringify(pending.options)}` : '';
   useEffect(() => {
     setAlloc({ water: 0, air: 0, fire: 0, earth: 0 });
     setSelectedCards([]);
     setStoredPicked([]);
+    setPickedBranches([]);
   }, [choiceKey]);
 
   if (!pending || pending.choosingSeat !== mySeat) return null;
@@ -87,6 +89,8 @@ export function ChoiceModal({ game, mySeat, onSend, paidSources = [], payTokens 
   const branches = Array.isArray(options.branches)
     ? (options.branches as { id: string; label?: string; enabled?: boolean }[])
     : [];
+  // 反馈 #149：远古药剂这类「先多选几个分支、再决定顺序」的选择。
+  const branchPick = typeof options.pick === 'number' ? options.pick : 0;
   const elementalBranch = kind === 'branch' && branches.length > 0
     && branches.every((branch) => ELEMENTS.includes(branch.id as Element));
   const showsAllocation = kind === 'element_alloc' || elementalBranch;
@@ -291,6 +295,34 @@ export function ChoiceModal({ game, mySeat, onSend, paidSources = [], payTokens 
         >
           {label}
         </button>
+      </div>
+    );
+  } else if (kind === 'branch' && branchPick > 0 && !elementalBranch) {
+    const toggleBranch = (branch: { id: string; enabled?: boolean }) => {
+      if (branch.enabled === false) return;
+      setPickedBranches((current) => {
+        if (current.includes(branch.id)) return current.filter((item) => item !== branch.id);
+        if (current.length >= branchPick) return [...current.slice(1), branch.id];
+        return [...current, branch.id];
+      });
+    };
+    body = (
+      <div className="ss-choice-row" role="group" aria-label={title}>
+        {cards.length > 0 && <div className="ss-choice-preview">{cards.map((card) => <TableCard key={card.u} card={card} />)}</div>}
+        <p className="ss-muted">选择 {branchPick} 种效果（已选 {pickedBranches.length} / {branchPick}），确认后再决定结算顺序。</p>
+        {branches.map((branch) => (
+          <button key={branch.id} type="button"
+            className={`ss-button${pickedBranches.includes(branch.id) ? ' ss-button-primary' : ''}`}
+            aria-label={branch.label ?? branch.id}
+            aria-pressed={pickedBranches.includes(branch.id)}
+            disabled={branch.enabled === false}
+            onClick={() => toggleBranch(branch)}>
+            {branch.label ?? branch.id}
+          </button>
+        ))}
+        <button type="button" className="ss-button ss-button-primary"
+          disabled={pickedBranches.length !== branchPick}
+          onClick={() => submit({ ids: pickedBranches })}>{label || '确认选择'}</button>
       </div>
     );
   } else if (kind === 'branch') {
