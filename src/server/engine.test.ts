@@ -166,6 +166,24 @@ describe('seasons setup', () => {
     expect(Math.max(...uids)).toBe(100);
   });
 
+  it('#100 天命所归：跳过轮抽，直接 9 张进入组牌', () => {
+    const state = seasons.setup(2, { opening: 'fate' }, createRng('fate-seed'));
+    expect(state.phase).toBe('organize');
+    expect(state.draftRound).toBe(9);
+    expect(state.players.every((player) => player.draftHand.length === 0)).toBe(true);
+    expect(state.players.every((player) => player.drafted.length === 9)).toBe(true);
+    expect(state.deck).toHaveLength(82);
+    expect(state.log[0]?.msg).toContain('天命所归');
+    const view = seasons.view(state, 0);
+    expect(view).toMatchObject({ phase: 'organize', myTurn: true });
+    expect(view.players[0]?.draftedCount).toBe(9);
+    // 跳过轮抽后不能再选轮抽牌。
+    const card = state.players[0]!.drafted[0]!;
+    const picked = seasons.reduce(state, 0, { type: 'draft-pick', cardUid: card.u }, ctx);
+    expect(picked.ok).toBe(false);
+    expect(toPlay(state).phase).toBe('play');
+  });
+
   it('#124 月份日志只写一次「季」', () => {
     const state = toPlay(draftAll(setup()));
     const msg = state.log.find((entry) => entry.msg.startsWith('第 1 年'))?.msg;

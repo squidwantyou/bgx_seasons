@@ -1064,7 +1064,16 @@ function setup(
     }
   }
 
-  return {
+  // 「天命所归」（反馈 #100）：跳过轮抽，把这 9 张直接算作已选牌进入组牌。
+  const fateMode = options.opening === 'fate';
+  if (fateMode) {
+    for (const player of players) {
+      player.drafted.push(...player.draftHand);
+      player.draftHand = [];
+    }
+  }
+
+  const base: SeasonsState = {
     version: 1,
     ...(options.consoleMode?.includes('enabled') ? { consoleEnabled: true } : {}),
     ...(options.consoleMode?.includes('noCrystalBadgeStack') ? { noCrystalBadgeStack: true } : {}),
@@ -1072,8 +1081,8 @@ function setup(
     actionSeq: 0,
     rngSeed: seed,
     rngCursor: cursor,
-    phase: 'draft',
-    draftRound: 0,
+    phase: fateMode ? 'organize' : 'draft',
+    draftRound: fateMode ? DRAFT_ROUNDS : 0,
     players,
     deck,
     discard: [],
@@ -1095,12 +1104,18 @@ function setup(
     ...(teams ? { teams } : {}),
     log: [{
       t: 'draft',
-      msg: teams
-        ? `轮抽开始：每人 9 张牌（2v2 组队赛：${teams.map((team) => team.name).join(' vs ')}；牌库已移除「盗窃妖精」）`
-        : '轮抽开始：每人 9 张牌',
+      msg: fateMode
+        ? (teams
+          ? `天命所归：跳过轮抽，每人直接获得 9 张牌，进入组牌阶段（2v2 组队赛：${teams.map((team) => team.name).join(' vs ')}；牌库已移除「盗窃妖精」）`
+          : '天命所归：跳过轮抽，每人直接获得 9 张牌，进入组牌阶段')
+        : (teams
+          ? `轮抽开始：每人 9 张牌（2v2 组队赛：${teams.map((team) => team.name).join(' vs ')}；牌库已移除「盗窃妖精」）`
+          : '轮抽开始：每人 9 张牌'),
       seq: 1,
     }],
   };
+  // 「天命不凡」在序章选定 9 张后触发；跳过轮抽时同样按已选定处理。
+  return fateMode ? prepareDraftTwists(base) : base;
 }
 
 /* ------------------------------------------------------------------ */

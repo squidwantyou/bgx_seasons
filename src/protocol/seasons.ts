@@ -45,6 +45,18 @@ export const seasonsCatalog: GameCatalog = {
       ],
     },
     {
+      id: 'opening',
+      label: '开局方式',
+      type: 'select',
+      description:
+        '标准：轮抽 9 轮选牌。天命所归：跳过轮抽，开局直接获得 9 张牌进入组牌（反馈 #100）。',
+      default: 'draft',
+      choices: [
+        { value: 'draft', label: '轮抽（标准）' },
+        { value: 'fate', label: '天命所归（跳过轮抽，直接 9 张）' },
+      ],
+    },
+    {
       id: 'pool',
       label: '卡池',
       type: 'select',
@@ -112,6 +124,8 @@ export const seasonsOptionsSchema = z
   .object({
     /** 个人赛（默认）或 2v2 组队赛；组队赛固定 4 人。 */
     mode: z.enum(['solo', 'team']).optional(),
+    /** 开局方式：标准轮抽，或「天命所归」跳过轮抽直接获得 9 张。 */
+    opening: z.enum(['draft', 'fate']).optional(),
     pool: z.enum(['standard', 'five_fortunes', 'dice_season']).optional(),
     extensions: z.array(z.enum(['base', 'ext1', 'ext2', 'promo'])).optional(),
     consoleMode: z
