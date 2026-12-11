@@ -25,8 +25,17 @@ import { seasons, type SeasonsState } from './engine.js';
 const rng = createRng('seasons-test');
 const ctx = { now: 0, rng };
 
+/**
+ * 先手自 2026-12-12 起由引擎随机抽取（反馈 #153）。绝大多数用例关心的是卡牌结算而不是
+ * 先手，固定成座位 1 可以让「座位 0 先选骰」的既有夹具继续成立；先手随机性由本轮新增的
+ * 「随机先手」用例单独覆盖。
+ */
+function pinStart(state: SeasonsState, seat = 0): SeasonsState {
+  return { ...state, startPlayer: seat, currentPicker: seat };
+}
+
 function setup(seed = 'seasons-test'): SeasonsState {
-  return seasons.setup(2, seasonsDefaultOptions, createRng(seed));
+  return pinStart(seasons.setup(2, seasonsDefaultOptions, createRng(seed)));
 }
 
 function apply(
@@ -200,6 +209,39 @@ describe('seasons setup', () => {
     expect(a.players[1]?.draftHand).toEqual(b.players[1]?.draftHand);
     expect(a.rngSeed).toBe(b.rngSeed);
     expect(a.players[0]?.draftHand).not.toEqual(c.players[0]?.draftHand);
+  });
+
+  it('#153 先手随机：同 seed 稳定、不同 seed 抽到两个座位', () => {
+    const first = seasons.setup(2, seasonsDefaultOptions, createRng('start-same'));
+    const again = seasons.setup(2, seasonsDefaultOptions, createRng('start-same'));
+    // 先手写进状态：同 seed 重来必得同一先手，且不动发牌。
+    expect(again.startPlayer).toBe(first.startPlayer);
+    expect(again.players.map((player) => player.draftHand)).toEqual(
+      first.players.map((player) => player.draftHand),
+    );
+    const starts = new Set<number>();
+    for (let index = 0; index < 40; index += 1) {
+      starts.add(seasons.setup(2, seasonsDefaultOptions, createRng(`start-${index}`)).startPlayer);
+    }
+    // 每个座位都有机会先手（2 人局不再固定座位 1）。
+    expect([...starts].sort()).toEqual([0, 1]);
+  });
+
+  it('#153 先手随机：开局日志写出先手座位', () => {
+    const state = seasons.setup(2, seasonsDefaultOptions, createRng('start-log'));
+    expect(state.log[0]?.msg).toContain(`随机先手：座位 ${state.startPlayer + 1}`);
+    expect(state.currentPicker).toBe(state.startPlayer);
+  });
+
+  it('#153 先手随机：进入对局后由随机先手开始选骰，别人不能抢', () => {
+    const state = toPlay(draftAll(seasons.setup(2, seasonsDefaultOptions, createRng('start-picker'))));
+    expect(state.currentPicker).toBe(state.startPlayer);
+    const other = (state.startPlayer + 1) % 2;
+    const blocked = seasons.reduce(state, other, { type: 'draft-dice', dieIndex: 0 }, ctx);
+    expect(blocked.ok).toBe(false);
+    if (!blocked.ok) expect(blocked.code).toBe('not_your_turn');
+    const picked = apply(state, state.startPlayer, { type: 'draft-dice', dieIndex: 0 });
+    expect(picked.currentPicker).toBe(other);
   });
 
   it('支持 2–4 人，少于 2 人或多于 4 人拒绝', () => {
@@ -5068,8 +5110,11 @@ describe('seasons 2v2 组队赛', () => {
       }
     }
     next = toPlay(next);
-    for (let seat = 0; seat < 4; seat += 1) {
-      next = apply(next, seat, { type: 'draft-dice', dieIndex: seat });
+    // 先手自 #153 起随机，选骰顺序跟着 currentPicker 走（2v2 也照实际顺序覆盖）。
+    for (let n = 0; n < 4; n += 1) {
+      const seat = next.currentPicker ?? 0;
+      const dieIndex = next.season!.dice.findIndex((die) => die.pickedBy === null);
+      next = apply(next, seat, { type: 'draft-dice', dieIndex });
     }
     return next;
   }
@@ -5111,6 +5156,23 @@ describe('seasons 2v2 组队赛', () => {
       { id: 0, name: '队伍 1', seats: [0, 1] },
       { id: 1, name: '队伍 2', seats: [2, 3] },
     ]);
+  });
+
+  it('#153 2v2 先手在整桌 4 个座位里随机，不影响分队与轮抽', () => {
+    const starts = new Set<number>();
+    for (let index = 0; index < 60; index += 1) {
+      const state = teamSetup(`team-start-${index}`);
+      expect([0, 1, 2, 3]).toContain(state.startPlayer);
+      expect(state.currentPicker).toBe(state.startPlayer);
+      expect(state.teams).toEqual(TEAMS);
+      // 先手不改变手牌大小与牌库张数。
+      expect(state.players.every((player) => player.draftHand.length === 9)).toBe(true);
+      expect(state.deck).toHaveLength(98 - 36);
+      expect(state.log[0]?.msg).toContain('随机先手');
+      starts.add(state.startPlayer);
+    }
+    // 4 个座位都出现得到（不再固定 0 号座位先手）。
+    expect([...starts].sort()).toEqual([0, 1, 2, 3]);
   });
 
   it('个人赛不携带队伍，组队赛视图公开队伍', () => {
@@ -5162,7 +5224,9 @@ describe('seasons 2v2 组队赛', () => {
   });
 
   it('4 人 2v2 从轮抽自动打到 36 个月终局', () => {
-    let state = teamSetup('team-full');
+    // 自动对局驱动只做通用兜底选择；固定先手保持这条长回归的确定性，
+    // 先手随机性由「随机先手」用例覆盖。
+    let state = pinStart(teamSetup('team-full'));
     while (state.phase === 'draft') {
       for (let seat = 0; seat < 4; seat += 1) {
         const card = state.players[seat]?.draftHand[0];

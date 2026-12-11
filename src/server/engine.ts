@@ -1038,6 +1038,10 @@ function setup(
   const teams = teamMode ? normalizeTeams(ctx?.teams, playerCount) : null;
 
   const seed = rng.int(0x7fffffff);
+  // 反馈 #153：先手随机，不再固定座位 1。在全部座位上均匀抽一个座位，结果写进
+  // state.startPlayer（撤销/回放都从状态重算，之后不再取随机数）。2v2 同样整桌均匀抽取，
+  // 不按队伍各抽一人——先手只是座位顺序的起点，不影响分队。
+  const startSeat = rng.int(playerCount);
   let cursor = 0;
 
   let entries = poolEntries(options);
@@ -1090,8 +1094,8 @@ function setup(
     year: 1,
     seasonIdx: 0,
     season: null,
-    startPlayer: 0,
-    currentPicker: 0,
+    startPlayer: startSeat,
+    currentPicker: startSeat,
     turnOwner: null,
     pickedThisSeason: [],
     dicePicked: [],
@@ -1104,13 +1108,13 @@ function setup(
     ...(teams ? { teams } : {}),
     log: [{
       t: 'draft',
-      msg: fateMode
+      msg: `${fateMode
         ? (teams
           ? `天命所归：跳过轮抽，每人直接获得 9 张牌，进入组牌阶段（2v2 组队赛：${teams.map((team) => team.name).join(' vs ')}；牌库已移除「盗窃妖精」）`
           : '天命所归：跳过轮抽，每人直接获得 9 张牌，进入组牌阶段')
         : (teams
           ? `轮抽开始：每人 9 张牌（2v2 组队赛：${teams.map((team) => team.name).join(' vs ')}；牌库已移除「盗窃妖精」）`
-          : '轮抽开始：每人 9 张牌'),
+          : '轮抽开始：每人 9 张牌')}；随机先手：${seatName(startSeat)}`,
       seq: 1,
     }],
   };
