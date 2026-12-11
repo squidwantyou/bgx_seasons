@@ -3463,6 +3463,10 @@ function resolveExtensionChoice(
       next = logCardsKept(patchPlayer(next, seat, (player) => ({ hand: [...player.hand, card] })),
         seat, [card], '复活药剂');
       next = { ...next, log: pushLog(next.log, 'effect', `${seatName(seat)}「复活药剂」：其余 ${rest.length} 张按原顺序置于弃牌堆底`) };
+      const deferredShieldUid = Number(options.deferredShieldUid);
+      if (Number.isFinite(deferredShieldUid) && deferredShieldUid > 0) {
+        next = sacrificeShieldAfterEffect(next, seat, deferredShieldUid);
+      }
       return done(activated(next));
     }
     if (options.stage === 'top') {
@@ -5899,6 +5903,29 @@ function cardSacrificed(
   return next;
 }
 
+/**
+ * #152：泽拉神盾代替牺牲时，等效果结算完再把盾送进弃牌堆。
+ * 效果候选池因此不会包含刚刚用来替代牺牲的盾。
+ */
+function sacrificeShieldAfterEffect(
+  state: SeasonsState, seat: number, shieldUid: number,
+): SeasonsState {
+  const owner = state.players[seat];
+  const shield = owner?.played.find((item) => item.u === shieldUid);
+  if (!owner || !shield) return state;
+  const discarded: SeasonsState = {
+    ...state,
+    discard: [...state.discard, { i: owner.cardMarks?.[shieldUid]?.ravenOriginalId ?? shield.i, u: shieldUid }],
+  };
+  const settled = patchPlayer(discarded, seat, (player) => ({
+    ...cardSacrificed(player, shield),
+    played: player.played.filter((item) => item.u !== shieldUid),
+  }));
+  const paid = gainCrystals(settled, seat, 10, '泽拉神盾：代替牺牲');
+  return { ...paid, log: pushLog(paid.log, 'activate',
+    `${seatName(seat)} 牺牲「${cardById(printedCard(owner, shield).i)?.nameZh ?? shield.i}」代替本次牺牲的代价`) };
+}
+
 function sacrificeTaxOwners(state: SeasonsState, seat: number): number[] {
   return state.players.flatMap((player) => player.seat === seat ? [] :
     player.played.filter((card) => card.i === 92 && !lockedOut(player, card)).map(() => player.seat));
@@ -6511,6 +6538,9 @@ function activate(
 
   // 需要牺牲自身的药剂先离场；死灵匕首的支付目标另行选择。
   const activationHandler = ACTIVATION_HANDLERS[activationKeyOf(def)];
+  // #152：泽拉神盾代替复活药剂牺牲时，盾要等药剂结算完才离场（否则会被
+  // 药剂自己的弃牌堆候选挖回来）。
+  let deferredShield: CardInstance | undefined;
   // Magma Core must announce its choice before sacrificing. Its activation
   // registry entry is only a legacy direct-effect fallback.
   if (
@@ -6523,7 +6553,10 @@ function activate(
     if (removedUid !== cardUid && !shields.some((shield) => shield.u === removedUid)) {
       return fail('invalid_choice', '泽拉神盾已不在场上');
     }
-    if (removed) {
+    if (removed && removedUid !== cardUid && activationKeyOf(def) === 'potion_of_resurrection') {
+      // 先把复活药剂结算完（候选池来自当前弃牌堆），之后再牺牲盾。
+      deferredShield = removed;
+    } else if (removed) {
       costed = patchPlayer(
         {
           ...costed,
@@ -6844,8 +6877,10 @@ function activate(
 
   if (card.i === 66) costed = patchPlayer(costed, seat, (player) => ({ crystals: player.crystals - 2 }));
   if (card.i === 61 && !costed.discard.some((item) => item.u !== cardUid)) {
-    return { ok: true, state: markActivated({ ...costed, log: pushLog(costed.log, 'effect',
-      `${seatName(seat)}「复活药剂」：弃牌区内没有任何卡牌`) }, seat, actId), events: [] };
+    let fizzled = { ...costed, log: pushLog(costed.log, 'effect',
+      `${seatName(seat)}「复活药剂」：弃牌区内没有任何卡牌`) };
+    if (deferredShield) fizzled = sacrificeShieldAfterEffect(fizzled, seat, deferredShield.u);
+    return { ok: true, state: markActivated(fizzled, seat, actId), events: [] };
   }
   let request = activationRequest(def, costed, seat, cardUid, abilityKey);
   if (request === 'unimplemented') {
@@ -6887,6 +6922,7 @@ function activate(
       return { ok: true, state: { ...costed, pendingCards: cards.length ? cards : null,
         pendingChoice: { kind: request.kind, key: activationKeyOf(def), choosingSeat: seat, cards,
           options: { ...request, keep: request.orderOnly ? cards.length : 1, cardUid, actId, sourceCard: def.nameZh,
+            ...(deferredShield ? { deferredShieldUid: deferredShield.u } : {}),
             ...(card.i === 53 ? { allowPartial: true, minAmount: 1, maxPerElement: card.stored } : {}),
             ...(card.i === 77 ? { discardRest: true } : {}),
              ...(card.i === 77 ? { legalCardUids: cards.filter((item) => freeSummonEligible(costed, seat, item)).map((item) => item.u) } : {}),

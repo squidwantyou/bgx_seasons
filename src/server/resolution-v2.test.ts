@@ -372,3 +372,32 @@ describe('source-preserving compact logs', () => {
     expect(JSON.stringify(next.log)).not.toContain('summonEffectPending');
   });
 });
+
+describe('resurrection potion sacrifices the shield last (#152)', () => {
+  it('never offers the shield as a candidate and settles it after the effect', () => {
+    const s = ready();
+    s.players[0]!.played = [ref(61), ref(63)];
+    s.players[0]!.crystals = 100;
+    const piled = [ref(11, 19011), ref(12, 19012), ref(13, 19013), ref(14, 19014)];
+    s.discard = [...piled];
+    let next = act(s, { type: 'activate', cardUid: ref(61).u });
+    expect(next.pendingChoice?.key).toBe('shield_substitute');
+    next = choose(next, `shield:${ref(63).u}`);
+    expect(next.pendingChoice?.key).toBe('potion_of_resurrection');
+    expect(next.pendingChoice?.options.cards?.map((card) => card.u)).toEqual(
+      [19014, 19013, 19012, 19011]);
+    expect(next.players[0]!.played.some((card) => card.u === ref(63).u)).toBe(true);
+    expect(next.discard.some((card) => card.u === ref(63).u)).toBe(false);
+    expect(next.players[0]!.crystals).toBe(100);
+    next = choose(next, { uid: 19011 });
+    expect(next.players[0]!.hand.map((card) => card.u)).toContain(19011);
+    expect(next.players[0]!.played.some((card) => card.u === ref(63).u)).toBe(false);
+    expect(next.players[0]!.crystals).toBe(110);
+    expect(next.discard.map((card) => card.u)).toEqual([19012, 19013, 19014, ref(63).u]);
+    const messages = next.log.slice(s.log.length).map((entry) => entry.msg);
+    const restIndex = messages.findIndex((msg) => msg.includes('其余 3 张'));
+    const shieldIndex = messages.findIndex((msg) => msg.includes('代替本次牺牲的代价'));
+    expect(restIndex).toBeGreaterThanOrEqual(0);
+    expect(shieldIndex).toBeGreaterThan(restIndex);
+  });
+});
