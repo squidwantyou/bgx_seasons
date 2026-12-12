@@ -45,19 +45,21 @@ export function PlayerIdentity({
   const count = library === 2 ? player.library2Count : library === 3 ? player.library3Count : 0;
   const cards = library === 2 ? player.library2 : library === 3 ? player.library3 : null;
   const badges = tableArt('bonuses');
+  const energyTotal = ELEMENTS.reduce((sum, element) => sum + player.energies[element], 0);
+  const emptySlots = Math.max(0, player.maxEnergy - energyTotal);
   useEffect(() => {
     if (library !== null && count === 0) setLibrary(null);
   }, [library, count]);
 
   return (
     <section className={`ss-identity${isMe ? ' ss-identity-me' : ''}${isFirst ? ' ss-identity-first' : ''}`}>
-      {isFirst && <span className="ss-first-tag" title="本轮一号位玩家">先手</span>}
       <div className="ss-id-head">
         <span className="ss-avatar" aria-hidden>{name.slice(0, 1)}</span>
         <span className="ss-id-who">
           <b className="ss-identity-name" title={`座位 ${seat + 1} · ${name}`}>{name}</b>
           <span className="ss-id-meta">
             <span className="ss-seat-no" title={`座位 ${seat + 1}`} aria-label={`座位 ${seat + 1}`}>座位 {seat + 1}</span>
+            {isFirst && <span className="ss-first-badge" title="本轮一号位玩家">先手</span>}
             {teamLabel && <span className="ss-team-label">{teamLabel}</span>}
           </span>
         </span>
@@ -71,17 +73,26 @@ export function PlayerIdentity({
           title={`总分 ${estimate} = 水晶 ${crystalPoints} + 牌面分 ${cardPoints} - 手牌 ${player.handCount}×5 - 徽章 ${BADGE_PENALTY[Math.min(3, player.badgesUsed)] ?? 0}`}>
           ≈{estimate}</span>
       </div>
-      <div className="ss-elements" aria-label={`元素储备 水${player.energies.water} 风${player.energies.air} 火${player.energies.fire} 土${player.energies.earth}`}>
-        {ELEMENTS.map((element) => {
-          const amount = player.energies[element];
-          return (
+      <div className="ss-energy"
+        aria-label={`元素储备 水${player.energies.water} 风${player.energies.air} 火${player.energies.fire} 土${player.energies.earth}，上限 ${player.maxEnergy}`}>
+        <span className="ss-energy-pips" title={`已用 ${energyTotal} / 上限 ${player.maxEnergy}`}>
+          {ELEMENTS.filter((element) => player.energies[element] > 0).map((element) => (
+            <i key={element} className={`ss-energy-run ss-energy-run-${element}`}
+              style={{ width: `${player.energies[element] * 14 - 3}px` }} />
+          ))}
+          {emptySlots > 0 && (
+            <i className="ss-energy-run ss-energy-run-empty" style={{ width: `${emptySlots * 14 - 3}px` }} />
+          )}
+        </span>
+        <span className="ss-energy-counts">
+          {ELEMENTS.map((element) => (
             <span key={element}
-              className={`ss-element ss-element-${element}${amount > 0 ? '' : ' ss-element-empty'}`}
-              title={`${ELEMENT_NAMES[element]}元素 ${amount}`}>
-              <img src={elementArt(element)} alt={ELEMENT_NAMES[element]} /><b>{amount}</b>
+              className={`ss-energy-count ss-energy-count-${element}${player.energies[element] > 0 ? '' : ' ss-energy-count-empty'}`}
+              title={`${ELEMENT_NAMES[element]}元素 ${player.energies[element]}`}>
+              <img src={elementArt(element)} alt="" /><b>{player.energies[element]}</b>
             </span>
-          );
-        })}
+          ))}
+        </span>
       </div>
       {selectedDice.length > 0 && (
         <span className="ss-identity-dice" aria-label={`${name} 已选择的季节骰`}>

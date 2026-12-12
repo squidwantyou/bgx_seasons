@@ -25,6 +25,7 @@ import { TableCard, CardInspection, CardMarkerSources, type MarkerSource } from 
 import { InspectionDetail } from './cards/InspectionDetail';
 import { ReserveBank, payableSources, sourceKey } from './ReserveBank';
 import { PlayerIdentity } from './PlayerIdentity';
+import { SeasonDial } from './SeasonDial';
 import { BADGE_PENALTY, type BadgeType } from './badges';
 import { ElementAllocation } from './ElementAllocation';
 import { ElementCost } from './energy/ElementStack';
@@ -66,20 +67,7 @@ function sourceCount(
   return (card?.stored?.[element] ?? 0) - used;
 }
 
-/** 400×400 季节轮素材：圆心与 12 个象牙月槽的轨道半径（见 src/web/assets/seasons/table/season-wheel.webp）。 */
-const WHEEL_BASIS = 400;
-const WHEEL_CENTER = 199;
-const WHEEL_MONTH_RADIUS = 150.5;
-
-/** 12 个象牙月槽中心：1 月在正上方偏右，顺时针每 30° 一个。 */
-const MONTH_PLACEMENT = Array.from({ length: 12 }, (_, index) => {
-  const angle = ((-90 + 15 + 30 * index) * Math.PI) / 180;
-  return [WHEEL_CENTER + WHEEL_MONTH_RADIUS * Math.cos(angle),
-    WHEEL_CENTER + WHEEL_MONTH_RADIUS * Math.sin(angle)] as const;
-});
-
 /** 中央三块空白年牌的中心；只叠数字与描边，不覆盖牌面。 */
-const YEAR_PLACEMENT = [181, 200, 219].map((x) => ({ x, y: 196, size: 21 })) as readonly { x: number; y: number; size: number }[];
 
 type DrawDecision = {
   cards: SeasonsCardView[];
@@ -193,6 +181,8 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
     if (game.phase === 'play') return game.turnOwner === null || game.turnOwner === mySeat ? null : game.turnOwner;
     return null;
   })();
+  // 当前该行动的座位（含待选）；旁观/非本人时也用它高亮整块面板。
+  const activeSeat = game.pendingChoice?.choosingSeat ?? game.turnOwner ?? (game.phase === 'draft' ? game.currentPicker : null);
   const [actionReceived, setActionReceived] = useState<Element[]>([]);
   const [draftKeep, setDraftKeep] = useState<SeasonsCardView | null>(null);
   const [drawDecision, setDrawDecision] = useState<DrawDecision | null>(null);
@@ -215,18 +205,12 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
   const [feedback, setFeedback] = useState(false);
   const [consoleOpen, setConsoleOpen] = useState(false);
   const closeConsole = useCallback(() => setConsoleOpen(false), []);
-  const [follow, setFollow] = useState(true);
   const closeDetail = useCallback(() => setDetailOpen(false), []);
   const logText = (text: string) =>
     text
       .replace(/(?:座位|玩家) (\d+)/g, (_match, seat: string) => playerName(view, Number(seat) - 1))
       .replace(/（点数 \d+）/g, '')
       .replace(/季季/g, '季');
-  useEffect(() => {
-    if (mySeat === null && follow && game.turnOwner !== null) {
-      document.querySelector(`[data-player-seat="${game.turnOwner}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    }
-  }, [game.turnOwner, follow, mySeat]);
 
   const send = (action: SeasonsAction) => {
     if (disabled || view.status !== 'active') return;
@@ -610,18 +594,9 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
   const handStyle = {
     '--ss-hand-count': String(Math.max(1, Math.min(10, handCards.length))),
   } as CSSProperties;
-  const wheelIndex = ((game.month % 12) + 12) % 12;
-  const [monthX, monthY] = MONTH_PLACEMENT[wheelIndex] ?? MONTH_PLACEMENT[0];
-  const monthRingStyle = {
-    left: `${(monthX / WHEEL_BASIS) * 100}%`,
-    top: `${(monthY / WHEEL_BASIS) * 100}%`,
-  };
-  const yearMarker = YEAR_PLACEMENT[Math.min(2, Math.max(0, game.year - 1))] ?? YEAR_PLACEMENT[0];
-  const yearStyle = {
-    left: `${((yearMarker.x - yearMarker.size / 2) / 400) * 100}%`,
-    top: `${((yearMarker.y - yearMarker.size / 2) / 400) * 100}%`,
-    width: `${(yearMarker.size / 400) * 100}%`,
-  };
+  const transmuteValue = (element: Element) => game.transmuteValues.find((item) => item.element === element)?.value ?? 0;
+  const seasonValues = ELEMENTS.map((element) => ({ element, value: transmuteValue(element) }));
+  const maxSeasonValue = Math.max(...seasonValues.map((item) => item.value));
   // 反馈 #130：他人摸牌骰时，抽牌候选条只属于正在选择的人。此前按公开
   // pendingChoice 渲染，会在自己手牌区插入一个空的 .ss-draw-candidates
   // （grid-column: span 2），把手牌整体挤偏，看起来像自己也在摸牌。
@@ -837,20 +812,30 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
             </div>
           )}
           <div className="ss-table-top">
-            <section className="ss-wheel" aria-label="季节轮">
-              <img src={tableArt('season-wheel')} alt="" draggable={false} />
-              <span
-                className="ss-month-ring"
-                style={monthRingStyle}
-                title={`第 ${game.month + 1} 月`}
-                aria-label={`当前第 ${game.month + 1} 月`}
+            <div className="ss-wheel-col">
+              <SeasonDial
+                seasonIndex={game.season?.index ?? Math.floor(game.month / 3)}
+                month={game.month}
+                year={game.year}
+                values={seasonValues}
               />
-              <span
-                className={`ss-year-highlight ss-year-highlight-${game.year}`}
-                style={yearStyle}
-                aria-label={`第 ${game.year} 年`}
-              />
-            </section>
+              {game.phase !== 'ended' && (
+                <div className="ss-season-legend" aria-label="当季元素晶化价值">
+                  <span className="ss-season-legend-title">{game.season?.name ?? ''}季晶化</span>
+                  <span className="ss-season-value-list">
+                    {seasonValues.map(({ element, value }) => (
+                      <span
+                        key={element}
+                        className={`ss-season-value${value === maxSeasonValue ? ' ss-season-value-top' : ''}`}
+                        title={`${ELEMENT_NAME[element]}元素晶化 ${value} 颗水晶`}
+                      >
+                        <img src={elementArt(element)} alt={ELEMENT_NAME[element]} /><b>×{value}</b>
+                      </span>
+                    ))}
+                  </span>
+                </div>
+              )}
+            </div>
             <section className="ss-center">
               {replayControls}
               <div className="ss-table-status"><strong>四季物语</strong>
@@ -883,7 +868,6 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                 ) : waitingSeat !== null ? (
                   <strong className="ss-wait-banner">等待 {playerName(view, waitingSeat)}{game.pendingChoice ? ' 完成选择' : ' 行动'}</strong>
                 ) : null}
-                {mySeat === null && <label><input type="checkbox" checked={follow} onChange={(event) => setFollow(event.target.checked)} />跟随当前玩家</label>}
 
                 <button
                   type="button"
@@ -1120,7 +1104,8 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
               .sort((left, right) => Number(right.seat === mySeat) - Number(left.seat === mySeat))
               .map((player) => (
               <section
-                className={`ss-player-row${player.seat === mySeat ? ' ss-player-row-me' : ''}`}
+                className={`ss-player-row ss-turn-hue-${player.seat % 4}${player.seat === mySeat ? ' ss-player-row-me' : ''}${
+                  player.seat === activeSeat ? ' ss-player-row-active' : ''}`}
                 data-player-seat={player.seat}
                 key={player.seat}
               >
