@@ -36,7 +36,7 @@
 .ss-otus-pool-title { flex: none; padding: 2px 6px; font-size: 11px; color: #35503f; background: #eef3e9; border: 1px solid #8fa18c; border-radius: 3px; }
 .ss-otus-pool-cards { display: flex; flex-wrap: wrap; gap: 5px; }
 .ss-otus-orphan { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 9px; border-bottom: 1px solid #8c9d8e; background: #f4f7ef; }
-.ss-hand { overflow: visible; padding: 0 10px 12px; flex: none; }
+.ss-hand { overflow: visible; padding: 8px 10px 12px; flex: none; border-top: 1px solid #c3b08c; background: linear-gradient(180deg, #0000000f, #00000000 26px); box-shadow: inset 0 1px 0 #fffaef; }
 .ss-hand > header { display: flex; align-items: center; gap: 12px; padding: 2px 0 6px; color: #33483d; font-size: 11px; background: none; border: 0; }
 .ss-hand > header b { font-size: 12px; }
 .ss-hand select { margin-left: auto; padding: 4px; max-width: 140px; font: inherit; color: inherit; border: 1px solid #8a9c8b; background: #f6f7ef; border-radius: 3px; }
@@ -85,13 +85,10 @@
 .ss-score b { color: #3b2f1c; font-size: 11.5px; font-weight: 700; }
 .ss-score-total { margin-left: auto; padding: 0; color: #6b4526; font-weight: 700; }
 .ss-energy { display: flex; align-items: center; justify-content: center; padding: 3px 0 2px; }
-.ss-energy-pips { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; max-width: 100%; }
-.ss-energy-pip { width: 13px; height: 13px; border-radius: 50%; box-shadow: inset 0 -1.5px 2px #0000002e, inset 0 1px 1px #ffffff5c; }
-.ss-energy-pip-water { background: radial-gradient(circle at 35% 30%, #d6ecfa, #79b2d6 58%, #3f7ea6); }
-.ss-energy-pip-air { background: radial-gradient(circle at 35% 30%, #e2f1d8, #9cc48a 58%, #5f8f4e); }
-.ss-energy-pip-fire { background: radial-gradient(circle at 35% 30%, #ffdcc4, #e39a6f 58%, #b45f34); }
-.ss-energy-pip-earth { background: radial-gradient(circle at 35% 30%, #f0e0c4, #c8a878 58%, #977048); }
-.ss-energy-pip-empty { background: radial-gradient(circle at 35% 30%, #fffdf6, #eee4cf); box-shadow: inset 0 0 0 1px #c9b895, inset 0 -1px 2px #00000014; }
+.ss-energy-tokens { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px; }
+.ss-energy-token { width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 1px 1px #00000040); }
+.ss-energy-token-empty { width: 20px; height: 20px; border-radius: 50%; border: 1.5px dashed #bfa87e; background: #fffaf0a8; }
+
 .ss-identity-dice { position: static; display: flex; width: auto; max-width: none; justify-content: center; gap: 3px; height: auto; }
 .ss-identity-dice img { width: 26px; height: 26px; object-fit: contain; }
 .ss-identity-dice i { width: 26px; height: 26px; border-radius: 4px; background: #dcd6c4; }
@@ -210,8 +207,9 @@
   .ss-hand-track > .ss-card-wrap { width: 100%; min-width: 0; }
   .ss-player-row { grid-template-columns: 126px minmax(0, 1fr); }
   .ss-identity { min-height: 252px; padding: 8px 6px 7px; gap: 4px; }
-  .ss-energy-pips { gap: 2.5px; }
-  .ss-energy-pip { width: 11px; height: 11px; }
+  .ss-energy-tokens { gap: 1.5px; }
+  .ss-energy-token { width: 17px; height: 17px; }
+  .ss-energy-token-empty { width: 15px; height: 15px; }
   .ss-avatar { width: 25px; height: 25px; font-size: 13px; }
   .ss-identity-name { font-size: 12px; line-height: 15px; }
   .ss-elements { gap: 1px; }

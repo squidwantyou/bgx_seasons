@@ -74,13 +74,13 @@ export function PlayerIdentity({
       </div>
       <div className="ss-energy"
         aria-label={`元素储备 水${player.energies.water} 风${player.energies.air} 火${player.energies.fire} 土${player.energies.earth}，上限 ${player.maxEnergy}`}>
-        <span className="ss-energy-pips">
+        <span className="ss-energy-tokens">
           {ELEMENTS.flatMap((element) => Array.from({ length: player.energies[element] }, (_, index) => (
-            <i key={`${element}-${index}`} className={`ss-energy-pip ss-energy-pip-${element}`}
-              title={`${ELEMENT_NAMES[element]}元素`} aria-hidden />
+            <img key={`${element}-${index}`} className="ss-energy-token" src={elementArt(element)} alt=""
+              title={`${ELEMENT_NAMES[element]}元素`} />
           )))}
           {Array.from({ length: Math.max(0, player.maxEnergy - energyTotal) }, (_, index) => (
-            <i key={`empty-${index}`} className="ss-energy-pip ss-energy-pip-empty" title="空元素槽" aria-hidden />
+            <i key={`empty-${index}`} className="ss-energy-token ss-energy-token-empty" title="空元素槽" aria-hidden />
           ))}
         </span>
       </div>

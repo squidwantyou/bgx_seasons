@@ -195,8 +195,6 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
   const [actionReceived, setActionReceived] = useState<Element[]>([]);
   const [draftKeep, setDraftKeep] = useState<SeasonsCardView | null>(null);
   const [drawDecision, setDrawDecision] = useState<DrawDecision | null>(null);
-  const [handSort, setHandSort] = useState('default');
-  const [handFilter, setHandFilter] = useState('all');
   const [glossary, setGlossary] = useState(false);
   const [scores, setScores] = useState(false);
   const [finalScores, setFinalScores] = useState(game.phase === 'ended');
@@ -599,14 +597,13 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
       : game.phase === 'organize'
         ? visibleDrafted
          : me?.hand) ?? [];
-  const sortedHand = handCards.filter((card) => game.phase !== 'play' || handFilter === 'all' ||
-    CARD_BY_ID.get(card.i)?.type === handFilter).sort((a, b) => {
-    if (handSort === 'default' || game.phase !== 'play') return 0;
-    const ac = CARD_BY_ID.get(a.i)!; const bc = CARD_BY_ID.get(b.i)!;
-    const total = (cost: typeof ac.cost) => ELEMENTS.reduce((sum, element) => sum + cost[element], 0);
-    return (handSort === 'type' ? ac.type.localeCompare(bc.type) : 0) ||
-      total(ac.cost) - total(bc.cost) || ac.cost.crystal - bc.cost.crystal;
-  });
+  const myTurnLabel = game.pendingChoice
+    ? '你的回合 · 请完成选择'
+    : game.phase === 'draft'
+      ? '你的回合 · 请选牌'
+      : game.phase === 'organize'
+        ? '你的回合 · 请组牌'
+        : '你的回合行动';
   const handStyle = {
     '--ss-hand-count': String(Math.max(1, Math.min(10, handCards.length))),
   } as CSSProperties;
@@ -869,21 +866,15 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                       : `等待 ${playerName(view, game.currentPicker)} 选择季节骰子`}
                   </strong>
                 ) : game.myTurn ? (
-                  <strong className="ss-wait-banner ss-my-turn-banner">
-                    {game.pendingChoice
-                      ? '轮到你 · 请完成选择'
-                      : game.phase === 'draft'
-                        ? '轮到你 · 请选牌'
-                        : game.phase === 'organize'
-                          ? '轮到你 · 请组牌'
-                          : '轮到你行动'}
-                  </strong>
+                  <strong className="ss-wait-banner ss-my-turn-banner">{myTurnLabel}</strong>
                 ) : game.phase === 'draft' ? (
                   <strong className="ss-wait-banner">
                     {mySeat === null ? '' : '等待其他玩家 · '}还有 {draftPending} 张牌正在被挑选
                   </strong>
                 ) : waitingSeat !== null ? (
                   <strong className="ss-wait-banner">等待 {playerName(view, waitingSeat)}{game.pendingChoice ? ' 完成选择' : ' 行动'}</strong>
+                ) : game.phase !== 'ended' ? (
+                  <strong className="ss-wait-banner">等待其他玩家行动</strong>
                 ) : null}
 
                 <button
@@ -1001,12 +992,6 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                       ? `抽牌候选 ${drawDecision?.cards.length ?? 0} 张`
                       : `手牌 ${handCards.length}`}
                   </small>
-                  {game.phase === 'play' && <select aria-label="手牌类型" value={handFilter} onChange={(event) => setHandFilter(event.target.value)}>
-                    <option value="all">全部类型</option><option value="magic_item">魔器</option><option value="familiar">神仆</option>
-                  </select>}
-                  {game.phase === 'play' && <select aria-label="手牌排序" value={handSort} onChange={(event) => setHandSort(event.target.value)}>
-                    <option value="default">原始顺序</option><option value="cost">按费用</option><option value="type">按类型</option>
-                  </select>}
                 </header>
                 <div className="ss-hand-track" style={handStyle}>
                    {myDrawChoice && <div className="ss-draw-candidates">
@@ -1020,7 +1005,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                         onInspect={inspect}
                       />
                      ))}</div>}
-                  {sortedHand.map((card) => {
+                  {handCards.map((card) => {
                     const canChooseHand =
                       game.pendingChoice?.key === 'die_draw'
                         ? false
