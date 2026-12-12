@@ -107,7 +107,7 @@ export function elementArt(element: Element): string | undefined {
   return elements.get(element);
 }
 
-export type TableArtName = 'board-bg' | 'parchment' | 'abilityTokens' | 'bonuses' | 'icons' | 'icons2022'
+export type TableArtName = 'board-bg' | 'parchment' | 'season-winter' | 'season-spring' | 'season-summer' | 'season-autumn' | 'abilityTokens' | 'bonuses' | 'icons' | 'icons2022'
   | 'year-1-bg' | 'year-2-bg' | 'year-3-bg' | 'year-4-bg';
 
 export function tableArt(name: TableArtName): string | undefined {

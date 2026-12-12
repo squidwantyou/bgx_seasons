@@ -506,25 +506,10 @@ body.bgx-fullbleed .match-page {
   box-shadow: inset 0 0 0 1px rgba(255, 236, 164, 0.42);
 }
 
-.ss-identity {
-  position: relative;
-  display: grid;
-  min-width: 0;
-  grid-template-columns: 34px minmax(0, 1fr);
-  grid-template-rows: 38px 43px auto auto;
-  gap: 7px;
-  align-content: start;
-  padding: 14px 9px 8px;
-  border-right: 1px solid rgba(92, 64, 39, 0.36);
-  background: rgba(255, 246, 224, 0.62);
-}
-
 .ss-avatar {
   display: grid;
   width: 32px;
   height: 32px;
-  grid-column: 1;
-  grid-row: 1;
   place-items: center;
   color: #fff6dd;
   font-size: 13px;
@@ -533,12 +518,7 @@ body.bgx-fullbleed .match-page {
 }
 
 .ss-identity-name {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  align-self: center;
   overflow: hidden;
-  padding-right: 35px;
-  padding-left: 38px;
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -556,17 +536,6 @@ body.bgx-fullbleed .match-page {
   vertical-align: 1px;
 }
 
-.ss-identity-dice {
-  position: absolute;
-  top: 13px;
-  right: 5px;
-  display: flex;
-  max-width: 38px;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 1px;
-}
-
 .ss-identity-dice img {
   display: block;
   width: 26px;
@@ -582,25 +551,6 @@ body.bgx-fullbleed .match-page {
   border: 1px solid #ead9a7;
   border-radius: 50%;
   background: #715538;
-}
-
-.ss-identity-crystal,
-.ss-identity-points {
-  position: absolute;
-  top: 5px;
-  z-index: 1;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.ss-identity-crystal {
-  left: 5px;
-  transform: translateY(38px);
-}
-
-.ss-identity-points {
-  right: 6px;
-  transform: translateY(38px);
 }
 
 .ss-reserve {
@@ -1274,8 +1224,8 @@ body.bgx-fullbleed .match-page {
     grid-row: 3;
   }
 
-  .ss-dial {
-    width: min(70vw, 260px);
+  .ss-seasons {
+    width: min(82vw, 300px);
     margin: 0 auto;
   }
 
@@ -1306,37 +1256,7 @@ body.bgx-fullbleed .match-page {
     grid-template-columns: 1fr;
   }
 
-  .ss-identity {
-    grid-template-columns: 34px minmax(0, 1fr) 104px;
-    grid-template-rows: 40px auto 32px 40px;
-    padding: 8px;
-    border-right: 0;
-    border-bottom: 1px solid rgba(92, 64, 39, 0.36);
-  }
 
-  .ss-identity-name {
-    grid-column: 1 / 3;
-    padding-left: 40px;
-  }
-
-  .ss-identity-crystal,
-  .ss-identity-points {
-    transform: none;
-  }
-
-  .ss-identity-crystal {
-    top: 28px;
-    left: 44px;
-  }
-
-  .ss-identity-points {
-    top: 28px;
-    right: 8px;
-  }
-
-  .ss-reserve {
-    grid-column: 1 / -1;
-  }
 
   .ss-hand-track > .ss-card-wrap {
     width: 68px;

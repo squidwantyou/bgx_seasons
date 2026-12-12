@@ -25,7 +25,7 @@ import { TableCard, CardInspection, CardMarkerSources, type MarkerSource } from 
 import { InspectionDetail } from './cards/InspectionDetail';
 import { ReserveBank, payableSources, sourceKey } from './ReserveBank';
 import { PlayerIdentity } from './PlayerIdentity';
-import { SeasonDial } from './SeasonDial';
+import { SeasonBoard } from './SeasonBoard';
 import { BADGE_PENALTY, type BadgeType } from './badges';
 import { ElementAllocation } from './ElementAllocation';
 import { ElementCost } from './energy/ElementStack';
@@ -595,8 +595,6 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
     '--ss-hand-count': String(Math.max(1, Math.min(10, handCards.length))),
   } as CSSProperties;
   const transmuteValue = (element: Element) => game.transmuteValues.find((item) => item.element === element)?.value ?? 0;
-  const seasonValues = ELEMENTS.map((element) => ({ element, value: transmuteValue(element) }));
-  const maxSeasonValue = Math.max(...seasonValues.map((item) => item.value));
   // 反馈 #130：他人摸牌骰时，抽牌候选条只属于正在选择的人。此前按公开
   // pendingChoice 渲染，会在自己手牌区插入一个空的 .ss-draw-candidates
   // （grid-column: span 2），把手牌整体挤偏，看起来像自己也在摸牌。
@@ -813,28 +811,11 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
           )}
           <div className="ss-table-top">
             <div className="ss-wheel-col">
-              <SeasonDial
+              <SeasonBoard
                 seasonIndex={game.season?.index ?? Math.floor(game.month / 3)}
                 month={game.month}
                 year={game.year}
-                values={seasonValues}
               />
-              {game.phase !== 'ended' && (
-                <div className="ss-season-legend" aria-label="当季元素晶化价值">
-                  <span className="ss-season-legend-title">{game.season?.name ?? ''}季晶化</span>
-                  <span className="ss-season-value-list">
-                    {seasonValues.map(({ element, value }) => (
-                      <span
-                        key={element}
-                        className={`ss-season-value${value === maxSeasonValue ? ' ss-season-value-top' : ''}`}
-                        title={`${ELEMENT_NAME[element]}元素晶化 ${value} 颗水晶`}
-                      >
-                        <img src={elementArt(element)} alt={ELEMENT_NAME[element]} /><b>×{value}</b>
-                      </span>
-                    ))}
-                  </span>
-                </div>
-              )}
             </div>
             <section className="ss-center">
               {replayControls}
@@ -1104,7 +1085,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
               .sort((left, right) => Number(right.seat === mySeat) - Number(left.seat === mySeat))
               .map((player) => (
               <section
-                className={`ss-player-row ss-turn-hue-${player.seat % 4}${player.seat === mySeat ? ' ss-player-row-me' : ''}${
+                className={`ss-player-row${player.seat === mySeat ? ' ss-player-row-me' : ''}${
                   player.seat === activeSeat ? ' ss-player-row-active' : ''}`}
                 data-player-seat={player.seat}
                 key={player.seat}

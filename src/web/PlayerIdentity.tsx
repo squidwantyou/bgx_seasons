@@ -46,7 +46,6 @@ export function PlayerIdentity({
   const cards = library === 2 ? player.library2 : library === 3 ? player.library3 : null;
   const badges = tableArt('bonuses');
   const energyTotal = ELEMENTS.reduce((sum, element) => sum + player.energies[element], 0);
-  const emptySlots = Math.max(0, player.maxEnergy - energyTotal);
   useEffect(() => {
     if (library !== null && count === 0) setLibrary(null);
   }, [library, count]);
@@ -75,22 +74,13 @@ export function PlayerIdentity({
       </div>
       <div className="ss-energy"
         aria-label={`元素储备 水${player.energies.water} 风${player.energies.air} 火${player.energies.fire} 土${player.energies.earth}，上限 ${player.maxEnergy}`}>
-        <span className="ss-energy-pips" title={`已用 ${energyTotal} / 上限 ${player.maxEnergy}`}>
-          {ELEMENTS.filter((element) => player.energies[element] > 0).map((element) => (
-            <i key={element} className={`ss-energy-run ss-energy-run-${element}`}
-              style={{ width: `${player.energies[element] * 14 - 3}px` }} />
-          ))}
-          {emptySlots > 0 && (
-            <i className="ss-energy-run ss-energy-run-empty" style={{ width: `${emptySlots * 14 - 3}px` }} />
-          )}
-        </span>
-        <span className="ss-energy-counts">
-          {ELEMENTS.map((element) => (
-            <span key={element}
-              className={`ss-energy-count ss-energy-count-${element}${player.energies[element] > 0 ? '' : ' ss-energy-count-empty'}`}
-              title={`${ELEMENT_NAMES[element]}元素 ${player.energies[element]}`}>
-              <img src={elementArt(element)} alt="" /><b>{player.energies[element]}</b>
-            </span>
+        <span className="ss-energy-pips">
+          {ELEMENTS.flatMap((element) => Array.from({ length: player.energies[element] }, (_, index) => (
+            <i key={`${element}-${index}`} className={`ss-energy-pip ss-energy-pip-${element}`}
+              title={`${ELEMENT_NAMES[element]}元素`} aria-hidden />
+          )))}
+          {Array.from({ length: Math.max(0, player.maxEnergy - energyTotal) }, (_, index) => (
+            <i key={`empty-${index}`} className="ss-energy-pip ss-energy-pip-empty" title="空元素槽" aria-hidden />
           ))}
         </span>
       </div>
