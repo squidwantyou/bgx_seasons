@@ -31,6 +31,13 @@ import { ElementAllocation } from './ElementAllocation';
 import { ElementCost } from './energy/ElementStack';
 import { remainingCost } from './summon-discount';
 import { initialSummonStep, remainingSummonCost, summonHasChoice, summonNeedsPaymentChoice } from './summon-plan';
+import {
+  initialOrganizeSlots,
+  organizePool,
+  organizeYears,
+  placeOrganizeCard,
+  removeOrganizeCard,
+} from './organize-plan';
 import { DiceReference } from './DiceReference';
 import { LogPanel } from './LogPanel';
 import { useSeasonsReplay } from './ReplayControls';
@@ -135,6 +142,162 @@ function AbilityPicker({
   );
 }
 
+function OrganizeBoard({
+  drafted,
+  year1,
+  year2,
+  year3,
+  done,
+  active,
+  onConfirm,
+  onInspect,
+}: {
+  drafted: SeasonsCardView[];
+  year1: number[];
+  year2: number[];
+  year3: SeasonsCardView[];
+  done: boolean;
+  active: boolean;
+  onConfirm: (years: [number, number, number][]) => void;
+  onInspect?: (card: SeasonsCardView, x: number, y: number) => void;
+}) {
+  // 反馈 #155：三年同时分派、确认前可任意调整。槽位固定 3×3，空格可放入，
+  // 点已有的牌则与之交换——满三年之间也能互换，不必先撤回。
+  const [slots, setSlots] = useState(() =>
+    initialOrganizeSlots(year1, year2, year3.map((card) => card.u), done));
+  const [selected, setSelected] = useState<number | null>(null);
+  const locked = done || !active;
+  const byUid = new Map(drafted.map((card) => [card.u, card]));
+  const pool = organizePool(drafted.map((card) => card.u), slots);
+  const years = organizeYears(slots);
+  const assigned = new Set(slots.flat().filter((uid): uid is number => uid !== null));
+
+  const tapSlot = (year: number, index: number) => {
+    if (locked) return;
+    const target = slots[year]?.[index] ?? null;
+    if (selected === null) {
+      if (target !== null) setSelected(target);
+      return;
+    }
+    if (target === selected) {
+      setSelected(null);
+      return;
+    }
+    setSlots(placeOrganizeCard(slots, selected, year, index));
+    setSelected(null);
+  };
+
+  const returnToPool = () => {
+    if (selected === null || locked) return;
+    setSlots(removeOrganizeCard(slots, selected));
+    setSelected(null);
+  };
+
+  const reset = () => {
+    if (locked) return;
+    setSlots(initialOrganizeSlots([], [], [], false));
+    setSelected(null);
+  };
+
+  const confirm = () => {
+    if (locked || !years) return;
+    onConfirm(years);
+  };
+
+  const headings = ['第 1 年', '第 2 年', '第 3 年'];
+  const subheadings = ['起始手牌', '牌库', '牌库'];
+  return (
+    <div className={`ss-organize-board${locked ? ' ss-organize-locked' : ''}`}>
+      <p className="ss-organize-hint" role="status">
+        {done
+          ? '三年已锁定，等待其他玩家完成组牌。'
+          : !active
+            ? '组牌暂不可操作。'
+            : selected !== null
+              ? '已选一张牌：点年份里的空位放入，点已有牌则与该位置的牌交换，或点「放回待分派」。'
+              : '点一张牌，再点年份里的牌位分派；确认前可任意调整，最后按确认键锁定。'}
+      </p>
+      <div className="ss-organize-lanes">
+        {headings.map((heading, year) => {
+          const filled = (slots[year] ?? []).filter((uid) => uid !== null).length;
+          return (
+            <section className="ss-organize-lane" key={heading} aria-label={heading}>
+              <header>
+                <b>{heading}</b>
+                <small>{subheadings[year]} · {filled}/3</small>
+              </header>
+              <div className="ss-organize-slots">
+                {[0, 1, 2].map((index) => {
+                  const uid = slots[year]?.[index] ?? null;
+                  const card = uid === null ? null : byUid.get(uid) ?? null;
+                  if (card) {
+                    return (
+                      <CardFace
+                        key={`${year}-${index}-${card.u}`}
+                        card={card}
+                        selected={selected === card.u}
+                        disabled={locked}
+                        onClick={() => tapSlot(year, index)}
+                        onInspect={onInspect}
+                      />
+                    );
+                  }
+                  return (
+                    <button
+                      type="button"
+                      key={`${year}-${index}-empty`}
+                      className="ss-org-empty"
+                      disabled={locked}
+                      onClick={() => tapSlot(year, index)}
+                      aria-label={`把选中的牌放入${heading}第 ${index + 1} 个牌位`}
+                      title={selected === null ? '先选一张待分派的牌' : `放入${heading}`}
+                    >
+                      ＋
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+      <div className="ss-organize-pool">
+        <div className="ss-organize-pool-head">
+          <b>待分派</b>
+          <small>{pool.length ? `${pool.length} 张` : '全部已分派'}</small>
+          {selected !== null && slots.some((row) => row.includes(selected)) && (
+            <button type="button" className="ss-button ss-button-ghost" disabled={locked}
+              onClick={returnToPool}>放回待分派</button>
+          )}
+        </div>
+        <div className="ss-organize-pool-cards">
+          {pool.map((uid) => {
+            const card = byUid.get(uid);
+            if (!card) return null;
+            return (
+              <CardFace
+                key={card.u}
+                card={card}
+                selected={selected === card.u}
+                disabled={locked}
+                onClick={() => setSelected((prev) => (prev === card.u ? null : card.u))}
+                onInspect={onInspect}
+              />
+            );
+          })}
+          {!pool.length && <span className="ss-empty-copy">9 张都已分到年份</span>}
+        </div>
+      </div>
+      <div className="ss-organize-actions">
+        <span>已分派 {assigned.size}/9</span>
+        <button type="button" className="ss-button" disabled={locked} onClick={reset}>全部重分</button>
+        <button type="button" className="ss-button ss-button-primary ss-organize-confirm" disabled={locked || !years}
+          onClick={confirm}>{done ? '已锁定' : '确认锁定三年'}</button>
+      </div>
+    </div>
+  );
+}
+
 export function SeasonsPanel(props: GamePanelProps<SeasonsGameView>) {
   const replay = useSeasonsReplay(props.view, props.mySeat);
   return <SeasonsTable {...props} view={replay.view} mySeat={replay.mySeat}
@@ -168,7 +331,6 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
   const [hoverPos, setHoverPos] = useState({ x: 0, y: 0 });
   const [detailOpen, setDetailOpen] = useState(false);
   const [abilityCard, setAbilityCard] = useState<SeasonsCardView | null>(null);
-  const [organizePicked, setOrganizePicked] = useState<number[]>([]);
   const [actionStage, setActionStage] = useState<
     | { kind: 'summon'; card: SeasonsCardView; otus?: boolean }
     | { kind: 'activate'; card: SeasonsCardView }
@@ -335,15 +497,6 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
     send({ type: actionStage.otus ? 'summon-otus' : 'summon', cardUid: actionStage.card.u,
       discountedElements: discounts, ...(def.costFlexible ? { paidElements: declared } : {}) });
     cancelAction();
-  };
-  const organize = (card: SeasonsCardView) => {
-    if (!canOrganize) return;
-    const serverPicked = me?.organizeYear1 ?? [];
-    const current = organizePicked.filter((uid) => !serverPicked.includes(uid));
-    const next = current.includes(card.u)
-      ? current.filter((uid) => uid !== card.u)
-      : [...current, card.u];
-    if (next.length <= 3) setOrganizePicked(next);
   };
   const badgeAction = (type: BadgeType) => {
     if (type === 4 ? !(game.pendingChoice?.key === 'die_draw_bonus' && isMyPendingChoice) : !canPlay) return;
@@ -547,9 +700,6 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
   };
 
   useEffect(() => {
-    setOrganizePicked([]);
-  }, [game.draftRound, game.phase, game.month]);
-  useEffect(() => {
     setActionPayment([]);
     setActionReceived([]);
     setActionStage(null);
@@ -583,8 +733,6 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
     return () => window.removeEventListener('keydown', close);
   }, [detailOpen]);
 
-  const organizedYear1 = game.phase === 'organize' ? me?.organizeYear1 ?? [] : [];
-  const organizedYear2 = game.phase === 'organize' ? me?.organizeYear2 ?? [] : [];
   const visibleDrafted =
     game.phase === 'organize' ? me?.organizeRemaining ?? [] : me?.drafted ?? [];
   /** 本轮还没选牌的玩家数，也就是「还有几张牌正在被挑选」；不泄露牌面（反馈 #146）。 */
@@ -779,7 +927,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                 {game.phase === 'draft'
                   ? `轮抽 · 第 ${game.draftRound + 1} / 9 轮 · 还有 ${draftPending} 张正在被挑选`
                   : game.phase === 'organize'
-                    ? `组牌 · 剩余 ${handCards.length} 张`
+                    ? '组牌 · 9 张分入三年'
                     : game.phase === 'ended'
                       ? '对局结束'
                       : ''}
@@ -963,21 +1111,21 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                       </div>
                     );
                   })
-                ) : (
+                ) : game.phase === 'draft' ? (
                   <>
                     {visibleDrafted.map((card) => (
                       <div className="ss-picked-card" key={card.u}>
                         <CardFace card={card} disabled onInspect={inspect} />
                       </div>
                     ))}
-                    {game.phase === 'draft' ? (
-                      <span className="ss-draft-note" role="status">
-                        {game.myTurn ? '轮到你选牌' : '等待其他玩家'} · 还有 <b>{draftPending}</b> 张牌正在被挑选
-                      </span>
-                    ) : !visibleDrafted.length && (
-                      <span className="ss-empty-copy">组牌</span>
-                    )}
+                    <span className="ss-draft-note" role="status">
+                      {game.myTurn ? '轮到你选牌' : '等待其他玩家'} · 还有 <b>{draftPending}</b> 张牌正在被挑选
+                    </span>
                   </>
+                ) : (
+                  <span className="ss-draft-note" role="status">
+                    组牌：在下方把 9 张牌同时分到三年
+                  </span>
                 )}
               </section>
 
@@ -990,9 +1138,30 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                   <small>
                     {myDrawChoice
                       ? `抽牌候选 ${drawDecision?.cards.length ?? 0} 张`
-                      : `手牌 ${handCards.length}`}
+                      : game.phase === 'organize'
+                        ? '9 张 · 同时分入三年'
+                        : `手牌 ${handCards.length}`}
                   </small>
                 </header>
+                {game.phase === 'organize' && me ? (
+                  <OrganizeBoard
+                    drafted={me.drafted ?? []}
+                    year1={me.organizeYear1 ?? []}
+                    year2={me.organizeYear2 ?? []}
+                    year3={me.organizeRemaining ?? []}
+                    done={me.organizeDone}
+                    active={canOrganize}
+                    onConfirm={(years) => send({
+                      type: 'organize-all',
+                      years: years as [
+                        [number, number, number],
+                        [number, number, number],
+                        [number, number, number],
+                      ],
+                    })}
+                    onInspect={inspect}
+                  />
+                ) : (
                 <div className="ss-hand-track" style={handStyle}>
                    {myDrawChoice && <div className="ss-draw-candidates">
                      {(drawDecision?.cards ?? []).map((card) => (
@@ -1011,21 +1180,15 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                         ? false
                         : game.phase === 'draft'
                           ? canPickDraft
-                          : game.phase === 'organize'
-                            ? canOrganize
-                            : canPlay;
+                          : canPlay;
                     return (
                       <CardFace
                         key={card.u}
                         card={card}
-                        selected={
-                          game.pendingChoice?.key === 'die_draw' ? false : organizePicked.includes(card.u)
-                        }
                         disabled={!canChooseHand}
                         onClick={canChooseHand
                           ? () => {
                               if (game.phase === 'draft') send({ type: 'draft-pick', cardUid: card.u });
-                              else if (game.phase === 'organize') organize(card);
                               else summon(card);
                             }
                           : undefined}
@@ -1034,19 +1197,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                     );
                   })}
                 </div>
-                 {game.phase === 'organize' && me && <div className="ss-organize-preview">
-                   <div className="ss-organize-controls">
-                     <b>第 {(me.organizeYear1?.length ?? 0) === 3 ? 2 : 1} 年 · 已选 {organizePicked.length}/3</b>
-                     <button type="button" className="ss-button" disabled={!canOrganize || organizePicked.length !== 3}
-                       onClick={() => { send({ type: 'organize', cardUids: organizePicked as [number, number, number] }); setOrganizePicked([]); }}>确认分组</button>
-                     <button type="button" className="ss-button" disabled={!canOrganize}
-                       onClick={() => { setOrganizePicked([]); send({ type: 'organize-reset' }); }}>重置</button>
-                   </div>
-                   {[organizedYear1, organizedYear2, (me.organizeYear2?.length ?? 0) === 3 ? visibleDrafted.map((card) => card.u) : []].map((uids, index) =>
-                     <div className="ss-year-preview" key={index}><b>{['I', 'II', 'III'][index]}</b>
-                       {uids.map((uid) => <TableCard key={uid} card={me.drafted?.find((card) => card.u === uid) ?? { u: uid, i: 0 }} disabled />)}
-                     </div>)}
-                 </div>}
+                )}
                  {drawDecision && (
                   <div className="ss-keep-actions" role="group" aria-label="选择保留的抽牌">
                     <button

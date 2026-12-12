@@ -1326,6 +1326,65 @@ function organize(
   return { ok: true, state: next, events };
 }
 
+/** 组牌（反馈 #155）：三年同时分派、一次确认锁定；旧 organize 动作仍保留兼容。 */
+function organizeAll(
+  state: SeasonsState,
+  seat: number,
+  years: readonly [
+    readonly [number, number, number],
+    readonly [number, number, number],
+    readonly [number, number, number],
+  ],
+): ReduceResult<SeasonsState> {
+  if (state.phase !== 'organize') return fail('bad_phase', '当前不是组牌阶段');
+  const me = state.players[seat];
+  if (!me) return fail('bad_seat', '座位不存在');
+  if (me.organizeDone) return fail('organize_done', '你已完成组牌');
+
+  const flat = years.flat();
+  if (flat.length !== 9) return fail('bad_organize', '组牌必须正好 9 张');
+  if (new Set(flat).size !== flat.length) return fail('duplicate_card', '所选牌重复');
+  for (const uid of flat) {
+    if (!me.drafted.some((card) => card.u === uid)) {
+      return fail('card_not_drafted', '所选牌不在已轮抽的牌中');
+    }
+  }
+
+  const byUid = new Map(me.drafted.map((card) => [card.u, card]));
+  const cardsOf = (uids: readonly number[]) =>
+    uids.map((uid) => byUid.get(uid)).filter((card): card is CardRef => card !== undefined);
+  const year1 = cardsOf(years[0]);
+  const year2 = cardsOf(years[1]);
+  const year3 = cardsOf(years[2]);
+  if (year1.length !== 3 || year2.length !== 3 || year3.length !== 3) {
+    return fail('card_not_drafted', '所选牌不在已轮抽的牌中');
+  }
+
+  let next: SeasonsState = {
+    ...state,
+    players: state.players.map((player) =>
+      player.seat === seat
+        ? {
+            ...player,
+            organizeYear1: [...years[0]],
+            organizeYear2: [...years[1]],
+            hand: year1,
+            library2: year2,
+            library3: year3,
+            organizeDone: true,
+          }
+        : player,
+    ),
+    log: pushLog(state.log, 'organize', `${seatName(seat)} 完成组牌`),
+  };
+  const events: GameEvent[] = [{ type: 'organize_complete', seat }];
+  if (next.players.every((player) => player.organizeDone)) {
+    next = startTournament(next);
+    events.push({ type: 'tournament_start' });
+  }
+  return { ok: true, state: next, events };
+}
+
 function organizeReset(state: SeasonsState, seat: number): ReduceResult<SeasonsState> {
   if (state.phase !== 'organize') return fail('bad_phase', '当前不是组牌阶段');
   const me = state.players[seat];
@@ -7278,6 +7337,8 @@ function reduceAction(state: SeasonsState, seat: number, action: SeasonsAction,
         return finish(state, draftPick(state, seat, action.cardUid));
       case 'organize':
         return finish(state, organize(state, seat, action.cardUids));
+      case 'organize-all':
+        return finish(state, organizeAll(state, seat, action.years));
       case 'organize-reset':
         return finish(state, organizeReset(state, seat));
       case 'draft-dice':

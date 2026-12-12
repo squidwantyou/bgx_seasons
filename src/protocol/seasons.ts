@@ -283,8 +283,14 @@ export type ChoiceValue =
 export type SeasonsAction =
   /** 轮抽：选一张牌 */
   | { type: 'draft-pick'; cardUid: number }
-  /** 组牌：一次选 3 张；第一次是第 1 年，第二次是第 2 年 */
+  /** 组牌：一次选 3 张；第一次是第 1 年，第二次是第 2 年（旧界面，保留兼容） */
   | { type: 'organize'; cardUids: [number, number, number] }
+  /** 组牌：三年同时分派后一次确认锁定（反馈 #155） */
+  | { type: 'organize-all'; years: [
+      [number, number, number],
+      [number, number, number],
+      [number, number, number],
+    ] }
   /** 组牌：撤回已选的两步（尚未确认完成时） */
   | { type: 'organize-reset' }
   /** 徽章 1：把 2 个储备能量换成任意 2 个能量 */
@@ -373,6 +379,14 @@ export const seasonsActionSchema: z.ZodType<SeasonsAction> = z.union([
   z.object({
     type: z.literal('organize'),
     cardUids: z.tuple([cardUidSchema, cardUidSchema, cardUidSchema]),
+  }),
+  z.object({
+    type: z.literal('organize-all'),
+    years: z.tuple([
+      z.tuple([cardUidSchema, cardUidSchema, cardUidSchema]),
+      z.tuple([cardUidSchema, cardUidSchema, cardUidSchema]),
+      z.tuple([cardUidSchema, cardUidSchema, cardUidSchema]),
+    ]),
   }),
   z.object({ type: z.literal('organize-reset') }),
   badgeSchema,

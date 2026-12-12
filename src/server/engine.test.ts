@@ -411,6 +411,73 @@ describe('seasons organize', () => {
     expect(me?.organizeYear2).toEqual(second);
   });
 
+  it('organize-all 一次锁定三年，按所交顺序建手牌与牌库（反馈 #155）', () => {
+    const state = organized();
+    const uids = state.players[0]?.drafted.map((c) => c.u) ?? [];
+    const years: [[number, number, number], [number, number, number], [number, number, number]] = [
+      [uids[6] ?? 0, uids[7] ?? 0, uids[8] ?? 0],
+      [uids[3] ?? 0, uids[4] ?? 0, uids[5] ?? 0],
+      [uids[0] ?? 0, uids[1] ?? 0, uids[2] ?? 0],
+    ];
+
+    const next = apply(state, 0, { type: 'organize-all', years });
+    const me = next.players[0];
+    expect(me?.organizeYear1).toEqual(years[0]);
+    expect(me?.organizeYear2).toEqual(years[1]);
+    expect(me?.hand.map((c) => c.u)).toEqual(years[0]);
+    expect(me?.library2.map((c) => c.u)).toEqual(years[1]);
+    expect(me?.library3.map((c) => c.u)).toEqual(years[2]);
+    expect(me?.organizeDone).toBe(true);
+    expect(next.phase).toBe('organize');
+
+    const other = next.players[1]?.drafted.map((c) => c.u) ?? [];
+    const played = apply(next, 1, {
+      type: 'organize-all',
+      years: [
+        [other[0] ?? 0, other[1] ?? 0, other[2] ?? 0],
+        [other[3] ?? 0, other[4] ?? 0, other[5] ?? 0],
+        [other[6] ?? 0, other[7] ?? 0, other[8] ?? 0],
+      ],
+    });
+    expect(played.phase).toBe('play');
+  });
+
+  it('organize-all 拒绝重复与非本人牌，完成后不能再改', () => {
+    const state = organized();
+    const uids = state.players[0]?.drafted.map((c) => c.u) ?? [];
+    const dupYears: [[number, number, number], [number, number, number], [number, number, number]] = [
+      [uids[0] ?? 0, uids[0] ?? 0, uids[1] ?? 0],
+      [uids[2] ?? 0, uids[3] ?? 0, uids[4] ?? 0],
+      [uids[5] ?? 0, uids[6] ?? 0, uids[7] ?? 0],
+    ];
+    const dup = seasons.reduce(state, 0, { type: 'organize-all', years: dupYears }, ctx);
+    expect(dup.ok).toBe(false);
+    if (!dup.ok) expect(dup.code).toBe('duplicate_card');
+
+    const foreign = state.players[1]?.drafted[0]?.u ?? -1;
+    const foreignYears: [[number, number, number], [number, number, number], [number, number, number]] = [
+      [uids[0] ?? 0, uids[1] ?? 0, uids[2] ?? 0],
+      [uids[3] ?? 0, uids[4] ?? 0, uids[5] ?? 0],
+      [uids[6] ?? 0, uids[7] ?? 0, foreign],
+    ];
+    const bad = seasons.reduce(state, 0, { type: 'organize-all', years: foreignYears }, ctx);
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.code).toBe('card_not_drafted');
+
+    const done = apply(state, 0, { type: 'organize-all', years: [
+      [uids[0] ?? 0, uids[1] ?? 0, uids[2] ?? 0],
+      [uids[3] ?? 0, uids[4] ?? 0, uids[5] ?? 0],
+      [uids[6] ?? 0, uids[7] ?? 0, uids[8] ?? 0],
+    ] });
+    const again = seasons.reduce(done, 0, { type: 'organize-all', years: [
+      [uids[0] ?? 0, uids[1] ?? 0, uids[2] ?? 0],
+      [uids[3] ?? 0, uids[4] ?? 0, uids[5] ?? 0],
+      [uids[6] ?? 0, uids[7] ?? 0, uids[8] ?? 0],
+    ] }, ctx);
+    expect(again.ok).toBe(false);
+    if (!again.ok) expect(again.code).toBe('organize_done');
+  });
+
   it('拒绝重复、非本人牌与非法张数', () => {
     const state = organized();
     const uids = state.players[0]?.drafted.map((c) => c.u) ?? [];
