@@ -1224,7 +1224,7 @@ body.bgx-fullbleed .match-page {
     grid-row: 3;
   }
 
-  .ss-seasons {
+  .ss-wheel {
     width: min(82vw, 300px);
     margin: 0 auto;
   }

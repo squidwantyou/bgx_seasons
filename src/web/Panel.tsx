@@ -25,7 +25,7 @@ import { TableCard, CardInspection, CardMarkerSources, type MarkerSource } from 
 import { InspectionDetail } from './cards/InspectionDetail';
 import { ReserveBank, payableSources, sourceKey } from './ReserveBank';
 import { PlayerIdentity } from './PlayerIdentity';
-import { SeasonBoard } from './SeasonBoard';
+import { SeasonCapsule } from './SeasonCapsule';
 import { BADGE_PENALTY, type BadgeType } from './badges';
 import { ElementAllocation } from './ElementAllocation';
 import { ElementCost } from './energy/ElementStack';
@@ -68,6 +68,15 @@ function sourceCount(
 }
 
 /** 中央三块空白年牌的中心；只叠数字与描边，不覆盖牌面。 */
+
+/** 官方四季盘（400 基准）：12 个月份数字在盘缘上的位置（1 月约在 1 点钟，顺时针）。 */
+const WHEEL_BASIS = 400;
+const MONTH_PLACEMENT = [
+  [246, 28], [326, 74], [372, 154], [372, 246],
+  [326, 326], [246, 372], [154, 372], [74, 326],
+  [28, 246], [28, 154], [74, 74], [154, 28],
+] as const;
+const YEAR_NUMERALS = ['I', 'II', 'III', 'IV'] as const;
 
 type DrawDecision = {
   cards: SeasonsCardView[];
@@ -221,6 +230,13 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
     ? 'year-4-bg'
     : (['year-1-bg', 'year-2-bg', 'year-3-bg'] as const)[Math.min(2, Math.max(0, game.year - 1))]);
   const yearIcons = tableArt('icons2022');
+  const wheelIndex = ((game.month % 12) + 12) % 12;
+  const [monthX, monthY] = MONTH_PLACEMENT[wheelIndex] ?? MONTH_PLACEMENT[0];
+  const monthRingStyle = {
+    left: `${(monthX / WHEEL_BASIS) * 100}%`,
+    top: `${(monthY / WHEEL_BASIS) * 100}%`,
+  } as CSSProperties;
+  const yearNumeral = YEAR_NUMERALS[Math.min(3, Math.max(0, game.year - 1))] ?? 'I';
   const isMyPendingChoice = game.pendingChoice?.choosingSeat === mySeat;
   const winterStaff = Math.floor(game.month / 3) % 4 === 0 &&
     !!me?.played.some((card) => card.i === 78 && !card.lockedBy);
@@ -811,11 +827,31 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
           )}
           <div className="ss-table-top">
             <div className="ss-wheel-col">
-              <SeasonBoard
+              <SeasonCapsule
                 seasonIndex={game.season?.index ?? Math.floor(game.month / 3)}
                 month={game.month}
                 year={game.year}
               />
+              <div className="ss-wheel" role="img"
+                aria-label={`第 ${game.year} 年季节盘，当前第 ${(game.month % 3) + 1} 月`}>
+                <img src={tableArt('season-wheel')} alt="" draggable={false} />
+                <span className="ss-month-ring" style={monthRingStyle} aria-hidden />
+                <svg className="ss-year-face" viewBox="0 0 400 400" aria-hidden>
+                  <defs>
+                    <radialGradient id="ss-year-face-fill" cx="50%" cy="34%" r="68%">
+                      <stop offset="0%" stopColor="#fdf6e5" />
+                      <stop offset="55%" stopColor="#f3e3c2" />
+                      <stop offset="100%" stopColor="#dcc394" />
+                    </radialGradient>
+                  </defs>
+                  <circle cx="200" cy="200" r="53" fill="url(#ss-year-face-fill)" stroke="#c8a35c" strokeWidth="3" />
+                  <circle cx="200" cy="200" r="47" fill="none" stroke="#b8934a" strokeOpacity=".42" strokeWidth="1" />
+                  <text x="200" y="200" textAnchor="middle" dominantBaseline="central"
+                    fontFamily="Georgia, 'Times New Roman', serif" fontWeight="700" fontSize="62" fill="#5d3f14">
+                    {yearNumeral}
+                  </text>
+                </svg>
+              </div>
             </div>
             <section className="ss-center">
               {replayControls}

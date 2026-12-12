@@ -2,21 +2,9 @@
 .ss-stage { display: grid; grid-template-columns: minmax(0, 1fr) 220px; height: auto; min-height: calc(100dvh - 44px); overflow: visible; }
 .ss-table { height: auto; overflow: visible; min-width: 0; box-shadow: none; background-color: #e1dccb; }
 .ss-table-top { display: grid; grid-template-columns: 226px minmax(0, 1fr); flex: none; min-height: 242px; padding: 8px; gap: 16px; }
-.ss-seasons { display: flex; flex-direction: column; gap: 5px; width: 226px; max-width: 100%; filter: drop-shadow(0 3px 5px #00000030); }
 .ss-seasons-head { display: flex; align-items: center; gap: 7px; padding: 3px 8px 3px 5px; border-radius: 999px; background: #f7efdcf2; box-shadow: inset 0 0 0 1px #cbb98f, 0 1px 2px #0002; }
 .ss-seasons-year { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fffaf0; box-shadow: inset 0 0 0 1.5px #b98c2f; color: #8a5f20; font-family: Georgia, 'Times New Roman', serif; font-size: 14px; font-weight: 700; line-height: 1; }
 .ss-seasons-meta { color: #4a3d27; font-size: 10px; line-height: 1; letter-spacing: .02em; white-space: nowrap; }
-.ss-seasons-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-.ss-season-card { position: relative; overflow: hidden; border-radius: 9px; aspect-ratio: 1 / .92; box-shadow: inset 0 0 0 1px #ffffff33, 0 1px 2px #0003; opacity: .92; }
-.ss-season-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.ss-season-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #140d0514 0%, #140d0526 52%, #140d05cc 82%, #140d05f0 100%); }
-.ss-season-current { opacity: 1; box-shadow: inset 0 0 0 2px #f0d083, 0 0 0 2px #b98c2f66, 0 2px 6px #0005; }
-.ss-season-name { position: absolute; z-index: 1; top: 4px; left: 4px; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: #f8efd6f2; box-shadow: inset 0 0 0 1px #c8b287; color: var(--ss-season-deep, #4a3d27); font-family: Georgia, 'Songti SC', serif; font-size: 12px; font-weight: 700; }
-.ss-season-rates { position: absolute; z-index: 1; left: 3px; right: 3px; bottom: 3px; display: flex; align-items: center; justify-content: space-between; gap: 1px; margin: 0; padding: 0; list-style: none; }
-.ss-season-rate { display: inline-flex; align-items: center; gap: 1px; color: #fff6e2; font-size: 10px; line-height: 1; text-shadow: 0 1px 2px #140d05d9; }
-.ss-season-rate img { width: 13px; height: 13px; object-fit: contain; filter: drop-shadow(0 1px 1px #0007); }
-.ss-season-rate b { font-weight: 700; }
-.ss-season-card:not(.ss-season-current) .ss-season-rate { color: #efe2c6cc; }
 .ss-center { display: flex; grid-area: auto; flex-direction: column; gap: 14px; justify-content: flex-start; align-items: center; padding: 8px 0; }
 .ss-table-status { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #344640; }
 .ss-table-status strong { font-size: 22px; color: #243a34; }
@@ -142,6 +130,10 @@
 .ss-year-overlay > div { display: flex; gap: 5px; }
 .ss-year-overlay .ss-card-wrap { width: 78px; }
 .ss-player-field { min-width: 0; container-type: inline-size; }
+.ss-wheel { position: relative; width: 226px; max-width: 100%; aspect-ratio: 1; container-type: inline-size; filter: drop-shadow(0 4px 6px #00000033); }
+.ss-wheel > img { display: block; width: 100%; height: 100%; object-fit: contain; clip-path: circle(50% at 50% 50%); }
+.ss-month-ring { position: absolute; display: block; width: 9.4%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #ffd76e1c; box-shadow: inset 0 0 0 2px #ffd76e, 0 0 0 2px #8a5f2066, 0 2px 6px #0005; pointer-events: none; }
+.ss-year-face { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(0 2px 3px #00000059); }
 .ss-wheel-col { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: none; }
 .ss-opbar { justify-content: flex-start; align-content: center; min-height: 44px; padding: 6px 9px; gap: 7px; background: #edf2e9cf; color: #2b4637; border: 0; border-bottom: 1px solid #8d9e8a; }
 .ss-opbar b, .ss-op-prompt { color: #2b4637; }
@@ -205,6 +197,9 @@
 @media (max-width: 660px) {
   .ss-stage { display: block; }
   .ss-table-top { grid-template-columns: 130px minmax(0, 1fr); min-height: 146px; padding: 7px; }
+  .ss-table-top { grid-template-columns: minmax(0, 1fr); }
+  .ss-wheel-col, .ss-center { grid-column: 1 / -1; }
+  .ss-wheel { width: min(58vw, 210px); margin: 0 auto; }
   .ss-table-status { gap: 5px; font-size: 10px; }
   .ss-table-status strong { font-size: 17px; width: 100%; }
   .ss-dice-panel { min-height: 44px; gap: 5px; }
