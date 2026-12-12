@@ -1,10 +1,11 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { CARD_BY_ID } from '@bgx/seasons/protocol/seasons-cards-all';
-import type { SeasonsDieView, SeasonsPlayerScore, SeasonsPlayerView } from '@bgx/seasons/protocol/seasons';
-import { dieArt, markerArt, tableArt } from './art';
-import { ReserveBank } from './ReserveBank';
+import { ELEMENTS, type SeasonsDieView, type SeasonsPlayerScore, type SeasonsPlayerView } from '@bgx/seasons/protocol/seasons';
+import { dieArt, elementArt, markerArt, starArt, tableArt } from './art';
 import { TableCard } from './cards/TableCard';
 import { BADGE_LABEL, BADGE_PENALTY, MAX_BADGES, type BadgeType } from './badges';
+
+const ELEMENT_NAMES: Record<(typeof ELEMENTS)[number], string> = { water: '水', air: '风', fire: '火', earth: '土' };
 
 export function PlayerIdentity({
   player,
@@ -49,33 +50,59 @@ export function PlayerIdentity({
   }, [library, count]);
 
   return (
-    <section className={`ss-identity${isMe ? ' ss-identity-me' : ''}`}>
-      <span className="ss-identity-crystal" title={`水晶分 ${crystalPoints}`}>
-        <img src={markerArt('score-crystal')} alt="" /><b>{crystalPoints}</b></span>
-      <span className="ss-identity-total" title={`总分 ${estimate} = 水晶 ${crystalPoints} + 牌面分 ${cardPoints} - 手牌 ${player.handCount}×5 - 徽章 ${BADGE_PENALTY[Math.min(3, player.badgesUsed)] ?? 0}`}>（{estimate}）</span>
-      <span
-        className="ss-identity-points"
-        title={`牌面分 ${cardPoints}`}
-      >
-        <img src={markerArt('score-card')} alt="" /><b>{cardPoints}</b>
-      </span>
-      <span className="ss-avatar" aria-hidden>{name.slice(0, 1)}</span>
-      <span className="ss-seat-no" title={`座位 ${seat + 1}`} aria-label={`座位 ${seat + 1}`}>{seat + 1}</span>
-      <b className="ss-identity-name" title={`座位 ${seat + 1} · ${name}`}>
-          {name}{teamLabel && <span className="ss-team-label">{teamLabel}</span>}
-      </b>
-      <span className="ss-identity-dice" aria-label={`${name} 已选择的季节骰`}>
-        {selectedDice.map((die) => {
-          const art = dieArt(die.letter, die.id, die.face);
-          return art ? (
-            <img key={die.id} src={art} alt="" draggable={false} />
-          ) : (
-            <i key={die.id} aria-hidden />
+    <section className={`ss-identity${isMe ? ' ss-identity-me' : ''}${isFirst ? ' ss-identity-first' : ''}`}>
+      {isFirst && <span className="ss-first-tag" title="本轮一号位玩家">先手</span>}
+      <div className="ss-id-head">
+        <span className="ss-avatar" aria-hidden>{name.slice(0, 1)}</span>
+        <span className="ss-id-who">
+          <b className="ss-identity-name" title={`座位 ${seat + 1} · ${name}`}>{name}</b>
+          <span className="ss-id-meta">
+            <span className="ss-seat-no" title={`座位 ${seat + 1}`} aria-label={`座位 ${seat + 1}`}>座位 {seat + 1}</span>
+            {teamLabel && <span className="ss-team-label">{teamLabel}</span>}
+          </span>
+        </span>
+      </div>
+      <div className="ss-id-score">
+        <span className="ss-score" title={`水晶分 ${crystalPoints}`}>
+          <img src={markerArt('score-crystal')} alt="水晶分" /><b>{crystalPoints}</b></span>
+        <span className="ss-score" title={`牌面分 ${cardPoints}`}>
+          <img src={markerArt('score-card')} alt="牌面分" /><b>{cardPoints}</b></span>
+        <span className="ss-score ss-score-total"
+          title={`总分 ${estimate} = 水晶 ${crystalPoints} + 牌面分 ${cardPoints} - 手牌 ${player.handCount}×5 - 徽章 ${BADGE_PENALTY[Math.min(3, player.badgesUsed)] ?? 0}`}>
+          ≈{estimate}</span>
+      </div>
+      <div className="ss-elements" aria-label={`元素储备 水${player.energies.water} 风${player.energies.air} 火${player.energies.fire} 土${player.energies.earth}`}>
+        {ELEMENTS.map((element) => {
+          const amount = player.energies[element];
+          return (
+            <span key={element}
+              className={`ss-element ss-element-${element}${amount > 0 ? '' : ' ss-element-empty'}`}
+              title={`${ELEMENT_NAMES[element]}元素 ${amount}`}>
+              <img src={elementArt(element)} alt={ELEMENT_NAMES[element]} /><b>{amount}</b>
+            </span>
           );
         })}
-      </span>
-      <ReserveBank player={player} selected={[]} paying={false} onSelect={() => {}} />
-      {isFirst && <img className="ss-first-player" src={markerArt('first-player')} alt="本轮一号位玩家" title="本轮一号位玩家" />}
+      </div>
+      {selectedDice.length > 0 && (
+        <span className="ss-identity-dice" aria-label={`${name} 已选择的季节骰`}>
+          {selectedDice.map((die) => {
+            const art = dieArt(die.letter, die.id, die.face);
+            return art ? (
+              <img key={die.id} src={art} alt="" draggable={false} />
+            ) : (
+              <i key={die.id} aria-hidden />
+            );
+          })}
+        </span>
+      )}
+      <div className="ss-identity-stats">
+        <span className="ss-stat" title={`唤能 ${player.gauge}`}><img src={starArt()} alt="唤能" /><b>{player.gauge}</b></span>
+        <span className="ss-stat" title={`手牌 ${player.handCount} 张`}>手牌 <b>{player.handCount}</b></span>
+        <img className={`ss-badge-penalty${player.badgesUsed > 0 ? '' : ' ss-badge-penalty-none'}`}
+          src={markerArt(`penalty-${Math.min(3, player.badgesUsed)}`)}
+          alt={`徽章扣分 ${[0, 5, 12, 20][Math.min(3, player.badgesUsed)]}`} />
+      </div>
+      {isMe && (
       <div className="ss-badge-grid" aria-label="徽章行动">
         {[1, 2, 3, 4].map((type) => {
           const locked = used >= MAX_BADGES || (type === 2 && crystalBadgeLocked);
@@ -102,6 +129,7 @@ export function PlayerIdentity({
           );
         })}
       </div>
+      )}
       <div className="ss-year-pips">
         {[2, 3].filter((year) => (year === 2 ? player.library2Count : player.library3Count) > 0).map((year) => (
           <button

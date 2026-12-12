@@ -1,17 +1,3 @@
-.ss-identity { padding-top: 48px; }
-.ss-identity-crystal, .ss-identity-points {
-  position: absolute; top: 4px; width: 32px; height: 32px; padding: 0;
-  display: grid; place-items: center; color: white; background: none; border: 0; z-index: 1;
-}
-.ss-identity-crystal { left: 8px; }
-.ss-identity-points { right: 8px; }
-.ss-identity-crystal img, .ss-identity-points img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
-.ss-identity-crystal b, .ss-identity-points b { position: relative; font-size: 12px; line-height: 1; text-align: center; }
-.ss-identity-total { position: absolute; top: 16px; left: 48px; right: 48px; text-align: center; color: #243c31; font-size: 13px; white-space: nowrap; }
-.ss-identity-name { top: 52px; }
-.ss-identity-dice { top: 77px; }
-.ss-identity .ss-reserve { margin-top: 30px; }
-.ss-identity-stats .ss-badge-penalty { width: 31px; height: 31px; opacity: 1; }
 .ss-opbar .ss-reserve, .ss-batch-panel .ss-reserve { margin: 0; min-height: 28px; flex-basis: 100%; }
 .ss-opbar .ss-card-sources, .ss-batch-panel .ss-card-sources { flex-basis: 100%; }
 .ss-element-allocation { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 24px; }
@@ -33,10 +19,10 @@
   vertical-align: -4px;
 }
 .ss-seat-no {
-  position: absolute; top: 66px; left: 28px; z-index: 3;
-  display: grid; width: 17px; height: 17px; place-items: center;
-  color: #fff8e6; font-size: 10px; font-weight: 700; line-height: 1;
-  border-radius: 50%; background: #6b4a2c; box-shadow: 0 0 0 2px rgba(255, 246, 224, 0.92);
+  position: static;
+  display: inline-grid; flex: none; width: 15px; height: 15px; place-items: center;
+  color: #33270d; font-size: 10px; font-weight: 700; line-height: 1;
+  border-radius: 50%; background: #c7b184; box-shadow: none;
 }
 .ss-undo { display: inline-flex; align-items: center; gap: 5px; }
 .ss-card-tokens { position: absolute; right: 3px; top: 25%; display: flex; flex-direction: column; gap: 3px; pointer-events: none; }
@@ -117,10 +103,3 @@
 .ss-final-table .ss-result-first { background: #eaf2df; }
 .ss-final-table .ss-result-me th { box-shadow: inset 3px 0 #3c7650; }
 .ss-final-table strong { font-size: 18px; }
-@media (max-width: 660px) {
-  .ss-identity-crystal, .ss-identity-points { width: 28px; height: 28px; }
-  .ss-identity-crystal { left: 3px; }
-  .ss-identity-points { right: 3px; }
-  .ss-identity-total { left: 35px; right: 35px; font-size: 11px; top: 15px; }
-  .ss-identity-crystal b, .ss-identity-points b { font-size: 12px; }
-}

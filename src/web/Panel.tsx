@@ -66,19 +66,20 @@ function sourceCount(
   return (card?.stored?.[element] ?? 0) - used;
 }
 
-/** 400×400 季节轮素材上的月份轨道中心（从 1 月顺时针）。 */
-const MONTH_PLACEMENT = [
-  [246, 28], [326, 74], [372, 154], [372, 246],
-  [326, 326], [246, 372], [154, 372], [74, 326],
-  [28, 246], [28, 154], [74, 74], [154, 28],
-] as const;
+/** 400×400 季节轮素材：圆心与 12 个象牙月槽的轨道半径（见 src/web/assets/seasons/table/season-wheel.webp）。 */
+const WHEEL_BASIS = 400;
+const WHEEL_CENTER = 199;
+const WHEEL_MONTH_RADIUS = 150.5;
 
-/** 三个印刷年份圆的外轮廓中心；只描边，不覆盖数字。 */
-const YEAR_PLACEMENT = [
-  { x: 166, y: 200, size: 30 },
-  { x: 199, y: 200, size: 30 },
-  { x: 231, y: 200, size: 30 },
-] as const;
+/** 12 个象牙月槽中心：1 月在正上方偏右，顺时针每 30° 一个。 */
+const MONTH_PLACEMENT = Array.from({ length: 12 }, (_, index) => {
+  const angle = ((-90 + 15 + 30 * index) * Math.PI) / 180;
+  return [WHEEL_CENTER + WHEEL_MONTH_RADIUS * Math.cos(angle),
+    WHEEL_CENTER + WHEEL_MONTH_RADIUS * Math.sin(angle)] as const;
+});
+
+/** 中央三块空白年牌的中心；只叠数字与描边，不覆盖牌面。 */
+const YEAR_PLACEMENT = [181, 200, 219].map((x) => ({ x, y: 196, size: 21 })) as readonly { x: number; y: number; size: number }[];
 
 type DrawDecision = {
   cards: SeasonsCardView[];
@@ -232,7 +233,9 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
     onAction(action);
   };
 
-  const boardArt = tableArt('board-bg');
+  const boardArt = tableArt(game.phase === 'ended'
+    ? 'year-4-bg'
+    : (['year-1-bg', 'year-2-bg', 'year-3-bg'] as const)[Math.min(2, Math.max(0, game.year - 1))]);
   const yearIcons = tableArt('icons2022');
   const isMyPendingChoice = game.pendingChoice?.choosingSeat === mySeat;
   const winterStaff = Math.floor(game.month / 3) % 4 === 0 &&
@@ -608,10 +611,10 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
     '--ss-hand-count': String(Math.max(1, Math.min(10, handCards.length))),
   } as CSSProperties;
   const wheelIndex = ((game.month % 12) + 12) % 12;
-  const [markerX, markerY] = MONTH_PLACEMENT[wheelIndex] ?? MONTH_PLACEMENT[0];
-  const markerStyle = {
-    left: `${(markerX / 400) * 100}%`,
-    top: `${(markerY / 400) * 100}%`,
+  const [monthX, monthY] = MONTH_PLACEMENT[wheelIndex] ?? MONTH_PLACEMENT[0];
+  const monthRingStyle = {
+    left: `${(monthX / WHEEL_BASIS) * 100}%`,
+    top: `${(monthY / WHEEL_BASIS) * 100}%`,
   };
   const yearMarker = YEAR_PLACEMENT[Math.min(2, Math.max(0, game.year - 1))] ?? YEAR_PLACEMENT[0];
   const yearStyle = {
@@ -836,7 +839,12 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
           <div className="ss-table-top">
             <section className="ss-wheel" aria-label="季节轮">
               <img src={tableArt('season-wheel')} alt="" draggable={false} />
-              <span className="ss-month-cube" style={markerStyle} title={`第 ${game.month + 1} 月`} />
+              <span
+                className="ss-month-ring"
+                style={monthRingStyle}
+                title={`第 ${game.month + 1} 月`}
+                aria-label={`当前第 ${game.month + 1} 月`}
+              />
               <span
                 className={`ss-year-highlight ss-year-highlight-${game.year}`}
                 style={yearStyle}
@@ -856,7 +864,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                   <strong className={`ss-wait-banner${canPickDie ? ' ss-my-turn-banner' : ''}`}>
                     {canPickDie
                       ? '到你选择季节骰子'
-                      : `等待 ${seatLabel(game.currentPicker)} 选择季节骰子`}
+                      : `等待 ${playerName(view, game.currentPicker)} 选择季节骰子`}
                   </strong>
                 ) : game.myTurn ? (
                   <strong className="ss-wait-banner ss-my-turn-banner">
@@ -873,7 +881,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                     {mySeat === null ? '' : '等待其他玩家 · '}还有 {draftPending} 张牌正在被挑选
                   </strong>
                 ) : waitingSeat !== null ? (
-                  <strong className="ss-wait-banner">等待 {seatLabel(waitingSeat)}{game.pendingChoice ? ' 完成选择' : ' 行动'}</strong>
+                  <strong className="ss-wait-banner">等待 {playerName(view, waitingSeat)}{game.pendingChoice ? ' 完成选择' : ' 行动'}</strong>
                 ) : null}
                 {mySeat === null && <label><input type="checkbox" checked={follow} onChange={(event) => setFollow(event.target.checked)} />跟随当前玩家</label>}
 
