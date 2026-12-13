@@ -624,7 +624,8 @@ export function summonChoiceFor(
   }
 
   if (key === 'sepulchral_amulet') {
-    const cards = state.discard.slice(-3).reverse();
+    // 反馈 #160：复制的魔法牌不进弃牌堆，古墓护符也就不能把它选走。
+    const cards = state.discard.filter((card) => card.i !== 222).slice(-3).reverse();
     return cards.length
       ? {
           kind: 'card_pick',

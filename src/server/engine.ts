@@ -594,7 +594,8 @@ function finish(
   // 之后再查一次溢出，避免储备区突破上限却没有弃置提示（反馈 #143）。
   next = promoteQueued(next);
   next = normalizeReserve(prev, next);
-  return { ...res, state: promoteQueued(next) };
+  // 反馈 #160：复制魔法牌离场即移出游戏，任何 action 结算完都收一次。
+  return { ...res, state: purgeReplicaCards(promoteQueued(next)) };
 }
 
 /**
@@ -5933,6 +5934,26 @@ function enteringCapacityBonus(player: SeasonsPlayerState, def: SeasonsCardDef):
 
 function printedCard(player: SeasonsPlayerState, card: CardRef): CardRef {
   return { i: player.cardMarks?.[card.u]?.ravenOriginalId ?? card.i, u: card.u };
+}
+
+/** 复制魔法牌（伊欧的复制仪生成，id 222）：游戏配件，不是普通牌。 */
+const REPLICA_CARD_ID = 222;
+
+/**
+ * 反馈 #160：复制魔法牌被牺牲或回收后直接移出游戏，不进弃牌堆/牌堆，
+ * 因此复活药剂、古墓护符也抓不到它；进场上限（`replicaDeck`）不回补。
+ * 放在 `finish()` 统一收口，任何离场路径都不会漏。
+ */
+function purgeReplicaCards(state: SeasonsState): SeasonsState {
+  const keep = (cards: readonly CardRef[]) =>
+    cards.filter((card) => card.i !== REPLICA_CARD_ID);
+  const discard = keep(state.discard);
+  const deck = keep(state.deck);
+  const removed = (state.discard.length - discard.length) + (state.deck.length - deck.length);
+  if (removed === 0) return state;
+  const cleaned: SeasonsState = { ...state, discard, deck };
+  return { ...cleaned, log: pushLog(cleaned.log, 'effect',
+    `${removed} 张复制魔法牌移出游戏（不进弃牌堆，本局不再出现）`) };
 }
 
 function cardLeavingPlay(

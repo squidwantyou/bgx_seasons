@@ -401,3 +401,38 @@ describe('resurrection potion sacrifices the shield last (#152)', () => {
     expect(shieldIndex).toBeGreaterThan(restIndex);
   });
 });
+
+describe('replica card leaves the game when it is not in play (#160)', () => {
+  it('purges a replica sitting in the discard pile without refunding the supply', () => {
+    const s = ready();
+    s.discard = [...s.discard, ref(222, 19777)];
+    s.players[0]!.canTransmute = true;
+    const next = act(s, { type: 'transmute', element: 'water' });
+    expect(next.discard.some((card) => card.i === 222)).toBe(false);
+    expect(next.players[0]!.hand.some((card) => card.i === 222)).toBe(false);
+    expect(next.deck.some((card) => card.i === 222)).toBe(false);
+    expect(next.replicaDeck).toBe(s.replicaDeck);
+    expect(next.log.slice(s.log.length).some((entry) =>
+      entry.msg.includes('复制魔法牌移出游戏'))).toBe(true);
+  });
+
+  it('keeps the replica in play but never offers it to the resurrection potion', () => {
+    const s = ready();
+    s.players[0]!.played = [ref(61)];
+    s.discard = [ref(11, 19011), ref(222, 19777), ref(12, 19012)];
+    const next = act(s, { type: 'activate', cardUid: ref(61).u });
+    expect(next.pendingChoice?.key).toBe('potion_of_resurrection');
+    expect(next.pendingChoice?.options.cards?.some((card) => card.i === 222)).toBe(false);
+    expect(next.discard.some((card) => card.i === 222)).toBe(false);
+  });
+
+  it('does not offer a replica to the sepulchral amulet', () => {
+    const s = ready();
+    s.players[0]!.hand = [ref(79)];
+    s.discard = [ref(11, 19011), ref(222, 19777)];
+    const next = act(s, { type: 'summon', cardUid: ref(79).u });
+    expect(next.pendingChoice?.key).toBe('sepulchral_amulet');
+    expect(next.pendingChoice?.options.cards?.some((card) => card.i === 222)).toBe(false);
+    expect(next.discard.some((card) => card.i === 222)).toBe(false);
+  });
+});

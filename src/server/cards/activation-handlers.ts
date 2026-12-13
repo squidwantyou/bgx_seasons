@@ -175,7 +175,10 @@ const POTION_HANDLERS: Readonly<Record<string, ActivationHandler>> = {
   potion_of_resurrection: {
     sacrifice: true,
     request: (context) => {
-      const cards = context.state.discard.filter((card) => card.u !== context.cardUid).slice(-5).reverse();
+      // 反馈 #160：复制的魔法牌离场即移出游戏，不留在弃牌堆，也不可被复活。
+      const cards = context.state.discard
+        .filter((card) => card.u !== context.cardUid && card.i !== 222)
+        .slice(-5).reverse();
       if (cards.length === 0) return null;
       return {
         kind: 'card_pick',

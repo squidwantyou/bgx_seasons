@@ -1239,7 +1239,9 @@ describe('cross-card accounting', () => {
     expect(state.pendingChoice?.key).toBe('urmian_psychic_cage');
     expect(state.players[0]!.crystals).toBe(100);
     state = choose(state, { id: 'discard_summoned' });
-    expect(state.discard.some((card) => card.i === 222)).toBe(true);
+    // 反馈 #160：复制魔法牌离场即移出游戏，不会停在弃牌堆。
+    expect(state.discard.some((card) => card.i === 222)).toBe(false);
+    expect(state.log.some((entry) => entry.msg.includes('复制魔法牌移出游戏'))).toBe(true);
     expect(state.players[0]!.crystals).toBe(100);
   });
   it('Ratty may take zero or one and never manufactures source energy', () => {
