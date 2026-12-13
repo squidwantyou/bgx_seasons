@@ -4588,6 +4588,50 @@ describe('seasons extension card rules', () => {
     expect(first.pendingChoice?.choosingSeat).toBe(1);
   });
 
+  it('拉格菲尔德的仆从：对手保留摸到的牌会触发斯毕德威 (#159)', () => {
+    const base = ready([{ i: 94, u: 7081 }]);
+    const cast = {
+      ...base,
+      players: base.players.map((player) => ({
+        ...player,
+        hand: player.seat === 0 ? [{ i: 86, u: 7082 }, ...player.hand] : player.hand,
+        crystals: 12,
+        gauge: 10,
+      })),
+    } satisfies SeasonsState;
+    const started = apply(cast, 0, { type: 'summon', cardUid: 7082 });
+    expect(started.pendingChoice?.key).toBe('servant_of_ragfield');
+    expect(started.pendingChoice?.choosingSeat).toBe(0);
+    const mine = apply(started, 0, { type: 'resolve-choice', choice: 'keep' });
+    expect(mine.pendingChoice?.key).toBe('servant_of_ragfield');
+    expect(mine.pendingChoice?.choosingSeat).toBe(1);
+    const theirs = apply(mine, 1, { type: 'resolve-choice', choice: 'keep' });
+    expect(theirs.pendingChoice?.key).toBe('speedwall');
+    expect(theirs.pendingChoice?.choosingSeat).toBe(0);
+    expect(theirs.pendingChoice?.options.drawerSeat).toBe(1);
+    const drawn = theirs.pendingChoice?.options.card as CardRef;
+    const stolen = apply(theirs, 0, { type: 'resolve-choice', choice: 'steal' });
+    expect(stolen.players[0]!.hand.some((card) => card.u === drawn.u)).toBe(true);
+    expect(stolen.players[1]!.hand.some((card) => card.u === 7081)).toBe(true);
+  });
+
+  it('拉格菲尔德的仆从：对手弃掉摸到的牌不触发斯毕德威 (#159)', () => {
+    const base = ready([{ i: 94, u: 7083 }]);
+    const cast = {
+      ...base,
+      players: base.players.map((player) => ({
+        ...player,
+        hand: player.seat === 0 ? [{ i: 86, u: 7084 }, ...player.hand] : player.hand,
+        crystals: 12,
+        gauge: 10,
+      })),
+    } satisfies SeasonsState;
+    const started = apply(cast, 0, { type: 'summon', cardUid: 7084 });
+    const mine = apply(started, 0, { type: 'resolve-choice', choice: 'keep' });
+    const theirs = apply(mine, 1, { type: 'resolve-choice', choice: 'discard' });
+    expect(theirs.pendingChoice?.key).not.toBe('speedwall');
+  });
+
   it('泽拉神盾可代替巨龙骸骨所需的牺牲，并结算 10 水晶', () => {
     const base = ready([{ i: 37, u: 7080 }]);
     const state = {

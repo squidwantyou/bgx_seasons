@@ -4458,6 +4458,10 @@ function resolveBranch(
       discard:
         id === 'discard' ? [...next.discard, drawn] : next.discard,
     };
+    // 保留刚摸的牌等同「摸取仅 1 张牌」，须登记到 singleDraws，否则斯毕德威等摸牌触发收不到（#159，同 #140）。
+    if (id === 'keep') {
+      next = { ...next, singleDraws: [...(next.singleDraws ?? []), { seat, card: drawn }] };
+    }
     next = id === 'discard' ? logCardDiscard(next, seat, [drawn], '拉格菲尔德的仆从', false, '候选牌')
       : { ...next, log: pushLog(next.log, 'effect',
         `${seatName(seat)}「拉格菲尔德的仆从」：保留 1 张牌`) };
