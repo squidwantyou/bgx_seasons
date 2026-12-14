@@ -1003,10 +1003,11 @@ function cleanTeamName(name: unknown, index: number): string {
  */
 function normalizeTeams(teams: readonly TeamInfo[] | undefined, playerCount: number): TeamInfo[] {
   if (!teams) {
-    // 直接调用引擎（脚本/测试）时给一个确定性的默认分队。
+    // 直接调用引擎（脚本/测试）时给一个确定性的默认分队：反馈 #166，隔座成队
+    // （0/2 一队、1/3 一队），与玩家对「隔着座位是一队」的预期一致。
     return [
-      { id: 0, name: '队伍 1', seats: [0, 1] },
-      { id: 1, name: '队伍 2', seats: [2, 3] },
+      { id: 0, name: '队伍 1', seats: [0, 2] },
+      { id: 1, name: '队伍 2', seats: [1, 3] },
     ];
   }
   if (teams.length !== 2) throw new Error('2v2 组队赛需要恰好 2 支队伍');

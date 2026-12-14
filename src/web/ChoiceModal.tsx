@@ -18,6 +18,11 @@ import './styles.css';
 
 const ELEMENT_NAME: Record<Element, string> = { water: '水', air: '风', fire: '火', earth: '土' };
 
+/** 反馈 #162：单张卡牌选择时，再次点击已选中的牌即视为确认。 */
+export function isConfirmCardClick(selected: readonly number[], uid: number, singleCardConfirm: boolean): boolean {
+  return singleCardConfirm && selected.includes(uid);
+}
+
 function nameOf(card: SeasonsCardView): string {
   return CARD_BY_ID.get(card.i)?.nameZh ?? `卡牌 #${card.i}`;
 }
@@ -76,6 +81,9 @@ export function ChoiceModal({ game, mySeat, onSend, paidSources = [], payTokens 
   const chooser = game.players.find((player) => player.seat === pending.choosingSeat);
   const amount = typeof options.amount === 'number' ? options.amount : kind === 'element_pick' ? 1 : 0;
   const keep = pending.key === 'dragon_skull' ? 3 : typeof options.keep === 'number' ? options.keep : 1;
+  // 反馈 #162：单张卡牌选择（如放逐者伊古拉魔的提名）再点一次已选牌即可确认，
+  // 不必去底部找确认按钮；底部按钮仍保留，可作为明确入口。
+  const singleCardConfirm = kind === 'card_pick' && keep === 1 && options.variable !== true;
   const maxPerElement = (options.maxPerElement ?? {}) as Partial<Record<Element, number>>;
   const allowPartial = options.allowPartial === true;
   const step = typeof options.step === 'string' ? options.step : null;
@@ -201,13 +209,26 @@ export function ChoiceModal({ game, mySeat, onSend, paidSources = [], payTokens 
     const groupTitle = (zone: string, title: string) => (pending.key === 'arus_mimicry'
       ? zone === 'hand' ? '弃置手牌' : zone === 'played' ? '牺牲场牌' : title
       : title);
+    const submitPicked = () => submit(kind === 'card_list' || pending.key === 'dragon_skull' ? selectedCards : { uid: selectedCards[0],
+      ...((pool.find((card) => card.u === selectedCards[0]) as SeasonsCardView & { seat?: number })?.seat !== undefined
+        ? { seat: (pool.find((card) => card.u === selectedCards[0]) as SeasonsCardView & { seat: number }).seat } : {}) });
     const cardButton = (card: SeasonsCardView) => (
       <ChoiceCardButton
         key={card.u}
         card={card}
         selected={selectedCards.includes(card.u)}
-        onClick={() => Array.isArray(options.legalCardUids) && !options.legalCardUids.includes(card.u)
-          ? submit({ uid: card.u }) : toggleCard(card.u)}
+        onClick={() => {
+          if (Array.isArray(options.legalCardUids) && !options.legalCardUids.includes(card.u)) {
+            submit({ uid: card.u });
+            return;
+          }
+          // 反馈 #162：已选中的牌再点一次 = 确认（单选且非可变数量/非排序）。
+          if (isConfirmCardClick(selectedCards, card.u, singleCardConfirm)) {
+            submitPicked();
+            return;
+          }
+          toggleCard(card.u);
+        }}
       />
     );
     body = (
@@ -258,11 +279,7 @@ export function ChoiceModal({ game, mySeat, onSend, paidSources = [], payTokens 
           type="button"
           className="ss-button ss-button-primary"
           disabled={options.variable ? false : selectedCards.length !== keep}
-          onClick={() =>
-            submit(kind === 'card_list' || pending.key === 'dragon_skull' ? selectedCards : { uid: selectedCards[0],
-              ...((pool.find((card) => card.u === selectedCards[0]) as SeasonsCardView & { seat?: number })?.seat !== undefined
-                ? { seat: (pool.find((card) => card.u === selectedCards[0]) as SeasonsCardView & { seat: number }).seat } : {}) })
-          }
+          onClick={submitPicked}
         >
           {label}
         </button>
@@ -396,6 +413,7 @@ export function ChoiceModal({ game, mySeat, onSend, paidSources = [], payTokens 
         </div>
         {peeked && <div className="ss-choice-peek"><TableCard card={peeked} /><small>{nameOf(peeked)}</small></div>}
         {step && <p className="ss-choice-step">{STEP_LABEL[step] ?? step}</p>}
+        {singleCardConfirm && <p className="ss-order-hint">再点一次已选中的牌即可{label}</p>}
         {body}
         {options.optional === true && <button type="button" className="ss-button" onClick={() => submit('skip')}>放弃</button>}
     </div>

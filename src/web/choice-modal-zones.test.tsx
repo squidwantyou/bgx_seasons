@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import type { RandomSource } from '@bgx/protocol';
 import { seasons } from '@bgx/seasons/server/engine';
 import type { SeasonsGameView } from '@bgx/seasons/protocol/seasons';
-import { ChoiceModal } from './ChoiceModal';
+import { ChoiceModal, isConfirmCardClick } from './ChoiceModal';
 
 function makeRng(seed: number): RandomSource {
   let state = seed >>> 0;
@@ -36,7 +36,7 @@ function makeRng(seed: number): RandomSource {
 }
 
 /** 造一个“手牌 2 张、场上 1 张”的局面，再注入一条卡牌选择待选。 */
-function makeGame(mixed: boolean): SeasonsGameView {
+function makeGame(mixed: boolean, pick: { key?: string; label?: string; keep?: number; variable?: boolean } = {}): SeasonsGameView {
   const state = seasons.setup(2, {}, makeRng(11));
   state.phase = 'play';
   state.turnOwner = 0;
@@ -52,16 +52,17 @@ function makeGame(mixed: boolean): SeasonsGameView {
   const cards = mixed ? [hand[0]!, played[0]!] : [hand[0]!, hand[1]!];
   state.pendingChoice = {
     kind: 'card_pick',
-    key: 'zone-test',
+    key: pick.key ?? 'zone-test',
     choosingSeat: 0,
-    options: { title: '选择一张牌', keep: 1, cards },
+    options: { title: '选择一张牌', keep: pick.keep ?? 1, label: pick.label ?? '确认', cards,
+      ...(pick.variable ? { variable: true } : {}) },
   };
   return seasons.view(state, 0, true);
 }
 
-function render(mixed: boolean): string {
+function render(mixed: boolean, pick: { key?: string; label?: string; keep?: number; variable?: boolean } = {}): string {
   return renderToStaticMarkup(
-    <ChoiceModal game={makeGame(mixed)} mySeat={0} onSend={() => {}} />,
+    <ChoiceModal game={makeGame(mixed, pick)} mySeat={0} onSend={() => {}} />,
   );
 }
 
@@ -77,5 +78,24 @@ describe('卡牌选择按手牌/场上分区 (#110)', () => {
     const html = render(false);
     expect(html).not.toContain('ss-choice-card-group');
     expect(html).not.toContain('手牌 ·');
+  });
+});
+
+describe('单张卡牌选择再点一次确认 (#162)', () => {
+  it('放逐者伊古拉魔的提名画面给出二次点击提示', () => {
+    const html = render(false, { key: 'iguramel', label: '提名' });
+    expect(html).toContain('再点一次已选中的牌即可提名');
+    expect(html).toContain('>提名<');
+  });
+
+  it('多选或可变数量选择不显示提示，仍由底部按钮确认', () => {
+    expect(render(false, { keep: 2 })).not.toContain('再点一次已选中的牌');
+    expect(render(false, { variable: true })).not.toContain('再点一次已选中的牌');
+  });
+
+  it('已选中的牌在单选模式下再次点击会被判定为确认', () => {
+    expect(isConfirmCardClick([7], 7, true)).toBe(true);
+    expect(isConfirmCardClick([7], 8, true)).toBe(false);
+    expect(isConfirmCardClick([7], 7, false)).toBe(false);
   });
 });

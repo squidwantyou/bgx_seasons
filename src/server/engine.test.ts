@@ -5261,11 +5261,11 @@ describe('seasons 2v2 组队赛', () => {
     expect(() => seasons.setup(2, TEAM_OPTIONS, createRng('bad-count'))).toThrow(/固定 4 名/);
   });
 
-  it('没有显式分队时使用确定性的默认分队', () => {
+  it('没有显式分队时使用确定性的默认隔座分队（反馈 #166）', () => {
     const state = seasons.setup(4, TEAM_OPTIONS, createRng('team-default'));
     expect(state.teams).toEqual([
-      { id: 0, name: '队伍 1', seats: [0, 1] },
-      { id: 1, name: '队伍 2', seats: [2, 3] },
+      { id: 0, name: '队伍 1', seats: [0, 2] },
+      { id: 1, name: '队伍 2', seats: [1, 3] },
     ]);
   });
 
