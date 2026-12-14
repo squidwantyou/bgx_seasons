@@ -828,7 +828,7 @@ export function summonChoiceFor(
   // Decide without peeking: draw into hand, or discard an existing hand card.
   if (key === 'vampiric_crown') {
     const canDraw = state.deck.length + state.discard.length > 0;
-    const canDiscard = state.players[seat]!.hand.length + activeShields(state.players[seat]!).length > 0;
+    const canDiscard = state.players[seat]!.hand.length > 0;
     if (!canDraw && !canDiscard) return null;
     return {
       kind: 'branch',

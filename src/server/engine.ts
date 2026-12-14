@@ -3508,9 +3508,42 @@ function resolveExtensionChoice(
       `${seatName(seat)}「重生王座」：徽章使用次数 ${me.badgesUsed} → ${next.players[seat]!.badgesUsed}`) });
   }
   if (pending.key === 'vampiric_crown_discard') {
-    const card = discardCandidate(uid);
+    // #158：先选要弃掉并公开展示的手牌，再由玩家决定是否用泽拉神盾代替。
+    // 能量按展示牌的声望结算；用盾代替时展示牌留在手牌、盾牺牲 +10 水晶。
+    const card = me.hand.find((item) => item.u === uid);
     if (!card) return fail('invalid_choice', '请选择一张手牌弃置');
-    return done(crownEnergy(discardWithShield(clear(), card, '吸血鬼王冠', true), seat, printedCard(me, card)));
+    const shown = printedCard(me, card);
+    const shownDef = cardById(shown.i);
+    const shieldUids = activeShields(me).map((shield) => shield.u);
+    if (!shieldUids.length) {
+      return done(crownEnergy(discardWithShield(clear(), card, '吸血鬼王冠', true), seat, shown));
+    }
+    const revealed = { ...clear(), log: pushLog(clear().log, 'effect',
+      `${seatName(seat)}「吸血鬼王冠」：公开手牌「${shownDef?.nameZh ?? shown.i}」，声望 ${shownDef?.points ?? 0}`) };
+    return { ok: true, state: queueChoice(revealed, {
+      kind: 'branch', key: 'vampiric_crown_shield', choosingSeat: seat,
+      options: { title: `吸血鬼王冠：是否用「泽拉神盾」代替弃置「${shownDef?.nameZh ?? shown.i}」？`,
+        label: '选择', sourceCard: '吸血鬼王冠', cardUid: card.u, points: shownDef?.points ?? 0,
+        branches: [
+          { id: 'discard', label: `弃置「${shownDef?.nameZh ?? shown.i}」` },
+          ...shieldUids.map((shieldUid) => ({ id: `shield:${shieldUid}`,
+            label: '牺牲「泽拉神盾」，获得 10 水晶' })),
+        ] } }), events: [] };
+  }
+  if (pending.key === 'vampiric_crown_shield') {
+    const cardUidNumber = Number(options.cardUid);
+    const card = me.hand.find((item) => item.u === cardUidNumber);
+    if (!card) return fail('invalid_choice', '展示的牌已不在手牌');
+    const shown = printedCard(me, card);
+    if (id === 'discard') {
+      return done(crownEnergy(discardWithShield(clear(), card, '吸血鬼王冠', true), seat, shown));
+    }
+    if (!id.startsWith('shield:')) return fail('invalid_choice', '无效的选项');
+    const shieldUidNumber = Number(id.slice('shield:'.length));
+    const shield = activeShields(me).find((item) => item.u === shieldUidNumber);
+    if (!shield) return fail('invalid_choice', '泽拉神盾已不在场上');
+    return done(crownEnergy(
+      sacrificeWithLog(clear(), seat, shield, '吸血鬼王冠', card), seat, shown));
   }
   if (pending.key === 'arcane_telescope') {
     // Handled by the ordered-card resolver.
@@ -4239,7 +4272,7 @@ function resolveBranch(
     const next = { ...state, pendingChoice: null, pendingCards: null };
     if (id === 'discard') {
       const owner = next.players[seat]!;
-      const cards = [...owner.hand, ...activeShields(owner)];
+      const cards = owner.hand;
       if (!cards.length) return fail('hand_empty', '没有可弃置的手牌');
       return { ok: true, state: queueChoice(next, {
         kind: 'card_pick', key: 'vampiric_crown_discard', choosingSeat: seat, cards,

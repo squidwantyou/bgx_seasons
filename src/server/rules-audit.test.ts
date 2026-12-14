@@ -248,7 +248,14 @@ describe('audit: Shield replacement continuations', () => {
       state.players[0]!.played = [ref(63), ...(blocked ? [ref(88)] : [])];
       state.players[0]!.hand = [ref(22)];
       state = pending(state, key, [ref(22), ref(63)], { actId: 'source' });
-      state = choose(state, ref(63).u);
+      if (key === 'vampiric_crown_discard') {
+        // #158：王冠先选并公开要弃的手牌，再决定是否用盾代替。
+        state = choose(state, ref(22).u);
+        expect(state.pendingChoice?.key).toBe('vampiric_crown_shield');
+        state = choose(state, { id: `shield:${ref(63).u}` });
+      } else {
+        state = choose(state, ref(63).u);
+      }
       expect(state.players[0]!.hand).toContainEqual(ref(22));
       expect(state.players[0]!.played.some((card) => card.i === 63)).toBe(false);
       expect(state.discard).toContainEqual(ref(63));
@@ -256,7 +263,9 @@ describe('audit: Shield replacement continuations', () => {
       const additional = key === 'arus_mimicry' ? 12 : 0;
       expect(state.players[0]!.crystals).toBe(20 + (blocked ? 0 : 10 + additional));
       if (key === 'throne_of_renewal') expect(state.players[0]!.hand).toHaveLength(2);
-      if (key === 'vampiric_crown_discard') expect(state.pendingChoice?.options.amount).toBe(cardById(63)!.points);
+      if (key === 'vampiric_crown_discard') {
+        expect(state.pendingChoice?.options.amount).toBe(cardById(22)!.points);
+      }
     });
   }
   it('Time Amulet can replace one discard with a Shield and still draw the right count', () => {

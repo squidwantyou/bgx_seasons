@@ -171,6 +171,43 @@ describe('feedback: Crown follows the approved workbook', () => {
     });
     expect(seasons.reduce(state, 0, { type: 'resolve-choice', choice: 'discard' }, ctx).ok).toBe(false);
   });
+  it('#158 弃牌先公开展示，再用泽拉神盾代替：展示牌保留、按展示牌声望得能量、盾 +10 水晶', () => {
+    let state = ready();
+    state.players[0]!.hand = [ref(22)];
+    state.players[0]!.played = [ref(63)];
+    state = summon(state, 36);
+    state = choose(state, 'discard');
+    expect(state.pendingChoice?.key).toBe('vampiric_crown_discard');
+    expect(state.pendingCards).toEqual([ref(22)]);
+    state = choose(state, { uid: ref(22).u });
+    expect(state.pendingChoice?.key).toBe('vampiric_crown_shield');
+    expect(state.players[0]!.hand).toContainEqual(ref(22));
+    expect(state.discard).not.toContainEqual(ref(22));
+    expect(logs(state, 0)).toContain(cardById(22)!.nameZh);
+    expect(logs(state, 1)).toContain(cardById(22)!.nameZh);
+    state = choose(state, { id: `shield:${ref(63).u}` });
+    expect(state.players[0]!.hand).toContainEqual(ref(22));
+    expect(state.players[0]!.played.some((card) => card.i === 63)).toBe(false);
+    expect(state.discard).toContainEqual(ref(63));
+    expect(state.players[0]!.crystals).toBe(30);
+    expect(state.players[0]!.sacrificeCount).toBe(1);
+    expect(state.pendingChoice?.key).toBe('vampiric_crown_energy');
+    expect(state.pendingChoice?.options.amount).toBe(cardById(22)!.points);
+  });
+  it('#158 有盾仍可选择直接弃置：展示牌进弃牌堆、盾留在场上', () => {
+    let state = ready();
+    state.players[0]!.hand = [ref(22)];
+    state.players[0]!.played = [ref(63)];
+    state = summon(state, 36);
+    state = choose(state, 'discard');
+    state = choose(state, { uid: ref(22).u });
+    state = choose(state, { id: 'discard' });
+    expect(state.discard).toContainEqual(ref(22));
+    expect(state.players[0]!.hand).not.toContainEqual(ref(22));
+    expect(state.players[0]!.played.some((card) => card.i === 63)).toBe(true);
+    expect(state.players[0]!.crystals).toBe(20);
+    expect(state.pendingChoice?.options.amount).toBe(cardById(22)!.points);
+  });
 });
 
 describe('feedback: completed choices leave accurate, private logs', () => {
