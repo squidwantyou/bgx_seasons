@@ -1391,10 +1391,19 @@ function organizeReset(state: SeasonsState, seat: number): ReduceResult<SeasonsS
   if (state.phase !== 'organize') return fail('bad_phase', '当前不是组牌阶段');
   const me = state.players[seat];
   if (!me) return fail('bad_seat', '座位不存在');
-  if (me.organizeDone) return fail('organize_done', '你已完成组牌，不能撤回');
+  // 反馈 #45：组牌完成但还没开局（其他人尚未锁定）时也允许撤回重选；
+  // 若全部座位都已完成，状态会直接进入 play，这里自然拒绝。
   const players = state.players.map((player) =>
     player.seat === seat
-      ? { ...player, organizeYear1: [], organizeYear2: [] }
+      ? {
+          ...player,
+          organizeYear1: [],
+          organizeYear2: [],
+          organizeDone: false,
+          hand: [],
+          library2: [],
+          library3: [],
+        }
       : player,
   );
   return { ok: true, state: { ...state, players }, events: [{ type: 'organize_reset', seat }] };

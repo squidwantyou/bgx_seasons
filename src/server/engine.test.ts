@@ -497,7 +497,7 @@ describe('seasons organize', () => {
     if (!res2.ok) expect(res2.code).toBe('card_not_drafted');
   });
 
-  it('撤回可清空两步；完成组牌后不能撤回也不能再改', () => {
+  it('撤回可清空两步；完成组牌后在他人锁定前可撤回重选（反馈 #45）', () => {
     const state = organized();
     const uids = state.players[0]?.drafted.map((c) => c.u) ?? [];
     const step1 = apply(state, 0, {
@@ -528,8 +528,41 @@ describe('seasons organize', () => {
     if (!secondAttempt.ok) expect(secondAttempt.code).toBe('organize_done');
 
     const resetAfterDone = seasons.reduce(done, 0, { type: 'organize-reset' }, ctx);
-    expect(resetAfterDone.ok).toBe(false);
-    if (!resetAfterDone.ok) expect(resetAfterDone.code).toBe('organize_done');
+    expect(resetAfterDone.ok).toBe(true);
+    if (!resetAfterDone.ok) return;
+    const reopened = resetAfterDone.state.players[0];
+    expect(reopened?.organizeDone).toBe(false);
+    expect(reopened?.organizeYear1).toEqual([]);
+    expect(reopened?.organizeYear2).toEqual([]);
+    expect(reopened?.hand).toEqual([]);
+    expect(reopened?.library2).toEqual([]);
+    expect(reopened?.library3).toEqual([]);
+    expect(resetAfterDone.state.phase).toBe('organize');
+    expect(resetAfterDone.state.log).toEqual(done.log);
+
+    const relocked = apply(resetAfterDone.state, 0, {
+      type: 'organize-all',
+      years: [
+        [uids[6] ?? 0, uids[7] ?? 0, uids[8] ?? 0],
+        [uids[3] ?? 0, uids[4] ?? 0, uids[5] ?? 0],
+        [uids[0] ?? 0, uids[1] ?? 0, uids[2] ?? 0],
+      ],
+    });
+    expect(relocked.players[0]?.organizeDone).toBe(true);
+    expect(relocked.players[0]?.library3.map((c) => c.u)).toEqual(uids.slice(0, 3));
+
+    // 全部座位完成即进入对局，之后不能再撤回。
+    const other = relocked.players[1]?.drafted.map((c) => c.u) ?? [];
+    const otherYears: [[number, number, number], [number, number, number], [number, number, number]] = [
+      [other[0] ?? 0, other[1] ?? 0, other[2] ?? 0],
+      [other[3] ?? 0, other[4] ?? 0, other[5] ?? 0],
+      [other[6] ?? 0, other[7] ?? 0, other[8] ?? 0],
+    ];
+    const played = apply(relocked, 1, { type: 'organize-all', years: otherYears });
+    expect(played.phase).toBe('play');
+    const resetInPlay = seasons.reduce(played, 0, { type: 'organize-reset' }, ctx);
+    expect(resetInPlay.ok).toBe(false);
+    if (!resetInPlay.ok) expect(resetInPlay.code).toBe('bad_phase');
   });
 
   it('双方都完成后进入对局阶段', () => {

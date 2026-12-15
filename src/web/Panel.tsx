@@ -150,6 +150,7 @@ function OrganizeBoard({
   done,
   active,
   onConfirm,
+  onReset,
   onInspect,
 }: {
   drafted: SeasonsCardView[];
@@ -159,6 +160,7 @@ function OrganizeBoard({
   done: boolean;
   active: boolean;
   onConfirm: (years: [number, number, number][]) => void;
+  onReset: () => void;
   onInspect?: (card: SeasonsCardView, x: number, y: number) => void;
 }) {
   // 反馈 #155：三年同时分派、确认前可任意调整。槽位固定 3×3，空格可放入，
@@ -210,7 +212,7 @@ function OrganizeBoard({
     <div className={`ss-organize-board${locked ? ' ss-organize-locked' : ''}`}>
       <p className="ss-organize-hint" role="status">
         {done
-          ? '三年已锁定，等待其他玩家完成组牌。'
+          ? '三年已锁定，等待其他玩家完成组牌；其他玩家尚未全部锁定前可点「修改组牌」撤回重选。'
           : !active
             ? '组牌暂不可操作。'
             : selected !== null
@@ -290,9 +292,17 @@ function OrganizeBoard({
       </div>
       <div className="ss-organize-actions">
         <span>已分派 {assigned.size}/9</span>
-        <button type="button" className="ss-button" disabled={locked} onClick={reset}>全部重分</button>
-        <button type="button" className="ss-button ss-button-primary ss-organize-confirm" disabled={locked || !years}
-          onClick={confirm}>{done ? '已锁定' : '确认锁定三年'}</button>
+        {done ? (
+          <button type="button" className="ss-button ss-organize-reset" disabled={!active} onClick={onReset}>
+            修改组牌
+          </button>
+        ) : (
+          <>
+            <button type="button" className="ss-button" disabled={locked} onClick={reset}>全部重分</button>
+            <button type="button" className="ss-button ss-button-primary ss-organize-confirm" disabled={locked || !years}
+              onClick={confirm}>确认锁定三年</button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -411,7 +421,11 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
   };
   const batchSources = me ? payableSources(me) : [];
   const canOrganize =
-    !disabled && view.status === 'active' && game.phase === 'organize' && game.myTurn && !isMyPendingChoice;
+    !disabled &&
+    view.status === 'active' &&
+    game.phase === 'organize' &&
+    !me?.resigned &&
+    !isMyPendingChoice;
   const canPickDie =
     !disabled &&
     view.status === 'active' &&
@@ -1145,6 +1159,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                 </header>
                 {game.phase === 'organize' && me ? (
                   <OrganizeBoard
+                    key={`org-${me.organizeDone}-${(me.organizeYear1 ?? []).join(',')}-${(me.organizeYear2 ?? []).join(',')}-${(me.organizeRemaining ?? []).map((card) => card.u).join(',')}`}
                     drafted={me.drafted ?? []}
                     year1={me.organizeYear1 ?? []}
                     year2={me.organizeYear2 ?? []}
@@ -1159,6 +1174,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                         [number, number, number],
                       ],
                     })}
+                    onReset={() => send({ type: 'organize-reset' })}
                     onInspect={inspect}
                   />
                 ) : (
