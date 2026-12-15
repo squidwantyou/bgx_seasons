@@ -277,7 +277,7 @@ export function ChoiceModal({ game, mySeat, onSend, paidSources = [], payTokens 
         )) : pool.map((card) => cardButton(card))}
         <button
           type="button"
-          className="ss-button ss-button-primary"
+          className="ss-button ss-button-primary ss-choice-confirm"
           disabled={options.variable ? false : selectedCards.length !== keep}
           onClick={submitPicked}
         >

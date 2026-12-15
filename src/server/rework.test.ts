@@ -1433,14 +1433,13 @@ describe('extension continuations and source boundaries', () => {
     expect(state.players[0]!.gauge).toBe(gauge - 1);
     expect(state.deck.at(-1)).not.toEqual(top);
   });
-  it('Carnivora cannot keep the card when there is no spare summon level', () => {
+  it('Carnivora does not trigger when there is no spare summon level (#161)', () => {
     let state = ready([ref(84)]);
     state.players[0]!.energies = { water: 0, air: 0, earth: 0, fire: 0 };
-    state.players[0]!.gauge = 0;
+    state.players[0]!.gauge = state.players[0]!.played.length;
     state.deck = [...state.deck, ref(3)];
     state = endRound(state);
-    expect(state.pendingChoice?.key).toBe('carnivora_strombosea');
-    expect(() => choose(state, 'hand')).toThrow(/没有多余的召唤等级/);
+    expect(state.pendingChoice).toBeNull();
   });
   it('Tangleweed blocks activation only while its source instance remains on the field', () => {
     let state = ready([], [ref(87)]);

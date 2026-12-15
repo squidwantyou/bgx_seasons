@@ -933,8 +933,8 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                       : ''}
               </b>
             )}
-            {game.phase === 'play' && <>
-              <button type="button" className="ss-op-action ss-op-primary" disabled={!canPlay}
+            {game.phase === 'play' && <span className="ss-op-end">
+              <button type="button" className="ss-op-action ss-op-primary ss-end-turn" disabled={!canPlay}
                 onClick={() => send({ type: 'end-turn' })}>结束回合</button>
               <button type="button" className="ss-op-action ss-undo" disabled={!game.canUndo || disabled}
                 title="撤回上一步主动操作" onClick={() => {
@@ -942,7 +942,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                   setAbilityCard(null); setBatchPick(null); setDraftKeep(null);
                   send({ type: 'undo' });
                 }}><Undo2 size={16} />撤回</button>
-            </>}
+            </span>}
           </fieldset>);
   return (
     <CardInspection inspect={(id, anchor) => inspect({ i: id, u: -id }, anchor.x, anchor.y)}>

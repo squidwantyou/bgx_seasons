@@ -225,6 +225,8 @@ export const TURN_END_HANDLERS: Readonly<Record<string, TurnEndHandler>> = {
     const reserveBlocking = (['water', 'air', 'fire', 'earth'] as const)
       .reduce((sum, element) => sum + me.energies[element], 0);
     if (reserveBlocking !== 0) return {};
+    // 反馈 #161：没有空闲召唤等级时效果不能发动，不再弹出只能「放回」的选择。
+    if (me.gauge <= me.played.length) return {};
     const top = context.state.deck[context.state.deck.length - 1];
     if (!top) return {};
     const canKeep = me.gauge > me.played.length;
