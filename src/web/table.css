@@ -357,7 +357,10 @@ body.bgx-fullbleed .match-topbar a { color: #315a48; }
 .ss-draft-intel-note { margin: 0 0 10px; font-size: 12px; line-height: 1.5; color: #80634a; }
 .ss-draft-intel-empty { margin: 0 0 12px; font-size: 13px; color: #80634a; }
 .ss-draft-intel-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px; }
+.ss-draft-intel-list.ss-draft-intel-pair-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .ss-draft-intel-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid rgba(94, 63, 34, 0.18); border-radius: 4px; background: rgba(255, 250, 238, 0.7); }
+.ss-draft-intel-row.ss-draft-intel-cell { align-items: flex-start; flex-direction: column; gap: 6px; }
+.ss-draft-intel-cell .ss-draft-intel-round { flex: none; }
 .ss-draft-intel-round { flex: 0 0 92px; font-size: 12px; font-weight: 600; color: #5e432d; }
 .ss-draft-intel-cards { display: flex; flex-wrap: wrap; gap: 6px; }
 .ss-draft-intel-cards .ss-card-wrap { width: 68px; flex: 0 0 68px; }

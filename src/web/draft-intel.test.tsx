@@ -97,7 +97,7 @@ describe('轮抽情报界面', () => {
     expect(html).toContain('>轮抽情报</button>');
   });
 
-  it('二人局情报显示每一抓、未推断的轮次和推断总数', () => {
+  it('二人局情报每三抓占一行，并显示未推断的轮次和推断总数', () => {
     let state = seasons.setup(2, {}, makeRng(7));
     state = pickRound(pickRound(state, 2), 2);
     const info = seasons.view(state, 0).draftInfo!;
@@ -106,6 +106,8 @@ describe('轮抽情报界面', () => {
     );
     expect(html).toContain('轮抽情报');
     expect(html).toContain('已推断 1 张 / 其他玩家共 9 张抓牌');
+    expect(html).toContain('ss-draft-intel-pair-grid');
+    expect(html.match(/ss-draft-intel-cell/g)).toHaveLength(9);
     expect(html).toContain('第 1 抓');
     expect(html).toContain('无法推断');
     expect(html).toContain('第 2 抓');

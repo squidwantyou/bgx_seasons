@@ -55,11 +55,11 @@ export function DraftIntelDialog({ info, nameOf, onClose }: {
             <p className="ss-draft-intel-note">
               二人局：对方第 2–9 抓都能由手牌传递推出；第 1 抓在你看到牌之前已被拿走，无法推断。
             </p>
-            <div className="ss-draft-intel-list">
+            <div className="ss-draft-intel-list ss-draft-intel-pair-grid">
               {Array.from({ length: 9 }, (_, index) => index + 1).map((round) => {
                 const card = pairKnown.get(round);
                 return (
-                  <div className="ss-draft-intel-row" key={round}>
+                  <div className="ss-draft-intel-row ss-draft-intel-cell" key={round}>
                     <span className="ss-draft-intel-round">第 {round} 抓</span>
                     {card ? (
                       <CardSet cards={[card]} />
