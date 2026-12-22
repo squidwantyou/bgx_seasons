@@ -182,6 +182,20 @@ export interface SeasonsPlayerState {
   cardMarks?: Record<number, SeasonsCardMarks>;
 }
 
+/** 某个座位在轮抽中保留的私有推断：自己见过的每轮手牌，以及推断出的他人拿牌。 */
+export interface DraftSeatKnowledge {
+  /** 自己在各轮开始时看到的手牌（round 为 1 起的抓牌轮次）。 */
+  packs: Record<number, CardRef[]>;
+  groups: DraftKnownGroup[];
+}
+
+export interface DraftKnownGroup {
+  cards: CardRef[];
+  rounds: number[];
+  seats: number[];
+  final?: boolean;
+}
+
 export interface SeasonsState {
   consoleEnabled?: boolean;
   /** 本局是否禁用「晶化 +1」徽章的叠加（对局设置）。 */
@@ -203,6 +217,8 @@ export interface SeasonsState {
   phase: 'draft' | 'organize' | 'play' | 'ended';
   /** 已完成的轮抽轮数，0–9 */
   draftRound: number;
+  /** 每个座位自己的轮抽推断（仅引擎内部状态，查看时按座位裁剪）。 */
+  draftKnowledge?: DraftSeatKnowledge[];
   players: SeasonsPlayerState[];
   deck: CardRef[];
   discard: CardRef[];
@@ -1120,8 +1136,16 @@ function setup(
       seq: 1,
     }],
   };
-  // 「天命不凡」在序章选定 9 张后触发；跳过轮抽时同样按已选定处理。
-  return fateMode ? prepareDraftTwists(base) : base;
+  // 天命局跳过轮抽，没有可推断的轮抽信息。
+  if (fateMode) return prepareDraftTwists(base);
+  const withKnowledge: SeasonsState = {
+    ...base,
+    draftKnowledge: players.map((player) => ({
+      packs: { 1: player.draftHand.map((card) => ({ ...card })) },
+      groups: [],
+    })),
+  };
+  return withKnowledge;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1158,9 +1182,30 @@ function draftPick(
   let draftRound = state.draftRound;
   let phase: SeasonsState['phase'] = state.phase;
   let log = state.log;
+  let draftKnowledge = state.draftKnowledge;
   const events: GameEvent[] = [
     { type: 'draft_pick', seat, cardUid, cardId: card.i },
   ];
+
+  // 本轮选完牌后，如果下一次这手牌回到自己手里时已是轮抽最后几轮，
+  // 牌池里剩下的牌会在后续轮次被其他人各拿走一张；它们已经可以确定。
+  const round = state.draftRound + 1;
+  if (draftKnowledge) {
+    draftKnowledge = draftKnowledge.map((knowledge, owner) => {
+      if (owner !== seat) return knowledge;
+      const residual = players[seat]!.draftHand;
+      if (round + players.length <= DRAFT_ROUNDS || residual.length === 0) return knowledge;
+      const rounds = Array.from({ length: DRAFT_ROUNDS - round }, (_, i) => round + 1 + i);
+      const seats = rounds.map((t) => (seat + (t - round)) % players.length);
+      return {
+        ...knowledge,
+        groups: [
+          ...knowledge.groups,
+          { cards: residual.map((item) => ({ ...item })), rounds, seats, final: true },
+        ],
+      };
+    });
+  }
 
   if (players.every((player) => player.drafted.length === state.draftRound + 1)) {
     draftRound = state.draftRound + 1;
@@ -1175,15 +1220,39 @@ function draftPick(
         ...player,
         draftHand: hands[(i - 1 + players.length) % players.length] ?? [],
       }));
+      if (draftKnowledge) {
+        const nextRound = draftRound + 1;
+        draftKnowledge = draftKnowledge.map((knowledge, owner) => {
+          const newPack = players[owner]?.draftHand ?? [];
+          const packs = { ...knowledge.packs, [nextRound]: newPack.map((item) => ({ ...item })) };
+          const priorRound = nextRound - players.length;
+          if (priorRound < 1) return { ...knowledge, packs };
+          const priorPack = knowledge.packs[priorRound] ?? [];
+          const ownPick = players[owner]?.drafted[priorRound - 1];
+          const keptUids = new Set(newPack.map((item) => item.u));
+          const residual = priorPack.filter((item) => item.u !== ownPick?.u && !keptUids.has(item.u));
+          if (residual.length === 0) return { ...knowledge, packs };
+          const rounds = Array.from({ length: nextRound - priorRound - 1 }, (_, i) => priorRound + 1 + i);
+          const seats = rounds.map((t) => (owner + (t - priorRound)) % players.length);
+          return {
+            ...knowledge,
+            packs,
+            groups: [
+              ...knowledge.groups,
+              { cards: residual.map((item) => ({ ...item })), rounds, seats },
+            ],
+          };
+        });
+      }
       events.push({ type: 'draft_round', round: draftRound });
     }
   }
 
+  const nextState: SeasonsState = { ...state, players, draftRound, phase, log };
+  if (draftKnowledge) nextState.draftKnowledge = draftKnowledge;
   return {
     ok: true,
-    state: phase === 'organize'
-      ? prepareDraftTwists({ ...state, players, draftRound, phase, log })
-      : { ...state, players, draftRound, phase, log },
+    state: phase === 'organize' ? prepareDraftTwists(nextState) : nextState,
     events,
   };
 }
@@ -7588,6 +7657,7 @@ export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, S
   view(state, viewerSeat): SeasonsGameView {
     const season = seasonView(state);
     const me = viewerSeat === null ? null : state.players[viewerSeat] ?? null;
+    const draftKnowledge = viewerSeat === null ? null : state.draftKnowledge?.[viewerSeat] ?? null;
 
     let myTurn = false;
     if (me && state.phase !== 'ended' && !isSeatResigned(state, me.seat)) {
@@ -7621,6 +7691,19 @@ export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, S
       draftPickedThisRound: state.players
         .filter((player) => player.drafted.length > state.draftRound)
         .map((player) => player.seat),
+      ...(draftKnowledge && viewerSeat !== null ? {
+        draftInfo: {
+          seat: viewerSeat,
+          playerCount: state.players.length,
+          unknownCount: state.players.length * (state.players.length - 1) / 2,
+          groups: draftKnowledge.groups.map((group) => ({
+            cards: group.cards.map((card) => cardView(card)),
+            rounds: [...group.rounds],
+            seats: [...group.seats],
+            ...(group.final ? { final: true } : {}),
+          })),
+        },
+      } : {}),
       pickedThisSeason: [...state.pickedThisSeason],
       dice: dieViews(state, season),
       playerCount: state.players.length,

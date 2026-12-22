@@ -45,6 +45,7 @@ import { FeedbackDialog } from '@bgx/game-kit/feedback';
 import { FinalScoreDialog } from './FinalScoreDialog';
 import { ConsoleDialog } from './ConsoleDialog';
 import { Glossary } from './Glossary';
+import { DraftIntelDialog } from './DraftIntelDialog';
 import './styles.css';
 import './table.css';
 import './score-controls.css';
@@ -369,6 +370,7 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
   const [drawDecision, setDrawDecision] = useState<DrawDecision | null>(null);
   const [glossary, setGlossary] = useState(false);
   const [scores, setScores] = useState(false);
+  const [draftIntelOpen, setDraftIntelOpen] = useState(false);
   const [finalScores, setFinalScores] = useState(game.phase === 'ended');
   const closeFinalScores = useCallback(() => setFinalScores(false), []);
   useEffect(() => { setFinalScores(game.phase === 'ended'); }, [game.phase, view.matchId]);
@@ -1050,6 +1052,11 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
                 </button>
                 <button type="button" className="ss-icon-button" aria-label="术语与骰面图例" title="术语与骰面图例" onClick={() => setGlossary(true)}>?</button>
                 <button type="button" className="ss-icon-button" aria-label="战况对比" title="战况对比" onClick={() => setScores((value) => !value)}>战况</button>
+                {mySeat !== null && game.draftInfo && (
+                  <button type="button" className="ss-icon-button ss-draft-intel-button"
+                    aria-label="轮抽情报" title="查看根据你的手牌推断出的其他玩家抓牌"
+                    onClick={() => setDraftIntelOpen(true)}>轮抽情报</button>
+                )}
                 <span className="ss-size-switch" role="group" aria-label="卡图大小">
                   {(['small', 'medium', 'large'] as const).map((size) => (
                     <button
@@ -1355,6 +1362,10 @@ function SeasonsTable({ view, mySeat, disabled, onAction, replaying, replayContr
         <FinalScoreDialog game={game} mySeat={mySeat} nameOf={(seat) => playerName(view, seat)} onClose={closeFinalScores} />
       )}
       {scores && <ScoreBoard game={game} mySeat={mySeat} nameOf={(seat) => playerName(view, seat)} onClose={() => setScores(false)} />}
+      {draftIntelOpen && game.draftInfo && (
+        <DraftIntelDialog info={game.draftInfo} nameOf={(seat) => playerName(view, seat)}
+          onClose={() => setDraftIntelOpen(false)} />
+      )}
       {glossary && <Glossary onClose={() => setGlossary(false)} />}
       {referenceDie && <DiceReference die={referenceDie} onClose={() => setReferenceDie(null)} />}
       {feedback && (

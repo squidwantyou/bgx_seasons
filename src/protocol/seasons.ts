@@ -670,6 +670,28 @@ export interface SeasonsResultView {
   winnerTeam?: number | null;
 }
 
+/** 轮抽推断出的一组其他玩家拿牌。 */
+export interface SeasonsDraftGroupView {
+  /** 该组中被其他玩家拿走的牌（不包含自己的拿牌）。 */
+  cards: SeasonsCardView[];
+  /** 对应的抓牌轮次（1 起）。 */
+  rounds: number[];
+  /** 这些牌分别被哪些座位拿走（与 rounds 一一对应）。 */
+  seats: number[];
+  /** 该组来自手牌传递回到手中时的末尾残牌。 */
+  final?: boolean;
+}
+
+/** 仅发给当前查看者的轮抽推断信息（不会发给旁观者或其他座位）。 */
+export interface SeasonsDraftInfoView {
+  /** 查看者座位。 */
+  seat: number;
+  playerCount: number;
+  /** 在查看者第一次看到相应手牌之前就被拿走、无法推断的牌数。 */
+  unknownCount: number;
+  groups: SeasonsDraftGroupView[];
+}
+
 export interface SeasonsGameView {
   consoleEnabled?: boolean;
   /** 本局是否禁用「晶化 +1」徽章的叠加（对局设置）。 */
@@ -698,6 +720,8 @@ export interface SeasonsGameView {
   draftRound: number;
   /** 本轮已经选过牌的座位 */
   draftPickedThisRound: number[];
+  /** 查看者视角下推断出的其他玩家轮抽拿牌；旁观者/旧存档/天命局没有。 */
+  draftInfo?: SeasonsDraftInfoView;
   /** 本赛季（当月）已经行动完的座位 */
   pickedThisSeason: number[];
   dice: SeasonsDieView[];
