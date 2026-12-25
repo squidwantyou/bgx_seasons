@@ -156,6 +156,7 @@
 | 166 | 2026/12/14 21:15:58 | 有问题 | 团队模式应隔座成队（1/3 号位一队、2/4 号位一队） | 已修复 | 2026-12-14 23:04 部署引擎侧 `index-HIeR2bQP.js`；2026-12-15 06:02 框架班 T8.14 部署 `index-D68bQ6Qu.js` / `index-BRwDQJW0.css`（新增 `packages/game-kit/src/teams.ts` 的 `assignTeamSeats()` 隔座轮流分配，`MatchPage.tsx` 的 `assignTeams` 改调用它，随机分队先打乱；`apps/server/src/teams-assign.test.ts` 4 例）。引擎侧 `engine.ts` `normalizeTeams` 无显式队伍时默认 [0,2]/[1,3]。两侧均隔座，已复核关闭。 |
 | 168 | 2026/12/21 16:03:21 | 建议 | 增加三英战吕布模式：结束时吕布分数×3，其余三家分数相加后比较胜负 | 已修复 | 负责人：四季班。2026-12-25 23:08 已部署，入口 `index-DlzZQ97N.js` / `index-BL_h5Vzj.css`。#170 已补全规则：房主随机或指定吕布、1 对 3、吕布上家先手、吕布分数×3 对比三家合计、不计 Elo。实现：`src/protocol/seasons.ts` 增加 `mode='three'` 及选项；`src/server/engine.ts` 新增 `normalizeThreeTeams`、`teamSizes` 返回 [1,3]、默认随机吕布、上家先手、单人队计分 ×3、终局日志；`src/web/Panel.tsx` 战况估算同步 ×3。验证：`pnpm --filter @bgx/seasons test` 1541 通过、`@bgx/server test` 214 通过、web build + smoke 通过；等待页截图 `apps/web/shots/20261225-2310-three/waiting-desktop.png`。不计 Elo 由宿主组队对局自动跳过。 |
 | 169 | 2026/12/21 16:06:59 | 建议 | 人类开设的房间增加小触手和小蕾咪补位玩多人局 | 未处理 | 负责人：待用户裁定（四季班/需框架班配合）。最小复现：属新功能需求，非现有 bug。缺口/待确认：现有插件无服务端 AI 座位，补位需宿主房间层支持机器人入座与难度/账号约定；先记 `seasons-migration.md` §12 待确认，不改框架文件。 |
+| 170 | 2026/12/25 12:38:32 | 建议 | 三英战吕布模式细则：随机或指定吕布，1 对 3，吕布上家先手，吕布分数×3 对比三家合计，不计 Elo | 已修复 | 负责人：四季班。与 #168 同批实现，2026-12-25 23:08 部署，入口 `index-DlzZQ97N.js` / `index-BL_h5vzj.css`。最小复现：新模式需求；DB `category=idea`。验证与实现见 #168。 |
 
 ## 自查条目
 
@@ -250,5 +251,3 @@
 | 历史 #52 | 2026-12-02 12:29 | 有问题 | #49 的日志应显示实收 0 而不是 +3 | 🟨 | 与 #49 同源：日志文案没有统一走「实际水晶增量」。下一轮审计 `engine.ts` 里所有 `水晶 +N` 文案，改成按 `crystalsAfterGain` 前后差值输出；补爪牙在场用例 |
 
 </details>
-
-| 170 | 2026/12/25 12:38:32 | 建议 | 三英战吕布模式细则：随机或指定吕布，1 对 3，吕布上家先手，吕布分数×3 对比三家合计，不计 Elo | 已修复 | 负责人：四季班。与 #168 同批实现，2026-12-25 23:08 部署，入口 `index-DlzZQ97N.js` / `index-BL_h5vzj.css`。最小复现：新模式需求；DB `category=idea`。验证与实现见 #168。 |
