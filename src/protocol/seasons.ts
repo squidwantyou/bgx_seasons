@@ -19,7 +19,7 @@ export const seasonsCatalog: GameCatalog = {
   order: 0,
   tagline: '轮抽组牌、掷骰取能、召唤魔法牌，三年后水晶最多者胜',
   description:
-    '在线四季物语对局：轮抽 9 张牌分成三年手牌，每年 4 季掷骰选骰，召唤与激活魔法牌，三年结束时结算声望。支持 2–4 人个人赛，也可进行 4 人 2v2 组队赛：终局同队分数相加，总分高的队伍获胜；组队赛牌库移除「盗窃妖精」。',
+    '在线四季物语对局：轮抽 9 张牌分成三年手牌，每年 4 季掷骰选骰，召唤与激活魔法牌，三年结束时结算声望。支持 2–4 人个人赛、4 人 2v2 组队赛，以及 4 人「三英战吕布」（1 对 3）：吕布分数 ×3 对比三家合计，不计 Elo。',
   minPlayers: 2,
   maxPlayers: 4,
   rules: [
@@ -30,6 +30,7 @@ export const seasonsCatalog: GameCatalog = {
     '召唤等级必须严格大于场上已有牌数，并支付卡牌费用。',
     '3 年结束时结算：水晶 + 场上卡牌分数 + 特殊计分 − 手牌惩罚（每张 5 分）− 徽章惩罚。',
     '2v2 组队赛固定 4 人；终局把同队两人的分数相加，总分高的队伍获胜，同分则平局。组队赛牌库移除「盗窃妖精」。',
+    '三英战吕布固定 4 人，1 人扮演吕布、其余 3 人组成三英；吕布的上家先手。终局吕布个人分数 ×3 记为 X，三英三人分数相加记为 Y，X 高则吕布胜，Y 高则三英胜，同分平局；本模式不计 Elo。',
   ],
   options: [
     {
@@ -37,11 +38,12 @@ export const seasonsCatalog: GameCatalog = {
       label: '对局模式',
       type: 'select',
       description:
-        '个人赛支持 2–4 人；2v2 组队赛固定 4 人，开局前需在等待页分队。组队赛终局同队分数相加，高者获胜。',
+        '个人赛支持 2–4 人；2v2 组队赛与三英战吕布固定 4 人，开局前需在等待页分队。2v2 终局同队分数相加；三英战吕布由「随机分队/按座位分队」决定吕布，吕布分数 ×3 对比三家合计，不计 Elo。',
       default: 'solo',
       choices: [
         { value: 'solo', label: '个人赛（2–4 人）' },
         { value: 'team', label: '2v2 组队赛（4 人）' },
+        { value: 'three', label: '三英战吕布（4 人，1 对 3）' },
       ],
     },
     {
@@ -122,8 +124,8 @@ export type SeasonsPool = 'standard' | 'five_fortunes' | 'dice_season';
 /** 对局选项：可选 pool 预设卡池与 customDeck（逗号分隔的卡牌 id）。 */
 export const seasonsOptionsSchema = z
   .object({
-    /** 个人赛（默认）或 2v2 组队赛；组队赛固定 4 人。 */
-    mode: z.enum(['solo', 'team']).optional(),
+    /** 个人赛（默认）、2v2 组队赛或三英战吕布；后两者固定 4 人。 */
+    mode: z.enum(['solo', 'team', 'three']).optional(),
     /** 开局方式：标准轮抽，或「天命所归」跳过轮抽直接获得 9 张。 */
     opening: z.enum(['draft', 'fate']).optional(),
     pool: z.enum(['standard', 'five_fortunes', 'dice_season']).optional(),
@@ -627,7 +629,7 @@ export interface SeasonsTeamView {
   seats: number[];
 }
 
-/** 组队赛的队伍总分；`rank` 从 1 开始，同分并列。 */
+/** 组队赛/三英战吕布的队伍总分；`rank` 从 1 开始，同分并列。三英战吕布中吕布队的计分项已乘 3。 */
 export interface SeasonsTeamScore {
   id: number;
   name: string;

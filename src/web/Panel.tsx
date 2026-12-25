@@ -1400,9 +1400,10 @@ function ScoreBoard({ game, mySeat, nameOf, onClose }: {
     .sort((left, right) => right.estimate - left.estimate);
   const teamRows = game.teams?.map((team) => ({
     team,
+    // 三英战吕布（反馈 #168/#170）：单人队（吕布）估算分 ×3。
     estimate: rows
       .filter(({ player }) => team.seats.includes(player.seat))
-      .reduce((sum, { estimate }) => sum + estimate, 0),
+      .reduce((sum, { estimate }) => sum + estimate, 0) * (team.seats.length === 1 ? 3 : 1),
   })) ?? [];
   return (
     <div className="ss-modal-backdrop" role="presentation" onClick={onClose}>

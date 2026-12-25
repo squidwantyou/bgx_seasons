@@ -5526,3 +5526,132 @@ describe('反馈 #143 储备上限', () => {
     expect(next.pendingChoice?.options.amount).toBe(1);
   });
 });
+
+describe('seasons 三英战吕布（反馈 #168/#170）', () => {
+  const THREE_OPTIONS = { ...seasonsDefaultOptions, mode: 'three' as const };
+  const THREE_TEAMS = [
+    { id: 0, name: '吕布', seats: [2] },
+    { id: 1, name: '三英', seats: [0, 1, 3] },
+  ];
+
+  function threeSetup(seed = 'three-setup', teams = THREE_TEAMS): SeasonsState {
+    return seasons.setup(4, THREE_OPTIONS, createRng(seed), { teams });
+  }
+
+  function threeActionPhase(seed = 'three-play'): SeasonsState {
+    let next = threeSetup(seed);
+    while (next.phase === 'draft') {
+      for (let seat = 0; seat < 4; seat += 1) {
+        const card = next.players[seat]?.draftHand[0];
+        if (!card) throw new Error('轮抽手牌为空');
+        next = apply(next, seat, { type: 'draft-pick', cardUid: card.u });
+      }
+    }
+    next = toPlay(next);
+    for (let n = 0; n < 4; n += 1) {
+      const seat = next.currentPicker ?? 0;
+      const dieIndex = next.season!.dice.findIndex((die) => die.pickedBy === null);
+      next = apply(next, seat, { type: 'draft-dice', dieIndex });
+    }
+    return next;
+  }
+
+  function finishThreeGame(state: SeasonsState, crystals: [number, number, number, number]): SeasonsState {
+    const prepared: SeasonsState = {
+      ...state,
+      month: 35,
+      turnOwner: 0,
+      pickedThisSeason: [1, 2, 3],
+      dicePicked: [0, 1, 2, 3],
+      players: state.players.map((player, seat) => ({ ...player, crystals: crystals[seat]! })),
+    };
+    return apply(prepared, 0, { type: 'end-turn' });
+  }
+
+  it('编队与先手：1 人对 3 人、吕布的上家先手、不移除「盗窃妖精」', () => {
+    expect(seasons.teamSizes?.(THREE_OPTIONS)).toEqual([1, 3]);
+    const state = threeSetup();
+    expect(state.teams).toEqual(THREE_TEAMS);
+    expect(state.startPlayer).toBe(1);
+    expect(state.currentPicker).toBe(1);
+    const cards = [...state.players.flatMap((player) => player.draftHand), ...state.deck];
+    expect(cards).toHaveLength(100);
+    expect(cards.filter((card) => card.i === 41)).toHaveLength(2);
+    expect(state.log[0]?.msg).toContain('三英战吕布');
+    expect(state.log[0]?.msg).toContain('吕布的上家');
+    expect(seasons.teamSizes?.(seasonsDefaultOptions)).toBeNull();
+    expect(seasons.teamSizes?.({ ...seasonsDefaultOptions, mode: 'team' })).toEqual([2, 2]);
+
+    // 指定任意玩家为吕布：引擎总是把单人队规整为 0 号队，先手跟着吕布座位走。
+    const other = threeSetup('three-lubu-1', [
+      { id: 0, name: '甲', seats: [0, 2, 3] },
+      { id: 1, name: '乙', seats: [1] },
+    ]);
+    expect(other.teams).toEqual([
+      { id: 0, name: '吕布', seats: [1] },
+      { id: 1, name: '三英', seats: [0, 2, 3] },
+    ]);
+    expect(other.startPlayer).toBe(0);
+  });
+
+  it('非法编队与人数被拒绝', () => {
+    expect(() => threeSetup('three-bad-size', [
+      { id: 0, name: '甲', seats: [0, 1] },
+      { id: 1, name: '乙', seats: [2, 3] },
+    ])).toThrow(/1 人队|3 人队/);
+    expect(() => threeSetup('three-bad-dup', [
+      { id: 0, name: '甲', seats: [0] },
+      { id: 1, name: '乙', seats: [0, 1, 2] },
+    ])).toThrow(/多支队伍/);
+    expect(() => seasons.setup(2, THREE_OPTIONS, createRng('three-bad-count'))).toThrow(/固定 4 名/);
+  });
+
+  it('终局吕布分数 ×3 对比三英合计：吕布胜', () => {
+    const ended = finishThreeGame(threeActionPhase('three-win'), [30, 30, 30, 0]);
+    expect(ended.phase).toBe('ended');
+    const result = ended.result!;
+    const luBu = result.teams!.find((team) => team.seats.length === 1)!;
+    const heroes = result.teams!.find((team) => team.seats.length === 3)!;
+    const luBuPlayer = result.players.find((player) => player.seat === 2)!;
+    const heroScore = result.players.filter((player) => player.seat !== 2)
+      .reduce((sum, player) => sum + player.score, 0);
+    expect(luBu.name).toBe('吕布');
+    expect(heroes.name).toBe('三英');
+    expect(luBu.score).toBe(luBuPlayer.score * 3);
+    expect(luBu.crystals).toBe(luBuPlayer.crystals * 3);
+    expect(heroes.score).toBe(heroScore);
+    expect(luBu.score).toBeGreaterThan(heroes.score);
+    expect(result.winnerTeam).toBe(0);
+    expect(result.draw).toBe(false);
+    expect(result.winner).toBe(2);
+    expect(ended.log.at(-1)?.msg).toBe('终局：吕布 获胜（吕布 45 比 三英 15）');
+    expect(seasons.rankings(ended)).toEqual([
+      { seat: 0, rank: 2, score: heroes.score },
+      { seat: 1, rank: 2, score: heroes.score },
+      { seat: 2, rank: 1, score: luBu.score },
+      { seat: 3, rank: 2, score: heroes.score },
+    ]);
+  });
+
+  it('终局三英合计更高：三英胜', () => {
+    const ended = finishThreeGame(threeActionPhase('three-heroes'), [30, 30, 0, 30]);
+    const result = ended.result!;
+    expect(result.draw).toBe(false);
+    expect(result.winnerTeam).toBe(1);
+    const luBu = result.teams!.find((team) => team.seats.length === 1)!;
+    const heroes = result.teams!.find((team) => team.seats.length === 3)!;
+    expect(luBu.score).toBeLessThan(heroes.score);
+    expect(result.winner).toBe(0);
+    expect(ended.log.at(-1)?.msg).toBe('终局：三英 获胜（吕布 -45 比 三英 45）');
+  });
+
+  it('终局 X 与 Y 相同即平局', () => {
+    const ended = finishThreeGame(threeActionPhase('three-draw'), [30, 30, 30, 30]);
+    const result = ended.result!;
+    expect(result.teams![0]!.score).toBe(result.teams![1]!.score);
+    expect(result.draw).toBe(true);
+    expect(result.winnerTeam).toBeNull();
+    expect(result.winner).toBeNull();
+    expect(ended.log.at(-1)?.msg).toBe('终局：平局（吕布 45 比 三英 45）');
+  });
+});

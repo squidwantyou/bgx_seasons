@@ -1042,6 +1042,48 @@ function normalizeTeams(teams: readonly TeamInfo[] | undefined, playerCount: num
   });
 }
 
+/**
+ * 规整「三英战吕布」编队（反馈 #168/#170）：一队 1 人（吕布）、一队 3 人（三英）。
+ * 队名固定，随机/按座位分队由框架等待页的 teamSizes=[1,3] 决定。
+ */
+function normalizeThreeTeams(
+  teams: readonly TeamInfo[] | undefined,
+  playerCount: number,
+  defaultLuBuSeat: number,
+): TeamInfo[] {
+  if (!teams) {
+    // 直接调用引擎（脚本/测试）：默认随机指定吕布（由调用方传入的座位）。
+    const luBuSeat = Math.min(Math.max(Math.trunc(defaultLuBuSeat), 0), playerCount - 1);
+    return [
+      { id: 0, name: '吕布', seats: [luBuSeat] },
+      { id: 1, name: '三英', seats: Array.from({ length: playerCount }, (_, seat) => seat).filter((seat) => seat !== luBuSeat) },
+    ];
+  }
+  if (teams.length !== 2) throw new Error('三英战吕布需要恰好 2 支队伍');
+  const using = new Set<number>();
+  const readSeats = (team: TeamInfo, label: string): number[] => {
+    const seats = [...team.seats].sort((a, b) => a - b);
+    for (const seat of seats) {
+      if (!Number.isInteger(seat) || seat < 0 || seat >= playerCount) {
+        throw new Error(`${label} 的座位 ${seat} 不合法`);
+      }
+      if (using.has(seat)) throw new Error(`座位 ${seat} 被分到了多支队伍`);
+      using.add(seat);
+    }
+    return seats;
+  };
+  const single = teams.find((team) => team.seats.length === 1);
+  const triple = teams.find((team) => team.seats.length === 3);
+  if (!single || !triple) throw new Error('三英战吕布需要 1 支 1 人队（吕布）和 1 支 3 人队（三英）');
+  const luBuSeats = readSeats(single, '吕布');
+  const heroSeats = readSeats(triple, '三英');
+  if (using.size !== playerCount) throw new Error('所有座位都必须分到某一队');
+  return [
+    { id: 0, name: '吕布', seats: luBuSeats },
+    { id: 1, name: '三英', seats: heroSeats },
+  ];
+}
+
 function setup(
   playerCount: number,
   options: SeasonsOptions,
@@ -1052,14 +1094,25 @@ function setup(
   if (playerCount > 4) throw new Error('四季物语最多支持 4 名玩家');
 
   const teamMode = options.mode === 'team';
-  if (teamMode && playerCount !== 4) throw new Error('2v2 组队赛固定 4 名玩家');
-  const teams = teamMode ? normalizeTeams(ctx?.teams, playerCount) : null;
+  const threeMode = options.mode === 'three';
+  if ((teamMode || threeMode) && playerCount !== 4) {
+    throw new Error(threeMode ? '三英战吕布固定 4 名玩家' : '2v2 组队赛固定 4 名玩家');
+  }
 
   const seed = rng.int(0x7fffffff);
   // 反馈 #153：先手随机，不再固定座位 1。在全部座位上均匀抽一个座位，结果写进
   // state.startPlayer（撤销/回放都从状态重算，之后不再取随机数）。2v2 同样整桌均匀抽取，
   // 不按队伍各抽一人——先手只是座位顺序的起点，不影响分队。
-  const startSeat = rng.int(playerCount);
+  const randomStart = rng.int(playerCount);
+  const teams = teamMode
+    ? normalizeTeams(ctx?.teams, playerCount)
+    : threeMode
+      ? normalizeThreeTeams(ctx?.teams, playerCount, randomStart)
+      : null;
+  // 反馈 #168/#170：三英战吕布由吕布的上家先手，其余流程按正常四季规则。
+  const startSeat = threeMode && teams
+    ? (teams[0]!.seats[0]! - 1 + playerCount) % playerCount
+    : randomStart;
   let cursor = 0;
 
   let entries = poolEntries(options);
@@ -1127,12 +1180,13 @@ function setup(
     log: [{
       t: 'draft',
       msg: `${fateMode
-        ? (teams
-          ? `天命所归：跳过轮抽，每人直接获得 9 张牌，进入组牌阶段（2v2 组队赛：${teams.map((team) => team.name).join(' vs ')}；牌库已移除「盗窃妖精」）`
-          : '天命所归：跳过轮抽，每人直接获得 9 张牌，进入组牌阶段')
-        : (teams
-          ? `轮抽开始：每人 9 张牌（2v2 组队赛：${teams.map((team) => team.name).join(' vs ')}；牌库已移除「盗窃妖精」）`
-          : '轮抽开始：每人 9 张牌')}；随机先手：${seatName(startSeat)}`,
+        ? '天命所归：跳过轮抽，每人直接获得 9 张牌，进入组牌阶段'
+        : '轮抽开始：每人 9 张牌'}${
+        threeMode && teams
+          ? `（三英战吕布：吕布 ${seatName(teams[0]!.seats[0]!)} 对 三英 ${teams[1]!.seats.map((seat) => seatName(seat)).join('、')}）`
+          : teams
+            ? `（2v2 组队赛：${teams.map((team) => team.name).join(' vs ')}；牌库已移除「盗窃妖精」）`
+            : ''}；${threeMode ? `先手：${seatName(startSeat)}（吕布的上家）` : `随机先手：${seatName(startSeat)}`}`,
       seq: 1,
     }],
   };
@@ -5285,17 +5339,21 @@ function teamScoresOf(
     const sum = (field: keyof Pick<SeasonsPlayerScore,
       'crystals' | 'cardPoints' | 'effectPoints' | 'handPenalty' | 'badgePenalty' | 'cardsInPlay' | 'score'>) =>
       members.reduce((total, member) => total + member[field], 0);
+    // 三英战吕布（反馈 #168/#170）：单人队（吕布）的计分项 ×3，三人队（三英）按合计。
+    const multiplier = team.seats.length === 1 ? 3 : 1;
+    const scored = (field: 'crystals' | 'cardPoints' | 'effectPoints' | 'handPenalty' | 'badgePenalty' | 'score') =>
+      sum(field) * multiplier;
     return {
       id: team.id,
       name: team.name,
       seats: [...team.seats],
-      crystals: sum('crystals'),
-      cardPoints: sum('cardPoints'),
-      effectPoints: sum('effectPoints'),
-      handPenalty: sum('handPenalty'),
-      badgePenalty: sum('badgePenalty'),
+      crystals: scored('crystals'),
+      cardPoints: scored('cardPoints'),
+      effectPoints: scored('effectPoints'),
+      handPenalty: scored('handPenalty'),
+      badgePenalty: scored('badgePenalty'),
       cardsInPlay: sum('cardsInPlay'),
-      score: sum('score'),
+      score: scored('score'),
       rank: 0,
     };
   });
@@ -5366,6 +5424,7 @@ function finishGame(state: SeasonsState, forcedWinnerTeam?: number): SeasonsStat
   const best = players[0];
   const second = players[1];
   const teamMode = (state.teams?.length ?? 0) > 0;
+  const threeMode = teamMode && (state.teams ?? []).some((team) => team.seats.length === 1);
   let draw: boolean;
   let winner: number | null;
   let winnerTeam: number | null | undefined;
@@ -5381,10 +5440,26 @@ function finishGame(state: SeasonsState, forcedWinnerTeam?: number): SeasonsStat
     const winningTeam = teamScores.find((team) => team.id === winnerTeam);
     winner = winningTeam ? teamRepresentativeSeat(winningTeam, players) : null;
     for (const team of teamScores) {
+      const label = threeMode
+        ? (team.seats.length === 1 ? '总分（个人分 ×3）' : '队伍总分')
+        : '队伍总分';
       log = pushLog(log, 'score',
-        `${team.name} 队伍总分 ${team.score}（${team.crystals} 水晶 + ${team.cardPoints} 牌面 + ${team.effectPoints} 终局效果 - ${team.handPenalty} 手牌 - ${team.badgePenalty} 徽章）`);
+        `${team.name} ${label} ${team.score}（${team.crystals} 水晶 + ${team.cardPoints} 牌面 + ${team.effectPoints} 终局效果 - ${team.handPenalty} 手牌 - ${team.badgePenalty} 徽章）`);
     }
-    if (draw) {
+    if (threeMode) {
+      const luBu = teamScores.find((team) => team.seats.length === 1);
+      const heroes = teamScores.find((team) => team.seats.length !== 1);
+      const scoreText = `吕布 ${luBu?.score ?? 0} 比 三英 ${heroes?.score ?? 0}`;
+      if (draw) {
+        finalMessage = `终局：平局（${scoreText}）`;
+      } else if (winningTeam) {
+        finalMessage = forcedWinnerTeam !== undefined
+          ? `终局：${winningTeam.name} 获胜（其余队伍认输）`
+          : `终局：${winningTeam.name} 获胜（${scoreText}）`;
+      } else {
+        finalMessage = '终局：平局';
+      }
+    } else if (draw) {
       finalMessage = `终局：平局（双方 ${top.score} 分）`;
     } else if (winningTeam) {
       finalMessage = forcedWinnerTeam !== undefined
@@ -7622,7 +7697,9 @@ export const seasons: GameEngine<SeasonsState, SeasonsGameView, SeasonsAction, S
   },
   setup,
   teamSizes(options) {
-    return options.mode === 'team' ? [2, 2] : null;
+    if (options.mode === 'team') return [2, 2];
+    if (options.mode === 'three') return [1, 3];
+    return null;
   },
   reduce(state, seat, action, ctx) {
     return reduceWithUndo(state, seat, action, () => {
