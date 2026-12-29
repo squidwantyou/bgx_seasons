@@ -5901,6 +5901,23 @@ function finishEndTurn(state: SeasonsState, seat: number): ReduceResult<SeasonsS
     canTransmute: false, badgeDrawDieId: null, transmuteBonus: 0,
     activatedThisTurn: [],
   }));
+  // 猫头鹰的贤者（反馈 #171）：每位玩家在自己的行动轮里，对每个展示区最多召唤 1 张；
+  // 该玩家行动轮结束时清掉他在各展示区的「已召唤」标记，下一个自己的行动轮可以再次召唤。
+  if (state.otusUsedBySource) {
+    const otusUsedBySource: Record<string, number[]> = {};
+    for (const [key, usedSeats] of Object.entries(state.otusUsedBySource)) {
+      otusUsedBySource[key] = usedSeats.filter((usedSeat) => usedSeat !== seat);
+    }
+    state = { ...state, otusUsedBySource };
+  }
+  if (state.otusUsedThisRound) {
+    state = {
+      ...state,
+      otusUsedThisRound: state.otusUsedThisRound.map(
+        (count, index) => (index === seat ? 0 : count),
+      ),
+    };
+  }
   const pickedThisSeason = state.pickedThisSeason.includes(seat)
     ? state.pickedThisSeason
     : [...state.pickedThisSeason, seat];

@@ -578,6 +578,28 @@ describe('confirmed continuation and ordering rules', () => {
     if (!attempt.ok) expect(attempt.code).toBe('otus_already_used');
   });
 
+  it('feedback #171: a pool summon limit resets on that seat\'s next action turn', () => {
+    const poolA1 = { ...ref(22, 8101), sourceUid: 9101 };
+    const poolA2 = { ...ref(22, 8103), sourceUid: 9101 };
+    const poolB = { ...ref(22, 8102), sourceUid: 9102 };
+    let state: SeasonsState = { ...ready([]), otusPool: [poolA1, poolA2, poolB],
+      otusUsedBySource: { '9101': [1] } };
+    state = act(state, { type: 'summon-otus', cardUid: 8101 });
+    expect(state.otusUsedBySource).toEqual({ '9101': [1, 0] });
+    expect(state.otusUsedThisRound?.[0]).toBe(1);
+
+    state = act(state, { type: 'end-turn' }, 0);
+    expect(state.turnOwner).toBe(1);
+    expect(state.otusUsedBySource).toEqual({ '9101': [1] });
+    expect(state.otusUsedThisRound?.[0]).toBe(0);
+
+    // 下一次自己的行动轮（这里直接轮到该座位）：同一来源的展示区可再次召唤一张。
+    state = act({ ...state, turnOwner: 0, currentPicker: 0 },
+      { type: 'summon-otus', cardUid: 8103 });
+    expect(state.otusUsedBySource?.['9101']).toContain(0);
+    expect(state.otusPool?.map((card) => card.u)).toEqual([8102]);
+  });
+
   it('remote #46/#50: free effect entry triggers neither Spring, Leech, Vase nor Magma', () => {
     let state = ready([ref(24), ref(6), ref(30)], [ref(8)]);
     state.players[1]!.played = [ref(33, 9033), ref(72, 9072)];
